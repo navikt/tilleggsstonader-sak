@@ -1,7 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto
 
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
@@ -37,7 +37,7 @@ data class BeregningsresultatPrivatBilDto(
     val fergekostnad: BigDecimal? = null,
 )
 
-fun BeregningReiseOppstartAvslutningHjemreise.tilDto(beregningsplan: Beregningsplan) =
+fun BeregningsresultatROAH.tilDto(beregningsplan: Beregningsplan) =
     BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
         offentligTransport =
             offentligTransport

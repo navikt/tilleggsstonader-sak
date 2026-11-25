@@ -7,7 +7,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeG
 import java.math.BigDecimal
 import java.time.LocalDate
 
-data class BeregningReiseOppstartAvslutningHjemreise(
+data class BeregningsresultatROAH(
     val offentligTransport: List<BeregningsresultatOffentligTransport>,
     val privatBil: List<BeregningsresultatPrivatBil>,
 )

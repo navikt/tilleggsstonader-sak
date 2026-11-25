@@ -2,7 +2,7 @@ package no.nav.tilleggsstonader.sak.vedtak.domain
 
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
 
 enum class TypeVedtakReiseOppstartAvslutningHjemreise(
     override val typeVedtak: TypeVedtak,
@@ -15,13 +15,13 @@ enum class TypeVedtakReiseOppstartAvslutningHjemreise(
 sealed interface VedtakReiseOppstartAvslutningHjemreise : Vedtaksdata
 
 sealed interface InnvilgelseEllerOpphørReiseOppstartAvslutningHjemreise : VedtakReiseOppstartAvslutningHjemreise {
-    val beregningsresultat: BeregningReiseOppstartAvslutningHjemreise
+    val beregningsresultat: BeregningsresultatROAH
     val vedtaksperioder: List<Vedtaksperiode>
     val beregningsplan: Beregningsplan
 }
 
 data class InnvilgelseReiseOppstartAvslutningHjemreise(
-    override val beregningsresultat: BeregningReiseOppstartAvslutningHjemreise,
+    override val beregningsresultat: BeregningsresultatROAH,
     override val vedtaksperioder: List<Vedtaksperiode>,
     val begrunnelse: String? = null,
     override val beregningsplan: Beregningsplan,
