@@ -24,11 +24,13 @@ import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlSøkerData
 import org.apache.hc.client5.http.ConnectTimeoutException
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.resilience.annotation.Retryable
+import org.springframework.core.retry.RetryPolicy
+import org.springframework.core.retry.RetryTemplate
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestTemplate
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
+import java.time.Duration
 
 @Service
 class PdlClient(
@@ -89,10 +91,8 @@ class PdlClient(
      * @param ident Ident til personen, samme hvilke type (Folkeregisterident, aktørid eller npid)
      * @return liste med personidenter (Folkeregisterident, aktørid eller npid)
      */
-    @Retryable(includes = [ConnectTimeoutException::class], maxRetries = 1, delay = 0)
     fun hentPersonidenterMedSystemContext(ident: String) = hentPersonidenter(ident, restTemplate)
 
-    @Retryable(includes = [ConnectTimeoutException::class], maxRetries = 1, delay = 0)
     fun hentPersonidenterMedSluttbrukerSinContext(ident: String) = hentPersonidenter(ident, restTemplateTokenX)
 
     private fun hentPersonidenter(
@@ -104,7 +104,10 @@ class PdlClient(
                 variables = PdlIdentRequestVariables(ident = ident, historikk = true),
                 query = PdlConfig.hentIdentQuery,
             )
-        val pdlResponse = restTemplate.postForEntity<PdlResponse<PdlHentIdenter>>(pdlUri, request, PdlUtil.httpHeaders)
+        val pdlResponse =
+            retryVedConnectTimeout.invoke<PdlResponse<PdlHentIdenter>> {
+                restTemplate.postForEntity<PdlResponse<PdlHentIdenter>>(pdlUri, request, PdlUtil.httpHeaders)
+            }
 
         val pdlIdenter = feilsjekkOgReturnerData(ident, pdlResponse) { it.hentIdenter }
 
@@ -124,5 +127,19 @@ class PdlClient(
         val response = restTemplate.postForEntity<PdlResponse<PdlHentGeografiskTilknytning>>(pdlUri, request, PdlUtil.httpHeaders)
 
         return feilsjekkOgReturnerData(ident, response) { it.hentGeografiskTilknytning }
+    }
+
+    companion object {
+        // Ved connect-timeout har forespørselen ikke nådd PDL, så det er trygt å prøve på nytt.
+        // Matcher også når libs har pakket inn timeouten i en annen exception.
+        private val retryVedConnectTimeout =
+            RetryTemplate(
+                RetryPolicy
+                    .builder()
+                    .includes(listOf(ConnectTimeoutException::class.java))
+                    .maxRetries(1)
+                    .delay(Duration.ZERO)
+                    .build(),
+            )
     }
 }
