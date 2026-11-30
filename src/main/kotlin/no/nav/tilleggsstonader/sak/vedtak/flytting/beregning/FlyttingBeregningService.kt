@@ -83,7 +83,7 @@ class FlyttingBeregningService(
                 }
             }.sortedBy { it.fom }
         brukerfeilHvis(oppfylteVilkår.isEmpty()) {
-            "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder"
         }
         return BeregningsresultatFlytting(
             resultater = resultater,

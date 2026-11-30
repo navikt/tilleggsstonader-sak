@@ -586,7 +586,7 @@ class FlyttingBeregningServiceTest {
             }
 
         assertThat(feil.message)
-            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
+            .contains("Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder")
     }
 
     @Test
