@@ -3,16 +3,16 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 val javaVersion = JavaLanguageVersion.of(25)
 val familieProsesseringVersion = "2.20261102130905_6ecb98d"
-val tilleggsstønaderLibsVersion = "2026.08.07-12.32.dfeb3286fb52"
-val tilleggsstønaderKontrakterVersion = "2026.11.19-13.22.fe1bd4357d53"
+val tilleggsstønaderLibsVersion = "2026.11.12-13.03.14692d2bf4ac"
+val tilleggsstønaderKontrakterVersion = "2026.11.27-14.26.f14b7cbdfd36"
 val avroVersion = "1.12.2"
 val confluentVersion = "8.0.1"
 val joarkHendelseVersion = "2.0.0"
-val tokenSupportVersion = "7.0.1"
+val tokenSupportVersion = "7.1.0"
 val wiremockVersion = "3.13.2"
 val mockkVersion = "1.14.12"
 val testcontainerVersion = "1.21.4"
-val springDocVersion = "3.2.0"
+val springDocVersion = "3.2.1"
 val shedlockVersion = "7.11.0"
 
 group = "no.nav.tilleggsstonader.sak"
@@ -22,11 +22,11 @@ plugins {
     application
 
     kotlin("jvm") version "2.4.21"
-    id("com.diffplug.spotless") version "8.11.0"
+    id("com.diffplug.spotless") version "8.12.0"
     id("io.github.ben-manes.versions") version "0.67.0"
     id("se.patrikerdes.use-latest-versions") version "0.2.19"
 
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.spring") version "2.4.21"
 }
@@ -130,12 +130,12 @@ dependencies {
     testImplementation("no.nav.security:token-validation-spring-test:$tokenSupportVersion")
     testImplementation("no.nav.tilleggsstonader-libs:test-util:$tilleggsstønaderLibsVersion")
 
-    testImplementation(platform("io.cucumber:cucumber-bom:8.0.4"))
+    testImplementation(platform("io.cucumber:cucumber-bom:8.1.0"))
     testImplementation("io.cucumber:cucumber-java")
     testImplementation("io.cucumber:cucumber-junit-platform-engine")
 
     // Transitiv avhengighet fra mock-oauth2-server -> bcpix. Disse under er definert som dynamisk versjon, noe bygget vårt ikke vil ha noe av
-    testImplementation("org.bouncycastle:bcutil-jdk18on:1.86")
+    testImplementation("org.bouncycastle:bcutil-jdk18on:1.87")
     testImplementation("org.bouncycastle:bcprov-jdk18on:1.86")
 }
 
