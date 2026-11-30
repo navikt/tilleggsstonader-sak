@@ -194,6 +194,55 @@ class ROAHVilkårValideringUtilTest {
         }.doesNotThrowAnyException()
     }
 
+    @Test
+    fun `oppfylt paraplyvilkår krever antall hjemreiser`() {
+        assertThatThrownBy {
+            ROAHVilkårValideringUtil.validerAntallHjemreiser(
+                faktaMidlertidigBosted(antall = null),
+                Vilkårsresultat.OPPFYLT,
+            )
+        }.isInstanceOf(ApiFeil::class.java)
+            .hasMessageContaining("Antall hjemreiser innenfor ordinær kvote må fylles ut")
+    }
+
+    @Test
+    fun `oppfylt paraplyvilkår krever begrunnelse for antall hjemreiser`() {
+        assertThatThrownBy {
+            ROAHVilkårValideringUtil.validerAntallHjemreiser(
+                faktaMidlertidigBosted(begrunnelse = " "),
+                Vilkårsresultat.OPPFYLT,
+            )
+        }.isInstanceOf(ApiFeil::class.java)
+            .hasMessageContaining("Begrunnelse for antall hjemreiser må fylles ut")
+    }
+
+    @Test
+    fun `oppfylt paraplyvilkår med antall hjemreiser og begrunnelse er gyldig`() {
+        assertThatCode {
+            ROAHVilkårValideringUtil.validerAntallHjemreiser(faktaMidlertidigBosted(), Vilkårsresultat.OPPFYLT)
+        }.doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `ikke oppfylt paraplyvilkår krever ikke antall hjemreiser`() {
+        assertThatCode {
+            ROAHVilkårValideringUtil.validerAntallHjemreiser(
+                faktaMidlertidigBosted(antall = null, begrunnelse = null),
+                Vilkårsresultat.IKKE_OPPFYLT,
+            )
+        }.doesNotThrowAnyException()
+    }
+
+    private fun faktaMidlertidigBosted(
+        antall: Int? = 6,
+        begrunnelse: String? = "Begrunnelse",
+    ) = FaktaMidlertidigBosted(
+        fraAdresse = "Fra",
+        tilAdresse = "Til",
+        antallHjemreiserOrdinærKvote = antall,
+        begrunnelseAntallHjemreiser = begrunnelse,
+    )
+
     private fun reiseVilkår(dato: LocalDate): Vilkår =
         vilkår(
             type = VilkårType.ROAH_OPPSTART_AVSLUTNING,

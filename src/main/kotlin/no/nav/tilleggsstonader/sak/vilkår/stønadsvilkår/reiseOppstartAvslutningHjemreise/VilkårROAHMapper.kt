@@ -149,6 +149,8 @@ object VilkårROAHMapper {
         FaktaMidlertidigBosted(
             fraAdresse = this.fraAdresse,
             tilAdresse = this.tilAdresse,
+            antallHjemreiserOrdinærKvote = this.antallHjemreiserOrdinærKvote,
+            begrunnelseAntallHjemreiser = this.begrunnelseAntallHjemreiser,
         )
 
     private fun FaktaROAHUbestemt.mapTilFakta() = FaktaUbestemtType(typeReiseformål = this.typeReiseformål)
