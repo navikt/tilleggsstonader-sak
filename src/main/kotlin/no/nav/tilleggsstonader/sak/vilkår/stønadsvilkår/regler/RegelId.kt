@@ -61,7 +61,7 @@ enum class RegelId(
     ROAH_HAR_BARN_UNDER_18_ÅR_SOM_FLYTTER_MED("Har bruker barn under 18 år som flytter med?"),
     ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME("Har bruker barn som ikke har fullført 4. skoleår, som bor hjemme?"),
     ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER(
-        "Har bruker dokumentert andre særskilte behov som gir rett på flere hjemreiser?",
+        "Har bruker dokumentert andre varige særskilte behov som gir rett på flere hjemreiser?",
     ),
 
     // FLYTTING
