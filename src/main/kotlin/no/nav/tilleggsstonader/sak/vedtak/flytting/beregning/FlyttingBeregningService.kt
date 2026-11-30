@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.flytting.beregning
 
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
@@ -81,7 +82,9 @@ class FlyttingBeregningService(
                     feil("Ustøttet beregningsomfang for flytting: $omfang")
                 }
             }.sortedBy { it.fom }
-
+        brukerfeilHvis(oppfylteVilkår.isEmpty()) {
+            "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+        }
         return BeregningsresultatFlytting(
             resultater = resultater,
         )

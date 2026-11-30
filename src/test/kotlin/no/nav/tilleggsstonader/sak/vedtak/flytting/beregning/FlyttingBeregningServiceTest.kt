@@ -570,6 +570,26 @@ class FlyttingBeregningServiceTest {
     }
 
     @Test
+    fun `kaster brukerfeil hvis ingen oppfylte vilkår`() {
+        every { flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id) } returns emptyList()
+
+        val feil =
+            catchThrowableOfType<ApiFeil> {
+                beregningService.beregn(
+                    behandling,
+                    listOf(
+                        vedtaksperiode(fom = 1 januar 2025, tom = 31 januar 2025),
+                    ),
+                    beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
+                    TypeVedtak.INNVILGELSE,
+                )
+            }
+
+        assertThat(feil.message)
+            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
+    }
+
+    @Test
     fun `beregning fra dato uten forrige vedtak gir feil`() {
         val behandlingUtenForrige = saksbehandling(forrigeIverksatteBehandlingId = null)
 
