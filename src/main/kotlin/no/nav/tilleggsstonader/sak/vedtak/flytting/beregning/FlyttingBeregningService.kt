@@ -82,7 +82,7 @@ class FlyttingBeregningService(
                     feil("Ustøttet beregningsomfang for flytting: $omfang")
                 }
             }.sortedBy { it.fom }
-        brukerfeilHvis(oppfylteVilkår.isEmpty()) {
+        brukerfeilHvis(typeVedtak == TypeVedtak.INNVILGELSE && oppfylteVilkår.isEmpty()) {
             "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder"
         }
         return BeregningsresultatFlytting(
