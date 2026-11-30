@@ -67,7 +67,8 @@ class DagligReiseBeregnYtelseSteg(
         vedtak: VedtakDagligReiseRequest,
     ) {
         gjenbrukDataRevurderingService.finnBehandlingIdForGjenbruk(saksbehandling.fagsakId)?.let {
-            avklartKjørelisteService.nullstillOgGjenbrukAvklarteUker(saksbehandling.id, it)
+            // Nye kjørelister avklares mot den nye rammen etter beregningen, ikke mot det slettede vedtaket.
+            avklartKjørelisteService.nullstillOgGjenbrukAvklarteUker(saksbehandling.id, it, avklarNyeKjørelister = false)
         }
         when (vedtak) {
             is InnvilgelseDagligReiseRequest -> beregnOgLagreInnvilgelse(saksbehandling, vedtak)
@@ -155,6 +156,12 @@ class DagligReiseBeregnYtelseSteg(
         opphørValideringService.validerIngenUtbetalingEtterOpphørsdatoDagligReise(
             beregningsresultat,
             opphørsdato,
+        )
+
+        gjenopprettAvklarteDagerService.gjenopprettTidligereSlettedeDagerSomNåErInnenforRammevedtak(
+            fagsakId = saksbehandling.fagsakId,
+            behandlingId = saksbehandling.id,
+            rammevedtak = rammevedtakPrivatBil,
         )
 
         avklartKjørelisteService.sletteMarkerUkerOgDagerUtenforAvkortetRammevedtak(
