@@ -54,16 +54,7 @@ class TaAvVentService(
             }
 
             is KanTaAvVent.Ja -> {
-                val oppdatertBehandling =
-                    behandlingService
-                        .oppdaterStatusPåBehandling(
-                            behandlingId,
-                            if (kanTaAvVent.påkrevdHandling == PåkrevdHandling.MåLagreVedtakPåNytt) {
-                                BehandlingStatus.UTREDES
-                            } else {
-                                taAvVentDto.settBehandlingStatusTil
-                            },
-                        )
+                val oppdatertBehandling = oppdaterBehandlingsstatusNårTasAvVent(behandlingId, kanTaAvVent, taAvVentDto)
 
                 if (!aktivSettPåVent!!.erSattPåVentForSatsjustering()) {
                     opprettHistorikkInnslagTaAvVent(oppdatertBehandling, taAvVentDto.kommentar)
@@ -73,7 +64,7 @@ class TaAvVentService(
                     PåkrevdHandling.Ingen -> Unit
                     PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken ->
                         håndterAtNyBehandlingHarBlittFerdigstiltPåFagsaken(oppdatertBehandling)
-                    PåkrevdHandling.MåLagreVedtakPåNytt -> settTilbakeTilVedtakslagring(oppdatertBehandling)
+                    PåkrevdHandling.MåLagreVedtakPåNytt -> settTilbakeTilBerenYtelse(oppdatertBehandling)
                 }
             }
         }
@@ -97,6 +88,21 @@ class TaAvVentService(
         }
     }
 
+    private fun oppdaterBehandlingsstatusNårTasAvVent(
+        behandlingId: BehandlingId,
+        kanTaAvVent: KanTaAvVent.Ja,
+        taAvVentDto: TaAvVentDto,
+    ): Behandling =
+        behandlingService
+            .oppdaterStatusPåBehandling(
+                behandlingId,
+                if (kanTaAvVent.påkrevdHandling == PåkrevdHandling.MåLagreVedtakPåNytt) {
+                    BehandlingStatus.UTREDES
+                } else {
+                    taAvVentDto.settBehandlingStatusTil
+                },
+            )
+
     fun kanTaAvVent(behandlingId: BehandlingId): KanTaAvVentDto {
         val behandling = behandlingService.hentBehandling(behandlingId)
         return KanTaAvVentDto.fraDomene(kanTaAvVent = utledTaAvVentStatus(behandling))
@@ -114,13 +120,13 @@ class TaAvVentService(
         val påkrevdHandling =
             when {
                 detHarBlittFattetVedtakPåFagsakenIMellomtiden(behandling) -> PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken
-                måLagreVedtakPåNytt(behandling) -> PåkrevdHandling.MåLagreVedtakPåNytt
+                detHarHenlagtKjørelisteEtterVedtaketBleLagret(behandling) -> PåkrevdHandling.MåLagreVedtakPåNytt
                 else -> PåkrevdHandling.Ingen
             }
         return KanTaAvVent.Ja(påkrevdHandling)
     }
 
-    private fun måLagreVedtakPåNytt(behandling: Behandling): Boolean =
+    private fun detHarHenlagtKjørelisteEtterVedtaketBleLagret(behandling: Behandling): Boolean =
         behandling.type == BehandlingType.REVURDERING &&
             behandling.steg in setOf(StegType.KJØRELISTE, StegType.BEREGNING, StegType.SIMULERING, StegType.SEND_TIL_BESLUTTER) &&
             fagsakService.hentFagsak(behandling.fagsakId).stønadstype.gjelderDagligReise() &&
@@ -135,7 +141,7 @@ class TaAvVentService(
         }
     }
 
-    private fun settTilbakeTilVedtakslagring(behandling: Behandling) {
+    private fun settTilbakeTilBerenYtelse(behandling: Behandling) {
         stegService.resetSteg(behandling.id, StegType.BEREGNE_YTELSE)
         logger.info(
             "Setter behandling=${behandling.id} tilbake til BEREGNE_YTELSE fordi en kjørelistebehandling ble henlagt mens behandlingen var på vent",

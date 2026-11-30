@@ -15,7 +15,6 @@ import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakForReise
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import org.springframework.resilience.annotation.Retryable
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.util.UUID
@@ -185,7 +184,6 @@ class AvklartKjørelisteService(
             ?: error("Forventet å finne ramme for reise med id $reiseId")
     }
 
-    @Retryable
     fun nullstillOgGjenbrukAvklarteUker(
         behandlingId: BehandlingId,
         behandlingIdForGjenbruk: BehandlingId,
