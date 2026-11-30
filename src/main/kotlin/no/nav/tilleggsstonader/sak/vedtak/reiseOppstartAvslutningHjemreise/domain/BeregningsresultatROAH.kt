@@ -3,46 +3,58 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.doma
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class BeregningsresultatROAH(
-    val offentligTransport: List<BeregningsresultatOffentligTransport>,
-    val privatBil: List<BeregningsresultatPrivatBil>,
+    val reiser: List<BeregningsresultatReiseROAH>,
 )
 
-data class BeregningsresultatOffentligTransport(
+data class BeregningsresultatReiseROAH(
     val reiseId: ReiseId,
-    val grunnlag: BeregningsgrunnlagOffentligTransport,
+    val grunnlag: BeregningsgrunnlagROAH,
     val beløp: BigDecimal,
-    val aktivitetId: VilkårperiodeGlobalId,
 )
 
-data class BeregningsresultatPrivatBil(
-    val reiseId: ReiseId,
-    val grunnlag: BeregningsgrunnlagPrivatBil,
-    val beløp: BigDecimal,
-    val aktivitetId: VilkårperiodeGlobalId,
-)
-
-data class BeregningsgrunnlagPrivatBil(
-    val adresse: String?,
-    val fom: LocalDate,
-    val tom: LocalDate,
-    val sats: BigDecimal,
-    val totalReiseavstand: BigDecimal,
-    val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
-    val bompenger: BigDecimal? = null,
-    val fergekostnad: BigDecimal? = null,
-)
+sealed interface BeregningsgrunnlagROAH {
+    val fom: LocalDate
+    val tom: LocalDate
+    val typeReiseformål: TypeReiseformål
+    val transportmiddel: Transportmiddel
+    val vedtaksperioder: List<VedtaksperiodeGrunnlag>
+}
 
 data class BeregningsgrunnlagOffentligTransport(
-    val adresse: String?,
-    val fom: LocalDate,
-    val tom: LocalDate,
-    val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
-)
+    override val fom: LocalDate,
+    override val tom: LocalDate,
+    override val typeReiseformål: TypeReiseformål,
+    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    val utgifter: BigDecimal,
+): BeregningsgrunnlagROAH {
+    override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
+}
+
+data class BeregningsgrunnlagPrivatBil(
+    override val fom: LocalDate,
+    override val tom: LocalDate,
+    override val typeReiseformål: TypeReiseformål,
+    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    val sats: BigDecimal,
+    val totalReiseavstand: BigDecimal,
+    val ekstrakostnader: Ekstrakostnader,
+): BeregningsgrunnlagROAH {
+    override val transportmiddel = Transportmiddel.PRIVAT_BIL
+}
+
+data class Ekstrakostnader(
+    val bompenger: BigDecimal? = null,
+    val fergekostnad: BigDecimal? = null,
+    val parkering: BigDecimal? = null,
+    val piggdekkavgift: BigDecimal? = null,
+){
+    // val totalsum = TODO("Beregning totalsum av alle kostnadene")
+}
 
 data class VedtaksperiodeGrunnlag(
     val id: VedtaksperiodeId,
@@ -56,4 +68,10 @@ data class VedtaksperiodeGrunnlag(
         fom = vedtaksperiode.fom,
         tom = vedtaksperiode.tom,
     )
+}
+
+enum class Transportmiddel {
+    OFFENTLIG_TRANSPORT,
+    PRIVAT_BIL,
+    DROSJE,
 }
