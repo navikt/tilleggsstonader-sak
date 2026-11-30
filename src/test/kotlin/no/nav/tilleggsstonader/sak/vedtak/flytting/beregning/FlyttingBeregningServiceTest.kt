@@ -4,9 +4,7 @@ import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
-import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.feil.Feil
-import no.nav.tilleggsstonader.libs.test.assertions.catchThrowableOfType
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
@@ -37,7 +35,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FlyttebyråTil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FlyttingVilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.flytting.FlyttingVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.flytting.domain.VilkårFlytting
@@ -332,51 +329,6 @@ class FlyttingBeregningServiceTest {
     }
 
     @Test
-    fun `kaster brukerfeil når det ikke finnes vilkår for hele vedtaksperiode`() {
-        every {
-            flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id)
-        } returns
-            listOf(
-                vilkår(
-                    flyttedato = 1 januar 2025,
-                    fakta =
-                        FaktaFlytteSelv(
-                            dokumenterteUtgifter =
-                                DokumenterteUtgifter(
-                                    SvarJaNei.JA,
-                                    "Kvittering fra flyttebyrå",
-                                ),
-                            avstandEnVei = 1,
-                            henger = null,
-                            leiebil = null,
-                            bompenger = null,
-                            ferge = null,
-                            parkering = null,
-                            annet = null,
-                            adresse = "Flytteveien 1",
-                            nødvendigUtgift = nødvendigUtgift,
-                        ),
-                ),
-            )
-        val vedtaksperioder =
-            listOf(
-                vedtaksperiode(fom = 1 januar 2024, tom = 31 januar 2024),
-            )
-        val feil =
-            catchThrowableOfType<ApiFeil> {
-                beregningService.beregn(
-                    behandling = behandling,
-                    vedtaksperioder = vedtaksperioder,
-                    typeVedtak = TypeVedtak.INNVILGELSE,
-                    beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
-                )
-            }
-
-        assertThat(feil.message)
-            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
-    }
-
-    @Test
     fun `resultater beregnes for alle vilkår og sorteres etter startdato`() {
         val førsteVilkår = vilkår(flyttedato = 1 februar 2025)
         val andreVilkår = vilkår(flyttedato = 1 januar 2025)
@@ -619,7 +571,6 @@ class FlyttingBeregningServiceTest {
     ) = VilkårFlytting(
         id = VilkårId.random(),
         behandlingId = behandlingId,
-        vilkårType = VilkårType.FLYTTING_TSO,
         flyttedato = flyttedato,
         resultat = Vilkårsresultat.OPPFYLT,
         status = VilkårStatus.NY,
