@@ -15,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakForReise
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import org.springframework.resilience.annotation.Retryable
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.util.UUID
@@ -184,20 +185,14 @@ class AvklartKjørelisteService(
             ?: error("Forventet å finne ramme for reise med id $reiseId")
     }
 
+    @Retryable
     fun nullstillOgGjenbrukAvklarteUker(
         behandlingId: BehandlingId,
         behandlingIdForGjenbruk: BehandlingId,
+        avklarNyeKjørelister: Boolean = true,
     ) {
         val avklarteUkerForrigeBehandling = hentAvklarteUkerForBehandling(behandlingIdForGjenbruk)
         val avklarteUkerNyBehandling = hentAvklarteUkerForBehandling(behandlingId)
-
-        val kjørelisterSomFinneIForrigeBehandling = avklarteUkerForrigeBehandling.map { it.kjørelisteId }.toSet()
-        val kjørelisterSomFinneINyMenIkkeGammelBehandling =
-            avklarteUkerNyBehandling
-                .map { it.kjørelisteId }
-                .filterNot { kjørelisterSomFinneIForrigeBehandling.contains(it) }
-                .distinct() // En kjøreliste kan dekke flere uker
-                .map { kjørelisteService.hentKjøreliste(it) }
 
         // Sletter evt eksisterende avklarte uker på ny behandling
         avklartKjørtUkeRepository.deleteAll(avklarteUkerNyBehandling)
@@ -210,8 +205,17 @@ class AvklartKjørelisteService(
         avklartKjørtUkeRepository.insertAll(avklarteUkerFraForrigeBehandling)
 
         // Avklar nye kjørelister på nytt
-        kjørelisterSomFinneINyMenIkkeGammelBehandling.forEach {
-            avklarUkerFraKjøreliste(behandlingId, it)
+        if (avklarNyeKjørelister) {
+            val kjørelisterSomFinneIForrigeBehandling = avklarteUkerForrigeBehandling.map { it.kjørelisteId }.toSet()
+            val kjørelisterSomFinneINyMenIkkeGammelBehandling =
+                avklarteUkerNyBehandling
+                    .map { it.kjørelisteId }
+                    .filterNot { kjørelisterSomFinneIForrigeBehandling.contains(it) }
+                    .distinct() // En kjøreliste kan dekke flere uker
+                    .map { kjørelisteService.hentKjøreliste(it) }
+            kjørelisterSomFinneINyMenIkkeGammelBehandling.forEach {
+                avklarUkerFraKjøreliste(behandlingId, it)
+            }
         }
     }
 

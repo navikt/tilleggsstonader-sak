@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.behandling.vent
 
 import no.nav.tilleggsstonader.kontrakter.felles.behandlendeEnhet
+import no.nav.tilleggsstonader.kontrakter.felles.gjelderDagligReise
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
 import no.nav.tilleggsstonader.libs.feil.feil
@@ -8,14 +9,18 @@ import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.NullstillBehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
+import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.historikk.BehandlingshistorikkService
 import no.nav.tilleggsstonader.sak.behandling.historikk.domain.StegUtfall
 import no.nav.tilleggsstonader.sak.behandling.vent.KanTaAvVent.Ja.PåkrevdHandling
 import no.nav.tilleggsstonader.sak.behandling.vent.KanTaAvVent.Nei.Årsak
+import no.nav.tilleggsstonader.sak.behandlingsflyt.StegService
+import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.fristBehandleSakOppgave
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -28,7 +33,10 @@ class TaAvVentService(
     private val settPåVentRepository: SettPåVentRepository,
     private val oppgaveService: OppgaveService,
     private val fagsakService: FagsakService,
+    private val stegService: StegService,
 ) {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     @Transactional
     fun taAvVent(
         behandlingId: BehandlingId,
@@ -50,7 +58,11 @@ class TaAvVentService(
                     behandlingService
                         .oppdaterStatusPåBehandling(
                             behandlingId,
-                            taAvVentDto.settBehandlingStatusTil,
+                            if (kanTaAvVent.påkrevdHandling == PåkrevdHandling.MåLagreVedtakPåNytt) {
+                                BehandlingStatus.UTREDES
+                            } else {
+                                taAvVentDto.settBehandlingStatusTil
+                            },
                         )
 
                 if (!aktivSettPåVent!!.erSattPåVentForSatsjustering()) {
@@ -61,6 +73,7 @@ class TaAvVentService(
                     PåkrevdHandling.Ingen -> Unit
                     PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken ->
                         håndterAtNyBehandlingHarBlittFerdigstiltPåFagsaken(oppdatertBehandling)
+                    PåkrevdHandling.MåLagreVedtakPåNytt -> settTilbakeTilVedtakslagring(oppdatertBehandling)
                 }
             }
         }
@@ -98,11 +111,35 @@ class TaAvVentService(
             return KanTaAvVent.Nei(årsak = Årsak.AnnenAktivBehandlingPåFagsaken)
         }
 
-        return if (detHarBlittFattetVedtakPåFagsakenIMellomtiden(behandling)) {
-            KanTaAvVent.Ja(påkrevdHandling = PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken)
-        } else {
-            KanTaAvVent.Ja(påkrevdHandling = PåkrevdHandling.Ingen)
+        val påkrevdHandling =
+            when {
+                detHarBlittFattetVedtakPåFagsakenIMellomtiden(behandling) -> PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken
+                måLagreVedtakPåNytt(behandling) -> PåkrevdHandling.MåLagreVedtakPåNytt
+                else -> PåkrevdHandling.Ingen
+            }
+        return KanTaAvVent.Ja(påkrevdHandling)
+    }
+
+    private fun måLagreVedtakPåNytt(behandling: Behandling): Boolean =
+        behandling.type == BehandlingType.REVURDERING &&
+            behandling.steg in setOf(StegType.KJØRELISTE, StegType.BEREGNING, StegType.SIMULERING, StegType.SEND_TIL_BESLUTTER) &&
+            fagsakService.hentFagsak(behandling.fagsakId).stønadstype.gjelderDagligReise() &&
+            detHarBlittHenlagtKjørelistebehandlingPåFagsakenIMellomtiden(behandling)
+
+    private fun detHarBlittHenlagtKjørelistebehandlingPåFagsakenIMellomtiden(behandling: Behandling): Boolean {
+        val tidspunktBehandlingenSistBleSattPåVent = hentAktivSettPåVent(behandling.id).sporbar.opprettetTid
+        return behandlingService.hentBehandlinger(behandling.fagsakId).any {
+            it.type == BehandlingType.KJØRELISTE &&
+                it.erHenlagt() &&
+                it.vedtakstidspunkt?.isAfter(tidspunktBehandlingenSistBleSattPåVent) == true
         }
+    }
+
+    private fun settTilbakeTilVedtakslagring(behandling: Behandling) {
+        stegService.resetSteg(behandling.id, StegType.BEREGNE_YTELSE)
+        logger.info(
+            "Setter behandling=${behandling.id} tilbake til BEREGNE_YTELSE fordi en kjørelistebehandling ble henlagt mens behandlingen var på vent",
+        )
     }
 
     /**
@@ -181,6 +218,8 @@ sealed class KanTaAvVent {
             data object Ingen : PåkrevdHandling()
 
             data object MåHåndtereNyttVedtakPåFagsaken : PåkrevdHandling()
+
+            data object MåLagreVedtakPåNytt : PåkrevdHandling()
         }
     }
 

@@ -14,7 +14,7 @@ data class KanTaAvVentDto(
                         is KanTaAvVent.Ja -> {
                             when (kanTaAvVent.påkrevdHandling) {
                                 PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken -> KanTaAvVentStatus.MÅ_NULLSTILLE_BEHANDLING
-                                PåkrevdHandling.Ingen -> KanTaAvVentStatus.OK
+                                PåkrevdHandling.MåLagreVedtakPåNytt, PåkrevdHandling.Ingen -> KanTaAvVentStatus.OK
                             }
                         }
 
