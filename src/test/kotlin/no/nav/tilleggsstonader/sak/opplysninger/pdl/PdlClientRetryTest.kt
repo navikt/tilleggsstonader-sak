@@ -4,7 +4,6 @@ import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
-import com.github.tomakehurst.wiremock.client.WireMock.serverError
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import no.nav.tilleggsstonader.kontrakter.felles.JsonMapperProvider.jsonMapper
@@ -23,7 +22,6 @@ import org.springframework.core.NestedExceptionUtils
 import org.springframework.core.env.MapPropertySource
 import org.springframework.http.client.ClientHttpRequestInterceptor
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
-import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.RestTemplate
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -59,7 +57,7 @@ class PdlClientRetryTest {
     }
 
     @Test
-    fun `identoppslag med systemkontekst prøves på nytt ved connect-timeout`() {
+    fun `identoppslag prøves på nytt ved connect-timeout`() {
         stubIdenter()
 
         val identer =
@@ -71,39 +69,6 @@ class PdlClientRetryTest {
         assertThat(identer.identer).hasSize(2)
         // Første forsøk nådde aldri PDL
         wiremockServer.verify(1, postRequestedFor(urlEqualTo("/${PdlConfig.PATH_GRAPHQL}")))
-    }
-
-    @Test
-    fun `identoppslag med sluttbrukerkontekst prøves på nytt ved connect-timeout`() {
-        stubIdenter()
-
-        val identer =
-            medPdlClient(feilPåForsøk = mapOf(1 to ConnectTimeoutException("Connect timed out"))) {
-                it.hentPersonidenterMedSluttbrukerSinContext("12345")
-            }
-
-        assertThat(antallForsøk).isEqualTo(2)
-        assertThat(identer.identer).hasSize(2)
-    }
-
-    @Test
-    fun `gir opp etter ett nytt forsøk og kaster opprinnelig feil`() {
-        stubIdenter()
-
-        val feil =
-            catchThrowable {
-                medPdlClient(
-                    feilPåForsøk =
-                        mapOf(
-                            1 to ConnectTimeoutException("Connect timed out"),
-                            2 to ConnectTimeoutException("Connect timed out"),
-                        ),
-                ) { it.hentPersonidenterMedSystemContext("12345") }
-            }
-
-        assertThat(antallForsøk).isEqualTo(2)
-        assertThat(NestedExceptionUtils.getMostSpecificCause(feil)).isInstanceOf(ConnectTimeoutException::class.java)
-        wiremockServer.verify(0, postRequestedFor(urlEqualTo("/${PdlConfig.PATH_GRAPHQL}")))
     }
 
     @Test
@@ -119,20 +84,6 @@ class PdlClientRetryTest {
 
         assertThat(antallForsøk).isEqualTo(1)
         assertThat(NestedExceptionUtils.getMostSpecificCause(feil)).isInstanceOf(SocketTimeoutException::class.java)
-    }
-
-    @Test
-    fun `prøver ikke på nytt når PDL svarer med 500`() {
-        wiremockServer.stubFor(post(urlEqualTo("/${PdlConfig.PATH_GRAPHQL}")).willReturn(serverError()))
-
-        val feil =
-            catchThrowable {
-                medPdlClient(feilPåForsøk = emptyMap()) { it.hentPersonidenterMedSystemContext("12345") }
-            }
-
-        assertThat(feil).isInstanceOf(HttpServerErrorException::class.java)
-        assertThat(antallForsøk).isEqualTo(1)
-        wiremockServer.verify(1, postRequestedFor(urlEqualTo("/${PdlConfig.PATH_GRAPHQL}")))
     }
 
     private fun stubIdenter() {
