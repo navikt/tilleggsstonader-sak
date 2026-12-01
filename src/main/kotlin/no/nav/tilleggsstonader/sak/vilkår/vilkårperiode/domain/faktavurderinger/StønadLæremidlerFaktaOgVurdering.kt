@@ -45,7 +45,7 @@ data class NedsattArbeidsevneLæremidler(
 }
 
 data class AktivitetspengerLæremidler(
-    override val vurderinger: VurderingAktivitetspenger,
+    override val vurderinger: VurderingAktivitetspengerLæremidler,
 ) : MålgruppeLæremidler {
     override val type: MålgruppeLæremidlerType = MålgruppeLæremidlerType.AKTIVITETSPENGER_LÆREMIDLER
     override val fakta: IngenFakta = IngenFakta
@@ -115,6 +115,15 @@ data class UtdanningLæremidler(
 }
 
 data class VurderingAAPLæremidler(
+    override val dekketAvAnnetRegelverk: VurderingDekketAvAnnetRegelverk,
+    override val aldersvilkår: VurderingAldersVilkår,
+) : MedlemskapVurdering,
+    DekketAvAnnetRegelverkVurdering,
+    AldersvilkårVurdering {
+    override val medlemskap = VurderingMedlemskap.IMPLISITT
+}
+
+data class VurderingAktivitetspengerLæremidler(
     override val dekketAvAnnetRegelverk: VurderingDekketAvAnnetRegelverk,
     override val aldersvilkår: VurderingAldersVilkår,
 ) : MedlemskapVurdering,

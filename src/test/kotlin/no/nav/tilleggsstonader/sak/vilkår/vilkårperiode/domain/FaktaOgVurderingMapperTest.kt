@@ -10,6 +10,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetDagligReiseTso
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetDagligReiseTsr
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AldersvilkårVurdering
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.ArbeidssøkerFlyttingTsr
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.FaktaAktivitetsdagerNullable
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.FaktaOgVurderingUtil.takeIfFakta
@@ -32,6 +33,108 @@ import java.time.LocalDate
 
 class FaktaOgVurderingMapperTest {
     private val behandlingId = BehandlingId.random()
+
+    @Nested
+    inner class Aktivitetspenger {
+        private val stønadstyper =
+            listOf(
+                Stønadstype.BARNETILSYN,
+                Stønadstype.LÆREMIDLER,
+                Stønadstype.BOUTGIFTER,
+                Stønadstype.DAGLIG_REISE_TSO,
+                Stønadstype.REISE_TIL_SAMLING_TSO,
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                Stønadstype.FLYTTING_TSO,
+            )
+
+        private fun map(
+            stønadstype: Stønadstype,
+            type: MålgruppeType = MålgruppeType.AKTIVITETSPENGER,
+            fødselsdato: LocalDate? = 1 januar 2000,
+            svarAnnetRegelverk: SvarJaNei? = SvarJaNei.NEI,
+        ) = mapFaktaOgSvarDto(
+            vilkårperiode =
+                LagreVilkårperiode(
+                    behandlingId = behandlingId,
+                    type = type,
+                    fom = 1 januar 2026,
+                    tom = 31 januar 2026,
+                    faktaOgSvar =
+                        FaktaOgSvarMålgruppeDto(
+                            svarUtgifterDekketAvAnnetRegelverk = svarAnnetRegelverk,
+                            svarLønnet = SvarJaNei.NEI,
+                        ),
+                ),
+            stønadstype = stønadstype,
+            fødselFaktaGrunnlag = lagFødselFaktaGrunnlag(fødselsdato),
+        )
+
+        @Test
+        fun `aktivitetspenger har samme vurderinger og resultat som AAP per stønadstype`() {
+            stønadstyper.forEach { stønadstype ->
+                val aktivitetspenger = map(stønadstype)
+                val aap = map(stønadstype, type = MålgruppeType.AAP)
+
+                assertThat(aktivitetspenger.type.vilkårperiodeType).isEqualTo(MålgruppeType.AKTIVITETSPENGER)
+                assertThat(aktivitetspenger.type).isNotEqualTo(aap.type)
+                assertThat(aktivitetspenger.vurderinger)
+                    .usingRecursiveComparison()
+                    .isEqualTo(aap.vurderinger)
+                assertThat(aktivitetspenger.utledResultat()).isEqualTo(ResultatVilkårperiode.OPPFYLT)
+            }
+        }
+
+        @Test
+        fun `aktivitetspenger vurderer alder med fødselsgrunnlag for alle stønadstyper`() {
+            val fødselsdatoer =
+                mapOf(
+                    (1 januar 2008) to SvarJaNei.JA,
+                    (1 januar 2009) to SvarJaNei.NEI,
+                    (1 januar 1958) to SvarJaNei.NEI,
+                )
+
+            stønadstyper.forEach { stønadstype ->
+                fødselsdatoer.forEach { (fødselsdato, forventetSvar) ->
+                    val faktaOgVurdering = map(stønadstype, fødselsdato = fødselsdato)
+                    val aldersvilkår = (faktaOgVurdering.vurderinger as AldersvilkårVurdering).aldersvilkår
+
+                    assertThat(aldersvilkår.svar).isEqualTo(forventetSvar)
+                    assertThat(aldersvilkår.vurderingFaktaEtterlevelse?.fødselsdato).isEqualTo(fødselsdato)
+                    assertThat(faktaOgVurdering.utledResultat()).isEqualTo(
+                        if (forventetSvar == SvarJaNei.JA) ResultatVilkårperiode.OPPFYLT else ResultatVilkårperiode.IKKE_OPPFYLT,
+                    )
+                }
+            }
+        }
+
+        @Test
+        fun `aktivitetspenger avviser perioder som krysser aldersgrensene`() {
+            stønadstyper.forEach { stønadstype ->
+                listOf(15 januar 2008, 1 januar 1959, 15 januar 1959).forEach { fødselsdato ->
+                    assertThatThrownBy { map(stønadstype, fødselsdato = fødselsdato) }
+                        .hasMessageContaining("år i løpet av vilkårsperioden")
+                }
+            }
+        }
+
+        @Test
+        fun `aktivitetspenger krever fødselsdato for aldersvurderingen`() {
+            stønadstyper.forEach { stønadstype ->
+                assertThatThrownBy { map(stønadstype, fødselsdato = null) }
+                    .hasMessageContaining("Kan ikke vurdere aldersvilkår uten å vite fødselsdato")
+            }
+        }
+
+        @Test
+        fun `annen dekning påvirker resultatet for aktivitetspenger som for AAP`() {
+            stønadstyper.forEach { stønadstype ->
+                assertThat(map(stønadstype, svarAnnetRegelverk = SvarJaNei.JA).utledResultat())
+                    .isEqualTo(ResultatVilkårperiode.IKKE_OPPFYLT)
+                assertThat(map(stønadstype, svarAnnetRegelverk = null).utledResultat())
+                    .isEqualTo(ResultatVilkårperiode.IKKE_VURDERT)
+            }
+        }
+    }
 
     @Test
     fun `opphørt stønad mappes til målgruppe uten vurderinger for flytting TSO`() {

@@ -16,7 +16,15 @@ sealed interface AldersvilkårVurdering : VurderingerMålgruppe {
 
 data class VurderingAktivitetspenger(
     override val dekketAvAnnetRegelverk: VurderingDekketAvAnnetRegelverk,
-) : DekketAvAnnetRegelverkVurdering
+    override val aldersvilkår: VurderingAldersVilkår,
+) : MedlemskapVurdering,
+    DekketAvAnnetRegelverkVurdering,
+    AldersvilkårVurdering,
+    MottarSykepengerForFulltidsstillingVurdering {
+    override val medlemskap: VurderingMedlemskap = VurderingMedlemskap.IMPLISITT
+    override val mottarSykepengerForFulltidsstilling: VurderingMottarSykepengerForFulltidsstilling =
+        VurderingMottarSykepengerForFulltidsstilling.NEI_IMPLISITT
+}
 
 sealed interface MottarSykepengerForFulltidsstillingVurdering : VurderingerMålgruppe {
     val mottarSykepengerForFulltidsstilling: VurderingMottarSykepengerForFulltidsstilling

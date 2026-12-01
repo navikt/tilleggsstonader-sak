@@ -2,9 +2,24 @@
   "fakta": { },
   "type": "AKTIVITETSPENGER_TILSYN_BARN",
   "vurderinger": {
+    "aldersvilkår": {
+      "resultat": "OPPFYLT",
+      "svar": "JA",
+      "vurderingFaktaEtterlevelse": {
+        "fødselsdato": "2000-01-01"
+      }
+    },
     "dekketAvAnnetRegelverk": {
       "resultat": "OPPFYLT",
       "svar": "NEI"
+    },
+    "medlemskap": {
+      "resultat": "OPPFYLT",
+      "svar": "JA_IMPLISITT"
+    },
+    "mottarSykepengerForFulltidsstilling": {
+      "resultat": "OPPFYLT",
+      "svar": "NEI_IMPLISITT"
     }
   }
 }
