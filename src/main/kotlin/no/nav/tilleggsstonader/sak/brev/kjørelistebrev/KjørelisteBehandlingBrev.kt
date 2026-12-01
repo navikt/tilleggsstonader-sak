@@ -14,6 +14,9 @@ data class KjørelisteBehandlingBrev(
     val saksbehandlerHtml: String,
     val pdf: Fil,
     val saksbehandlerIdent: String,
+    val saksbehandlersignatur: String? = null,
+    val beslutterIdent: String? = null,
+    val besluttersignatur: String? = null,
     val begrunnelse: String? = null,
     val opprettetTid: LocalDateTime = SporbarUtils.now(),
 )

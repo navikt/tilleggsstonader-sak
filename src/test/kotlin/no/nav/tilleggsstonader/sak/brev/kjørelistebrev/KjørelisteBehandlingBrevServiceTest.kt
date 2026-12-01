@@ -5,15 +5,20 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingMetode
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
+import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
+import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.BehandlerRolle
 import no.nav.tilleggsstonader.sak.interntVedtak.HtmlifyClient
 import no.nav.tilleggsstonader.sak.journalføring.FamilieDokumentClient
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
+import no.nav.tilleggsstonader.sak.tilgang.TilgangService
 import no.nav.tilleggsstonader.sak.util.BrukerContextUtil
 import no.nav.tilleggsstonader.sak.util.RammevedtakPrivatBilUtil.rammevedtakPrivatBil
 import no.nav.tilleggsstonader.sak.util.fagsak
@@ -42,6 +47,8 @@ class KjørelisteBehandlingBrevServiceTest {
     private val personService = mockk<PersonService>()
     private val vedtakService = mockk<VedtakService>()
     private val behandlingService = mockk<BehandlingService>()
+    private val tilgangService = mockk<TilgangService>()
+    private val oppgaveService = mockk<OppgaveService>()
 
     private val service =
         KjørelisteBehandlingBrevService(
@@ -51,6 +58,8 @@ class KjørelisteBehandlingBrevServiceTest {
             personService = personService,
             vedtakService = vedtakService,
             behandlingService = behandlingService,
+            tilgangService = tilgangService,
+            oppgaveService = oppgaveService,
         )
 
     private val reiseId = ReiseId.random()
@@ -192,14 +201,176 @@ class KjørelisteBehandlingBrevServiceTest {
         assertThat(resultat).isEqualTo(eksisterendeBrev)
     }
 
-    private fun lagEksisterendeBrev(begrunnelse: String? = null) =
-        KjørelisteBehandlingBrev(
-            behandlingId = saksbehandling.id,
-            saksbehandlerHtml = "<html>gammelt brev</html>",
-            pdf = Fil(ByteArray(0)),
-            saksbehandlerIdent = "Z000001",
-            begrunnelse = begrunnelse,
+    @Test
+    fun `lagSaksbehandlerbrevVedSendTilBeslutter setter innlogget saksbehandler på brevet`() {
+        val manuellBehandling = saksbehandling.copy(behandlingMetode = BehandlingMetode.MANUELL)
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns
+            lagEksisterendeBrev(begrunnelse = "begrunnelse", saksbehandlerIdent = "Bruker1")
+        val lagretBrev = slot<KjørelisteBehandlingBrev>()
+        every { kjørelisteBehandlingBrevRepository.update(capture(lagretBrev)) } answers { firstArg() }
+        val request = slot<KjørelisteBehandlingBrevRequest>()
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(request)) } returns "<html/>"
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Bruker2")
+        service.lagSaksbehandlerbrev(manuellBehandling)
+
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Bruker2")
+        assertThat(request.captured.begrunnelse).isEqualTo("begrunnelse")
+        assertThat(lagretBrev.captured.saksbehandlerIdent).isEqualTo("Bruker2")
+    }
+
+    @Test
+    fun `automatisk behandling får verken saksbehandler eller beslutter på brevet`() {
+        val request = slot<KjørelisteBehandlingBrevRequest>()
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(request)) } returns "<html/>"
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        service.hentEllerGenererBrev(saksbehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isNull()
+        assertThat(request.captured.beslutterSignatur).isNull()
+    }
+
+    @Test
+    fun `beslutter som eier oppgaven settes på brevet ved visning`() {
+        val beslutteBehandling = mockBeslutteBehandling(lagSendtBrev())
+        mockOppgaveTilordnet("Beslutter")
+        val request = slot<KjørelisteBehandlingBrevRequest>()
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(request)) } returns "<html/>"
+        val lagretBrev = slot<KjørelisteBehandlingBrev>()
+        every { kjørelisteBehandlingBrevRepository.update(capture(lagretBrev)) } answers { firstArg() }
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        service.hentEllerGenererBrev(beslutteBehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saksbehandler Navn")
+        assertThat(request.captured.beslutterSignatur).isEqualTo("Beslutter")
+        assertThat(request.captured.begrunnelse).isEqualTo("begrunnelse")
+        assertThat(lagretBrev.captured.saksbehandlerIdent).isEqualTo("Saksbehandler")
+        assertThat(lagretBrev.captured.beslutterIdent).isEqualTo("Beslutter")
+        assertThat(lagretBrev.captured.besluttersignatur).isEqualTo("Beslutter")
+    }
+
+    @Test
+    fun `brevet lages ikke på nytt når innlogget beslutter allerede står på brevet`() {
+        val brev = lagSendtBrev().copy(beslutterIdent = "Beslutter", besluttersignatur = "Beslutter")
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+        mockOppgaveTilordnet("Beslutter")
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        val resultat = service.hentEllerGenererBrev(beslutteBehandling.id)
+
+        assertThat(resultat).isEqualTo(brev)
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+    }
+
+    @Test
+    fun `beslutter som ikke eier oppgaven settes ikke på brevet`() {
+        val brev = lagSendtBrev()
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+        mockOppgaveTilordnet("AnnenBeslutter")
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        val resultat = service.hentEllerGenererBrev(beslutteBehandling.id)
+
+        assertThat(resultat).isEqualTo(brev)
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+    }
+
+    @Test
+    fun `saksbehandler som sendte til beslutter settes ikke som beslutter`() {
+        val brev = lagSendtBrev()
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+        mockOppgaveTilordnet("Saksbehandler")
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Saksbehandler")
+        val resultat = service.hentEllerGenererBrev(beslutteBehandling.id)
+
+        assertThat(resultat).isEqualTo(brev)
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+    }
+
+    @Test
+    fun `gammelt brev uten saksbehandlersignatur får ikke beslutter`() {
+        val brev = lagEksisterendeBrev()
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+        mockOppgaveTilordnet("Beslutter")
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        service.hentEllerGenererBrev(beslutteBehandling.id)
+        service.lagEndeligBeslutterbrev(beslutteBehandling)
+
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
+    }
+
+    @Test
+    fun `lagEndeligBeslutterbrev lager brevet på nytt når en annen beslutter står på brevet`() {
+        val brev = lagSendtBrev().copy(beslutterIdent = "AnnenBeslutter", besluttersignatur = "AnnenBeslutter")
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+        val request = slot<KjørelisteBehandlingBrevRequest>()
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(request)) } returns "<html/>"
+        val lagretBrev = slot<KjørelisteBehandlingBrev>()
+        every { kjørelisteBehandlingBrevRepository.update(capture(lagretBrev)) } answers { firstArg() }
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        service.lagEndeligBeslutterbrev(beslutteBehandling)
+
+        assertThat(request.captured.beslutterSignatur).isEqualTo("Beslutter")
+        assertThat(lagretBrev.captured.beslutterIdent).isEqualTo("Beslutter")
+    }
+
+    @Test
+    fun `lagEndeligBeslutterbrev beholder brevet når innlogget beslutter allerede står på det`() {
+        val brev = lagSendtBrev().copy(beslutterIdent = "Beslutter", besluttersignatur = "Beslutter")
+        val beslutteBehandling = mockBeslutteBehandling(brev)
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Beslutter")
+        service.lagEndeligBeslutterbrev(beslutteBehandling)
+
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
+    }
+
+    private fun lagSendtBrev() =
+        lagEksisterendeBrev(begrunnelse = "begrunnelse", saksbehandlerIdent = "Saksbehandler")
+            .copy(saksbehandlersignatur = "Saksbehandler Navn")
+
+    private fun mockBeslutteBehandling(brev: KjørelisteBehandlingBrev): no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling {
+        val beslutteBehandling = beslutteBehandling()
+        every { behandlingService.hentSaksbehandling(beslutteBehandling.id) } returns beslutteBehandling
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(beslutteBehandling.id) } returns brev
+        every { kjørelisteBehandlingBrevRepository.update(any()) } answers { firstArg() }
+        every { tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER) } returns true
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(any()) } returns "<html/>"
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+        return beslutteBehandling
+    }
+
+    private fun mockOppgaveTilordnet(navIdent: String) {
+        every {
+            oppgaveService.hentOppgaveDomainSomIkkeErFerdigstilt(saksbehandling.id, Oppgavetype.GodkjenneVedtak)
+        } returns mockk { every { tilordnetSaksbehandler } returns navIdent }
+    }
+
+    private fun beslutteBehandling() =
+        saksbehandling.copy(
+            behandlingMetode = BehandlingMetode.MANUELL,
+            steg = StegType.BESLUTTE_VEDTAK,
+            status = BehandlingStatus.FATTER_VEDTAK,
         )
+
+    private fun lagEksisterendeBrev(
+        begrunnelse: String? = null,
+        saksbehandlerIdent: String = "Z000001",
+    ) = KjørelisteBehandlingBrev(
+        behandlingId = saksbehandling.id,
+        saksbehandlerHtml = "<html>gammelt brev</html>",
+        pdf = Fil(ByteArray(0)),
+        saksbehandlerIdent = saksbehandlerIdent,
+        begrunnelse = begrunnelse,
+    )
 
     private fun lagPeriode(
         fom: LocalDate,

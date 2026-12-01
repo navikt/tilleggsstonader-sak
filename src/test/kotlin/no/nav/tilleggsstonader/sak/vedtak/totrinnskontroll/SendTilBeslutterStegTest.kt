@@ -62,6 +62,7 @@ class SendTilBeslutterStegTest {
             behandlingService,
             vedtaksbrevRepository,
             kjørelisteBehandlingBrevRepository,
+            mockk(relaxed = true),
             oppgaveService,
             totrinnskontrollService,
             brevmottakereService,

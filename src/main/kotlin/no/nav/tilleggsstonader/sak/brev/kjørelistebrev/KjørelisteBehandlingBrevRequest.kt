@@ -10,6 +10,7 @@ data class KjørelisteBehandlingBrevRequest(
     val behandletDato: LocalDate,
     val behandlendeEnhet: String,
     val saksbehandlerSignatur: String? = null,
+    val beslutterSignatur: String? = null,
     val beregning: PrivatBilOppsummertBeregningDto,
     val satser: List<SatsPrivatBil>,
     val begrunnelse: String? = null,
