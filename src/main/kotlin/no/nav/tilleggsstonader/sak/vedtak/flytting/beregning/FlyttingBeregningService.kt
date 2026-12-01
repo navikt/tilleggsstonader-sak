@@ -51,6 +51,10 @@ class FlyttingBeregningService(
         )
 
         val oppfylteVilkår = flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id)
+
+        brukerfeilHvis(typeVedtak == TypeVedtak.INNVILGELSE && oppfylteVilkår.isEmpty()) {
+            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder"
+        }
         val relevanteVilkår =
             oppfylteVilkår
                 .filter { vilkår -> vedtaksperioder.any { it.inneholder(vilkår.flyttedato) } }
@@ -82,9 +86,6 @@ class FlyttingBeregningService(
                     feil("Ustøttet beregningsomfang for flytting: $omfang")
                 }
             }.sortedBy { it.fom }
-        brukerfeilHvis(typeVedtak == TypeVedtak.INNVILGELSE && oppfylteVilkår.isEmpty()) {
-            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder"
-        }
         return BeregningsresultatFlytting(
             resultater = resultater,
         )

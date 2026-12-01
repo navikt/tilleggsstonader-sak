@@ -466,7 +466,9 @@ class FlyttingBeregningServiceTest {
         val resultat1 = resultat(fom = 1 januar 2025, tom = 31 januar 2025, beløp = "500")
         val resultat2 = resultat(fom = 1 februar 2025, tom = 28 februar 2025, beløp = "300")
         stubForrigeVedtak(forrigeBehandlingId, resultat1, resultat2)
-
+        every {
+            flyttingVilkårService.hentOppfylteVilkårforBehandling(revurdering.id)
+        } returns listOf(vilkår(flyttedato = 1 januar 2025, behandlingId = revurdering.id))
         val beregningsresultat =
             beregningService.beregn(
                 revurdering,
@@ -593,10 +595,19 @@ class FlyttingBeregningServiceTest {
     fun `beregning fra dato uten forrige vedtak gir feil`() {
         val behandlingUtenForrige = saksbehandling(forrigeIverksatteBehandlingId = null)
 
+        every {
+            flyttingVilkårService.hentOppfylteVilkårforBehandling(behandlingUtenForrige.id)
+        } returns
+            listOf(
+                vilkår(
+                    flyttedato = 1 januar 2025,
+                    behandlingId = behandlingUtenForrige.id,
+                ),
+            )
         assertThatThrownBy {
             beregningService.beregn(
                 behandlingUtenForrige,
-                emptyList(),
+                listOf(vedtaksperiode(fom = 1 januar 2025, tom = 31 januar 2025)),
                 Beregningsplan(Beregningsomfang.FRA_DATO, fraDato = 1 januar 2025),
                 TypeVedtak.INNVILGELSE,
             )
@@ -607,6 +618,17 @@ class FlyttingBeregningServiceTest {
     @Test
     fun `gjenbruk uten forrige vedtak gir feil`() {
         val behandlingUtenForrige = saksbehandling(forrigeIverksatteBehandlingId = null)
+
+        every {
+            flyttingVilkårService.hentOppfylteVilkårforBehandling(behandlingUtenForrige.id)
+        } returns
+            listOf(
+                vilkår(
+                    flyttedato = 1 januar 2025,
+                    behandlingId = behandlingUtenForrige.id,
+                    fakta = FaktaFlyttingUbestemt(adresse = "Flytteveien 1"),
+                ),
+            )
 
         assertThatThrownBy {
             beregningService.beregn(
@@ -621,6 +643,16 @@ class FlyttingBeregningServiceTest {
 
     @Test
     fun `beregningsomfang for kjørelisteturer støttes ikke for flytting`() {
+        every {
+            flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id)
+        } returns
+            listOf(
+                vilkår(
+                    flyttedato = 1 januar 2025,
+                    behandlingId = behandling.id,
+                    fakta = FaktaFlyttingUbestemt(adresse = "Flytteveien 1"),
+                ),
+            )
         assertThatThrownBy {
             beregningService.beregn(
                 behandling,
