@@ -116,13 +116,10 @@ class SendTilBeslutterSteg(
             brukerfeilHvis(brev == null) {
                 "Brev må lagres før behandling kan sendes til beslutter"
             }
-            // Saksbehandler settes på brevet når behandlingen sendes til beslutter
             return
         }
 
         val vedtaksbrev = vedtaksbrevRepository.findByIdOrThrow(saksbehandling.id)
-
-        // TODO Okei? Vi ønsker jo heller å oppdatere signaturen i så tilfelle, det er den siste personen som sender inn som burde ha signaturen sin, vel?
         brukerfeilHvis(vedtaksbrev.saksbehandlerIdent != SikkerhetContext.hentSaksbehandler()) {
             "En annen saksbehandler har signert vedtaksbrevet"
         }
