@@ -8,6 +8,7 @@ import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.NullstillBehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
+import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingResultat
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.historikk.BehandlingshistorikkService
@@ -65,6 +66,11 @@ class TaAvVentService(
                     PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken ->
                         håndterAtNyBehandlingHarBlittFerdigstiltPåFagsaken(oppdatertBehandling)
                     PåkrevdHandling.MåLagreVedtakPåNytt -> settTilbakeTilBerenYtelse(oppdatertBehandling)
+                    PåkrevdHandling.MåOppdatereBehandlingstype ->
+                        behandlingService.oppdaterReferanseTilForrigeIverksatteBehandlingOgOppdaterType(
+                            oppdatertBehandling,
+                            oppdatertBehandling.forrigeIverksatteBehandlingId,
+                        )
                 }
             }
         }
@@ -117,10 +123,12 @@ class TaAvVentService(
             return KanTaAvVent.Nei(årsak = Årsak.AnnenAktivBehandlingPåFagsaken)
         }
 
+        val sisteIverksatteBehandlingId = behandlingService.finnSisteIverksatteBehandling(behandling.fagsakId)?.id
         val påkrevdHandling =
             when {
-                detHarBlittFattetVedtakPåFagsakenIMellomtiden(behandling) -> PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken
+                sisteIverksatteBehandlingId != behandling.forrigeIverksatteBehandlingId -> PåkrevdHandling.MåHåndtereNyttVedtakPåFagsaken
                 detHarHenlagtKjørelisteEtterVedtaketBleLagret(behandling) -> PåkrevdHandling.MåLagreVedtakPåNytt
+                måOppdatereBehandlingstype(behandling) -> PåkrevdHandling.MåOppdatereBehandlingstype
                 else -> PåkrevdHandling.Ingen
             }
         return KanTaAvVent.Ja(påkrevdHandling)
@@ -149,12 +157,10 @@ class TaAvVentService(
     }
 
     /**
-     * Dersom behandling A har ligger på vent, og en annen behandling på fagsaken har fått et vedtak i mellomtiden, så
-     * må behandling A nullstilles før den kan settes av vent, ettersom både vilkår og annen historikk kan ha endret
-     * seg.
+     * Endret iverksettingsreferanse krever nullstilling og gjenbruk av oppdatert grunnlag.
+     * Et førstegangsavslag uten endret referanse krever bare typeendring, som håndteres separat.
      *
-     * For tilsyn barn må vi også sørge for at barna fra forrige behandling blir med over i den nullstilte behandlingen, ellers blir det
-     * kluss når stønadsvilkårene gjenbrukes.
+     * For tilsyn barn må også manglende barn fra forrige behandling kopieres når stønadsvilkårene gjenbrukes.
      */
     private fun håndterAtNyBehandlingHarBlittFerdigstiltPåFagsaken(behandlingSomTasAvVent: Behandling) {
         val sisteIverksatteBehandlingId = behandlingService.finnSisteIverksatteBehandling(behandlingSomTasAvVent.fagsakId)
@@ -202,12 +208,17 @@ class TaAvVentService(
             .filter { it.id != behandling.id }
             .any { it.erAktiv() }
 
-    private fun detHarBlittFattetVedtakPåFagsakenIMellomtiden(behandling: Behandling): Boolean {
-        val sisteVedtakstidspunktPåFagsaken =
-            behandlingService.finnSisteBehandlingSomHarVedtakPåFagsaken(behandling.fagsakId)?.vedtakstidspunkt
-                ?: return false
-        val tidspunktBehandlingenSistBleSattPåVent = hentAktivSettPåVent(behandling.id).sporbar.opprettetTid
-        return sisteVedtakstidspunktPåFagsaken.isAfter(tidspunktBehandlingenSistBleSattPåVent)
+    private fun måOppdatereBehandlingstype(behandling: Behandling): Boolean {
+        if (behandling.type != BehandlingType.FØRSTEGANGSBEHANDLING) {
+            return false
+        }
+
+        return behandlingService.hentBehandlinger(behandling.fagsakId).any {
+            it.id != behandling.id &&
+                it.type == BehandlingType.FØRSTEGANGSBEHANDLING &&
+                it.status == BehandlingStatus.FERDIGSTILT &&
+                it.resultat == BehandlingResultat.AVSLÅTT
+        }
     }
 
     private fun hentAktivSettPåVent(behandlingId: BehandlingId) =
@@ -226,6 +237,8 @@ sealed class KanTaAvVent {
             data object MåHåndtereNyttVedtakPåFagsaken : PåkrevdHandling()
 
             data object MåLagreVedtakPåNytt : PåkrevdHandling()
+
+            data object MåOppdatereBehandlingstype : PåkrevdHandling()
         }
     }
 

@@ -17,6 +17,7 @@ import no.nav.tilleggsstonader.sak.behandlingsflyt.StegService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Sporbar
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveDomain
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
@@ -116,7 +117,7 @@ class TaAvVentKjørelisteTest {
             andreBehandlinger = listOf(henlagtKjøreliste(fagsak, ventetidspunkt.plusSeconds(1)), nyttVedtak),
             ventetidspunkt = ventetidspunkt,
         )
-        every { behandlingService.finnSisteBehandlingSomHarVedtakPåFagsaken(fagsak.id) } returns
+        every { behandlingService.finnSisteIverksatteBehandling(fagsak.id) } returns
             nyttVedtak.copy(vedtakstidspunkt = ventetidspunkt.plusSeconds(2))
 
         assertThat(taAvVentService.kanTaAvVent(behandling.id).resultat)
@@ -159,6 +160,7 @@ class TaAvVentKjørelisteTest {
         status = BehandlingStatus.SATT_PÅ_VENT,
         steg = steg,
         type = type,
+        forrigeIverksatteBehandlingId = BehandlingId.random(),
     )
 
     private fun henlagtKjøreliste(
@@ -181,7 +183,8 @@ class TaAvVentKjørelisteTest {
     ) {
         every { behandlingService.hentBehandling(behandling.id) } returns behandling
         every { behandlingService.hentBehandlinger(behandling.fagsakId) } returns listOf(behandling) + andreBehandlinger
-        every { behandlingService.finnSisteBehandlingSomHarVedtakPåFagsaken(fagsak.id) } returns null
+        every { behandlingService.finnSisteIverksatteBehandling(fagsak.id) } returns
+            testbehandling(id = behandling.forrigeIverksatteBehandlingId!!)
         every { behandlingService.oppdaterStatusPåBehandling(behandling.id, BehandlingStatus.UTREDES) } returns
             behandling.copy(status = BehandlingStatus.UTREDES)
         every { settPåVentRepository.update(any()) } answers { firstArg<SettPåVent>() }
