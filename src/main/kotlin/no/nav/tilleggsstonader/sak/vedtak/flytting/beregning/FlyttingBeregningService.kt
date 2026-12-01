@@ -53,7 +53,7 @@ class FlyttingBeregningService(
         val oppfylteVilkår = flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id)
 
         brukerfeilHvis(typeVedtak == TypeVedtak.INNVILGELSE && oppfylteVilkår.isEmpty()) {
-            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte utgiftsperioder"
+            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte stønadsvilkår for flytting"
         }
         val relevanteVilkår =
             oppfylteVilkår
