@@ -92,6 +92,9 @@ class KjørelisteBehandlingBrevService(
         lagreBrevMedInnloggetBeslutter(saksbehandling, brev)
     }
 
+    private fun normaliserBegrunnelseFraRequest(begrunnelseFraRequest: String): String? =
+        begrunnelseFraRequest.takeIf { it.isNotBlank() }?.trim()
+
     fun hentBrev(behandlingId: BehandlingId): KjørelisteBehandlingBrev {
         val brev = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
 
@@ -172,38 +175,6 @@ class KjørelisteBehandlingBrevService(
         val besluttersignatur: String? = null,
     )
 
-    private fun lagreBrev(
-        saksbehandling: Saksbehandling,
-        begrunnelse: String?,
-        eksisterendeBrev: KjørelisteBehandlingBrev?,
-        signaturer: Signaturer,
-    ): KjørelisteBehandlingBrev {
-        val html = genererHtml(saksbehandling, begrunnelse, signaturer)
-        val pdf = familieDokumentClient.genererPdf(html)
-        val brev =
-            KjørelisteBehandlingBrev(
-                behandlingId = saksbehandling.id,
-                saksbehandlerHtml = html,
-                pdf = Fil(pdf),
-                saksbehandlerIdent = signaturer.saksbehandlerIdent,
-                saksbehandlersignatur = signaturer.saksbehandlersignatur,
-                beslutterIdent = signaturer.beslutterIdent,
-                besluttersignatur = signaturer.besluttersignatur,
-                begrunnelse = begrunnelse,
-            )
-
-        if (eksisterendeBrev != null) {
-            kjørelisteBehandlingBrevRepository.update(brev)
-        } else {
-            kjørelisteBehandlingBrevRepository.insert(brev)
-        }
-
-        return brev
-    }
-
-    private fun normaliserBegrunnelseFraRequest(begrunnelseFraRequest: String): String? =
-        begrunnelseFraRequest.takeIf { it.isNotBlank() }?.trim()
-
     private fun genererHtml(
         saksbehandling: Saksbehandling,
         begrunnelse: String?,
@@ -250,4 +221,33 @@ class KjørelisteBehandlingBrevService(
                     .map { reise -> reise.copy(perioder = reise.perioder.filter { !it.fraTidligereVedtak }) }
                     .filter { it.perioder.isNotEmpty() },
         )
+
+    private fun lagreBrev(
+        saksbehandling: Saksbehandling,
+        begrunnelse: String?,
+        eksisterendeBrev: KjørelisteBehandlingBrev?,
+        signaturer: Signaturer,
+    ): KjørelisteBehandlingBrev {
+        val html = genererHtml(saksbehandling, begrunnelse, signaturer)
+        val pdf = familieDokumentClient.genererPdf(html)
+        val brev =
+            KjørelisteBehandlingBrev(
+                behandlingId = saksbehandling.id,
+                saksbehandlerHtml = html,
+                pdf = Fil(pdf),
+                saksbehandlerIdent = signaturer.saksbehandlerIdent,
+                saksbehandlersignatur = signaturer.saksbehandlersignatur,
+                beslutterIdent = signaturer.beslutterIdent,
+                besluttersignatur = signaturer.besluttersignatur,
+                begrunnelse = begrunnelse,
+            )
+
+        if (eksisterendeBrev != null) {
+            kjørelisteBehandlingBrevRepository.update(brev)
+        } else {
+            kjørelisteBehandlingBrevRepository.insert(brev)
+        }
+
+        return brev
+    }
 }
