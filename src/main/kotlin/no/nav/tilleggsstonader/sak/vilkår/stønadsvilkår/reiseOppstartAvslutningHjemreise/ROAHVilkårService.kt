@@ -81,6 +81,10 @@ class ROAHVilkårService(
         validerVilkår(nyttVilkår, behandlingId, eksisterendeVilkår = null)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
+        ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+            lagretVilkår = vilkår,
+            vilkårIBehandling = vilkårRepository.findByBehandlingId(behandlingId),
+        )
         val lagretVilkår = vilkårRepository.insert(vilkår.mapTilVilkår())
         val parentVilkår = finnParent(lagretVilkår)
         return lagretVilkår.medResultatFraParent(parentVilkår).mapTilVilkårROAH()
@@ -99,6 +103,10 @@ class ROAHVilkårService(
         validerVilkår(nyttVilkår, behandlingId, eksisterendeVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår, eksisterendeVilkår)
+        ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+            lagretVilkår = vilkår,
+            vilkårIBehandling = vilkårRepository.findByBehandlingId(behandlingId),
+        )
         val lagretVilkår = vilkårRepository.update(vilkår.mapTilVilkår())
         val parentVilkår = finnParent(lagretVilkår)
         return lagretVilkår.medResultatFraParent(parentVilkår).mapTilVilkårROAH()
