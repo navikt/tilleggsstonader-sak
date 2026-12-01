@@ -93,6 +93,8 @@ data class FaktaROAHUbestemtDto(
 data class FaktaMidlertidigBostedDto(
     val fraAdresse: String,
     val tilAdresse: String,
+    val antallHjemreiserOrdinærKvote: Int? = null,
+    val begrunnelseAntallHjemreiser: String? = null,
 ) : FaktaROAHDto {
     override val type = TypeFaktaROAH.MIDLERTIDIG_BOSTED
 
@@ -100,5 +102,7 @@ data class FaktaMidlertidigBostedDto(
         FaktaMidlertidigBosted(
             fraAdresse = fraAdresse,
             tilAdresse = tilAdresse,
+            antallHjemreiserOrdinærKvote = antallHjemreiserOrdinærKvote,
+            begrunnelseAntallHjemreiser = begrunnelseAntallHjemreiser,
         )
 }

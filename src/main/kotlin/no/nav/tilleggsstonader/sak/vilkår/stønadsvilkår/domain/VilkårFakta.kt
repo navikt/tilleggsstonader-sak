@@ -178,6 +178,8 @@ data class FaktaROAHMidlertidigBosted(
     override val aktivitetId: VilkårperiodeGlobalId,
     val fraAdresse: String,
     val tilAdresse: String,
+    val antallHjemreiserOrdinærKvote: Int? = null,
+    val begrunnelseAntallHjemreiser: String? = null,
 ) : ROAHVilkårFakta
 
 data class FaktaDagligReiseUbestemt(

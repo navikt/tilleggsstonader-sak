@@ -148,7 +148,9 @@ class ROAHVilkårService(
                     parentVilkår = nyttVilkår.parentVilkår,
                 )
 
-            is LagreVilkårMidlertidigBosted ->
+            is LagreVilkårMidlertidigBosted -> {
+                val resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett)
+                ROAHVilkårValideringUtil.validerAntallHjemreiser(nyttVilkår.fakta, resultat)
                 VilkårMidlertidigBosted(
                     behandlingId = behandlingId,
                     id = eksisterendeVilkår?.id ?: VilkårId.random(),
@@ -158,9 +160,10 @@ class ROAHVilkårService(
                     aktivitetId = nyttVilkår.aktivitetId,
                     status = utledStatus(eksisterendeVilkår),
                     delvilkårsett = delvilkårsett,
-                    resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
+                    resultat = resultat,
                     fakta = nyttVilkår.fakta,
                 )
+            }
         }
     }
 

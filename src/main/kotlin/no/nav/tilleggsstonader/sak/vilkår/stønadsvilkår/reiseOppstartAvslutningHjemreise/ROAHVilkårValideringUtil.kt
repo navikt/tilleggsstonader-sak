@@ -8,7 +8,9 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValid
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
@@ -140,6 +142,20 @@ object ROAHVilkårValideringUtil {
         brukerfeilHvis(antallUtenfor > 0) {
             "Perioden hvor bruker bor borte kan ikke endres fordi $antallUtenfor reise(r) ville havnet utenfor. " +
                 "Endre eller slett reisen først."
+        }
+    }
+
+    /** Antall hjemreiser innenfor ordinær kvote og begrunnelsen må være vurdert når paraplyvilkåret er oppfylt. */
+    internal fun validerAntallHjemreiser(
+        fakta: FaktaMidlertidigBosted,
+        resultat: Vilkårsresultat,
+    ) {
+        if (resultat != Vilkårsresultat.OPPFYLT) return
+        brukerfeilHvis(fakta.antallHjemreiserOrdinærKvote == null) {
+            "Antall hjemreiser innenfor ordinær kvote må fylles ut"
+        }
+        brukerfeilHvis(fakta.begrunnelseAntallHjemreiser.isNullOrBlank()) {
+            "Begrunnelse for antall hjemreiser må fylles ut"
         }
     }
 
