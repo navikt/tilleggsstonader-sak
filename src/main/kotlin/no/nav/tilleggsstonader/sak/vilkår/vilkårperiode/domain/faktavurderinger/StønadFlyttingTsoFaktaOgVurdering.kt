@@ -116,9 +116,17 @@ data class VurderingNedsattArbeidsevneFlyttingTso(
 
 data class VurderingAktivitetspengerFlyttingTso(
     override val dekketAvAnnetRegelverk: VurderingDekketAvAnnetRegelverk,
+    override val aldersvilkår: VurderingAldersVilkår,
     override val lønnet: VurderingLønnet,
-) : LønnetVurdering,
-    DekketAvAnnetRegelverkVurdering
+) : MedlemskapVurdering,
+    DekketAvAnnetRegelverkVurdering,
+    AldersvilkårVurdering,
+    MottarSykepengerForFulltidsstillingVurdering,
+    LønnetVurdering {
+    override val medlemskap: VurderingMedlemskap = VurderingMedlemskap.IMPLISITT
+    override val mottarSykepengerForFulltidsstilling: VurderingMottarSykepengerForFulltidsstilling =
+        VurderingMottarSykepengerForFulltidsstilling.NEI_IMPLISITT
+}
 
 sealed interface TypeFaktaOgVurderingFlyttingTso : TypeFaktaOgVurdering
 

@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto
 
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.domain.Studienivå
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingAktivitetPassAvBarn
@@ -10,6 +11,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.FaktaAktivitetLæremidler
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.FaktaVurderingRepositoryTestdata
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.ResultatDelvilkårperiode.IKKE_OPPFYLT
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.ResultatDelvilkårperiode.OPPFYLT
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
@@ -21,6 +23,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinge
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingMedlemskap
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingMottarSykepengerForFulltidsstilling
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingerUtdanningLæremidler
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.alleEnumTyperFaktaOgVurdering
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Nested
@@ -68,6 +71,45 @@ class VilkårperiodeDtoTest {
 
     @Nested
     inner class MappingAvFaktaOgVurderinger {
+        @Test
+        fun `aktivitetspenger eksponerer alder og implisitte vurderinger med læremiddelunntaket`() {
+            alleEnumTyperFaktaOgVurdering
+                .filter { (_, type) -> type.vilkårperiodeType == MålgruppeType.AKTIVITETSPENGER }
+                .forEach { (stønadstype, type) ->
+                    val faktaOgVurdering = FaktaVurderingRepositoryTestdata.forType(type)
+                    val medlemskap = VurderingDto(SvarJaNei.JA_IMPLISITT, OPPFYLT)
+                    val annenDekning = VurderingDto(SvarJaNei.NEI, OPPFYLT)
+                    val alder = VurderingDto(SvarJaNei.JA, OPPFYLT)
+                    val sykepenger = VurderingDto(SvarJaNei.NEI_IMPLISITT, OPPFYLT)
+                    val forventet =
+                        when (stønadstype) {
+                            Stønadstype.LÆREMIDLER ->
+                                MålgruppeLæremidlerFaktaOgVurderingerDto(
+                                    medlemskap = medlemskap,
+                                    utgifterDekketAvAnnetRegelverk = annenDekning,
+                                    aldersvilkår = alder,
+                                )
+                            Stønadstype.FLYTTING_TSO ->
+                                MålgruppeFlyttingTsoFaktaOgVurderingerDto(
+                                    medlemskap = medlemskap,
+                                    utgifterDekketAvAnnetRegelverk = annenDekning,
+                                    aldersvilkår = alder,
+                                    mottarSykepengerForFulltidsstilling = sykepenger,
+                                    lønnet = VurderingDto(SvarJaNei.NEI, OPPFYLT),
+                                )
+                            else ->
+                                MålgruppeFaktaOgVurderingerDto(
+                                    medlemskap = medlemskap,
+                                    utgifterDekketAvAnnetRegelverk = annenDekning,
+                                    aldersvilkår = alder,
+                                    mottarSykepengerForFulltidsstilling = sykepenger,
+                                )
+                        }
+
+                    assertThat(faktaOgVurdering.tilFaktaOgVurderingDto()).isEqualTo(forventet)
+                }
+        }
+
         @Test
         fun `mapper ut faktaOgVurderinger for målgruppe`() {
             val målgruppe =

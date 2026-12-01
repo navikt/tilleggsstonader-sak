@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vilkår.vilkårperiode
 
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.felles.dto.KodeverkDto
@@ -13,19 +14,77 @@ import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingerMålgruppeDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.FaktaOgSvarAktivitetDagligReiseTsoDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.FaktaOgSvarAktivitetDagligReiseTsrDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.FaktaOgSvarAktivitetReiseTilSamlingTsrDto
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.FaktaOgSvarMålgruppeDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.LagreVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.SlettVikårperiode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.http.HttpStatus
 import java.time.LocalDate
 
 class VilkårperiodeControllerTest : CleanDatabaseIntegrationTest() {
+    @ParameterizedTest
+    @EnumSource(
+        value = Stønadstype::class,
+        names = [
+            "BARNETILSYN",
+            "LÆREMIDLER",
+            "BOUTGIFTER",
+            "DAGLIG_REISE_TSO",
+            "REISE_TIL_SAMLING_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "FLYTTING_TSO",
+        ],
+    )
+    fun `skal lagre hente og revurdere alder ved redigering av aktivitetspenger`(stønadstype: Stønadstype) {
+        val behandling = testoppsettService.opprettBehandlingMedFagsak(stønadstype = stønadstype)
+        opprettOgTilordneOppgaveForBehandling(behandling.id)
+        val request =
+            LagreVilkårperiode(
+                behandlingId = behandling.id,
+                type = MålgruppeType.AKTIVITETSPENGER,
+                fom = 1 januar 2026,
+                tom = 31 januar 2026,
+                faktaOgSvar =
+                    FaktaOgSvarMålgruppeDto(
+                        svarUtgifterDekketAvAnnetRegelverk = SvarJaNei.NEI,
+                        svarLønnet = SvarJaNei.NEI,
+                    ),
+            )
+
+        kall.vilkårperiode.opprett(request)
+        val lagret =
+            kall.vilkårperiode
+                .hentForBehandling(behandling.id)
+                .vilkårperioder.målgrupper
+                .single()
+
+        assertThat(lagret.type).isEqualTo(MålgruppeType.AKTIVITETSPENGER)
+        assertThat(lagret.resultat).isEqualTo(ResultatVilkårperiode.OPPFYLT)
+
+        kall.vilkårperiode.oppdater(
+            lagreVilkårperiode = request.copy(fom = 1 januar 2100, tom = 31 januar 2100),
+            vilkårperiodeId = lagret.id,
+        )
+        val oppdatert =
+            kall.vilkårperiode
+                .hentForBehandling(behandling.id)
+                .vilkårperioder.målgrupper
+                .single()
+
+        assertThat(oppdatert.id).isEqualTo(lagret.id)
+        assertThat(oppdatert.fom).isEqualTo(1 januar 2100)
+        assertThat(oppdatert.resultat).isEqualTo(ResultatVilkårperiode.IKKE_OPPFYLT)
+    }
+
     @Test
     fun `skal kunne lagre og hente vilkarperioder for AAP`() {
         val behandling = testoppsettService.opprettBehandlingMedFagsak(behandling())
