@@ -50,6 +50,7 @@ class KjørelisteBehandlingBrevService(
             ) {
                 return lagreBrevMedInnloggetBeslutter(saksbehandling, eksisterendeBrev)
             }
+
             return eksisterendeBrev
         }
 
@@ -80,10 +81,14 @@ class KjørelisteBehandlingBrevService(
         feilHvis(saksbehandling.behandlingMetode != BehandlingMetode.MANUELL) {
             "Kan ikke lage beslutterbrev for kjørelistebehandling=${saksbehandling.id} som ikke er manuell"
         }
+
         val brev = hentBrev(saksbehandling.id)
+
+        // Deresom beslutter i brevet allerede er satt til den innloggede brukeren trenger vi ikke å lagre det på nytt
         if (brev.saksbehandlersignatur == null || brev.beslutterIdent == SikkerhetContext.hentSaksbehandler()) {
             return
         }
+
         lagreBrevMedInnloggetBeslutter(saksbehandling, brev)
     }
 
@@ -97,10 +102,6 @@ class KjørelisteBehandlingBrevService(
         return brev
     }
 
-    /**
-     * Innlogget bruker settes bare som beslutter ved visning dersom hen er beslutter, ikke er saksbehandleren
-     * på behandlingen, ikke allerede står på brevet og eier godkjenne vedtak-oppgaven.
-     */
     private fun skalSetteInnloggetSomBeslutter(
         saksbehandling: Saksbehandling,
         brev: KjørelisteBehandlingBrev,
@@ -108,11 +109,14 @@ class KjørelisteBehandlingBrevService(
         if (saksbehandling.behandlingMetode != BehandlingMetode.MANUELL || brev.saksbehandlersignatur == null) {
             return false
         }
-        val innlogget = SikkerhetContext.hentSaksbehandler()
-        return tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER) &&
-            innlogget != brev.saksbehandlerIdent &&
-            innlogget != brev.beslutterIdent &&
-            eierGodkjenneVedtakOppgave(saksbehandling.id, innlogget)
+
+        val innloggetSaksbehandlerIdent = SikkerhetContext.hentSaksbehandler()
+        val erBeslutter = tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER)
+
+        return erBeslutter &&
+            innloggetSaksbehandlerIdent != brev.saksbehandlerIdent &&
+            innloggetSaksbehandlerIdent != brev.beslutterIdent &&
+            eierGodkjenneVedtakOppgave(saksbehandling.id, innloggetSaksbehandlerIdent)
     }
 
     private fun eierGodkjenneVedtakOppgave(
