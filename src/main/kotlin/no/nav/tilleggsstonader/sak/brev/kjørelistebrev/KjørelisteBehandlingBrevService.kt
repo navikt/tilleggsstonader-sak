@@ -229,7 +229,13 @@ class KjørelisteBehandlingBrevService(
         signaturer: Signaturer,
     ): KjørelisteBehandlingBrev {
         val html = genererHtml(saksbehandling, begrunnelse, signaturer)
-        val pdf = familieDokumentClient.genererPdf(html)
+        val pdf =
+            if (eksisterendeBrev != null && eksisterendeBrev.saksbehandlerHtml == html) {
+                eksisterendeBrev.pdf.bytes
+            } else {
+                familieDokumentClient.genererPdf(html)
+            }
+
         val brev =
             KjørelisteBehandlingBrev(
                 behandlingId = saksbehandling.id,
