@@ -37,6 +37,7 @@ class OpprettDummySøknadFlytting(
     fun opprettDummy(
         fagsak: Fagsak,
         behandling: Behandling,
+        erArbeidssøker: Boolean,
     ) {
         val skjemaFlytting =
             SøknadsskjemaFlytting(
@@ -46,9 +47,15 @@ class OpprettDummySøknadFlytting(
                         arbeidOgOpphold = null,
                     ),
                 arbeidssøker =
-                    ArbeidssøkerAvsnitt(
-                        erRegistrertSomArbeidssøker = EnumFelt(label = "", JaNei.NEI, svarTekst = "Nei", emptyList()),
-                    ),
+                    if (erArbeidssøker) {
+                        ArbeidssøkerAvsnitt(
+                            erRegistrertSomArbeidssøker = EnumFelt(label = "", JaNei.JA, svarTekst = "Ja", emptyList()),
+                        )
+                    } else {
+                        ArbeidssøkerAvsnitt(
+                            erRegistrertSomArbeidssøker = EnumFelt(label = "", JaNei.NEI, svarTekst = "Nei", emptyList()),
+                        )
+                    },
                 flyttingDetaljer =
                     FlyttingDetaljerAvsnitt(
                         årsak = EnumFelt("Hvorfor skal du flytte?", Flytteårsak.NY_JOBB, "Jeg har fått ny jobb", emptyList()),

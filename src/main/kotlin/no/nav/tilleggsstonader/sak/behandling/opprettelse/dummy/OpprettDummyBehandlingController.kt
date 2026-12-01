@@ -87,8 +87,9 @@ class OpprettDummyBehandlingController(
             Stønadstype.REISE_TIL_SAMLING_TSR,
             -> opprettDummySøknadReiseTilSamling.opprettDummy(fagsak, behandling)
             Stønadstype.FLYTTING_TSO,
+            -> opprettDummySøknadFlytting.opprettDummy(fagsak, behandling, erArbeidssøker = false)
             Stønadstype.FLYTTING_TSR,
-            -> opprettDummySøknadFlytting.opprettDummy(fagsak, behandling)
+            -> opprettDummySøknadFlytting.opprettDummy(fagsak, behandling, erArbeidssøker = true)
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> opprettDummySøknadROAH.opprettDummy(fagsak, behandling)
