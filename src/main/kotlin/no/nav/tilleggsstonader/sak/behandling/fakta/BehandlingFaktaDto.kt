@@ -234,6 +234,7 @@ data class FaktaDrosjeInfo(
 data class FaktaUnntakFraOffentligTransport(
     val årsaker: List<ÅrsakKanIkkeBenytteOffentligTransport>?,
     val leveringOgHentingIBarnehage: FaktaLeveringOgHentingIBarnehage?,
+    val beskrivelseAvNødvendigUtstyr: String? = null,
 )
 
 data class FaktaLeveringOgHentingIBarnehage(

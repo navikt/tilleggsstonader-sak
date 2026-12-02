@@ -78,6 +78,7 @@ data class DrosjeInfo(
 data class UnntakFraOffentligTransport(
     val årsaker: List<ÅrsakKanIkkeBenytteOffentligTransport>?,
     val leveringOgHentingIBarnehage: LeveringOgHentingIBarnehage?,
+    val beskrivelseAvNødvendigUtstyr: String? = null,
 )
 
 data class LeveringOgHentingIBarnehage(
