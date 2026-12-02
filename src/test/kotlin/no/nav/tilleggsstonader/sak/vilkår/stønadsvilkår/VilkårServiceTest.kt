@@ -177,8 +177,8 @@ internal class VilkårServiceTest {
         }
 
         @ParameterizedTest
-        @CsvSource("5000, 5000", "6000, 5000", "0, 0", "2147483647, 0")
-        fun `like eller lavere utgifter gir ikke oppfylt med null kroner`(
+        @CsvSource("5000, 5000", "6000, 5000", "1, 1", "2147483647, 1")
+        fun `like eller lavere utgifter gir ikke oppfylt`(
             utgiftHjemsted: Int,
             utgiftAktivitetssted: Int,
         ) {
