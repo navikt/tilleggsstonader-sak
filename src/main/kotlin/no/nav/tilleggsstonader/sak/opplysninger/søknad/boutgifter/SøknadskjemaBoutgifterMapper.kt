@@ -148,7 +148,7 @@ class SøknadskjemaBoutgifterMapper(
         opphold?.let {
             listOf(
                 OppholdUtenforNorge(
-                    land = it.land.value,
+                    land = it.land?.value ?: "",
                     årsak = mapÅrsakOppholdUtenforNorge(it.arsakOppholdUtenforNorge),
                     fom = it.periode.fom,
                     tom = it.periode.tom,
