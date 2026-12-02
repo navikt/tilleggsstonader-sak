@@ -145,10 +145,10 @@ class VilkårService(
         brukerfeilHvis(oppdatering.offentligTransport != null) {
             "Transportopplysninger kan ikke brukes for løpende utgifter til én bolig"
         }
-        brukerfeilHvis(bolig.utgiftHjemsted <= 0) {
+        brukerfeilHvis(bolig.utgiftHjemsted < 0) {
             "Tidligere boligutgifter på hjemsted kan ikke være negative"
         }
-        brukerfeilHvis(bolig.utgiftAktivitetssted < 0) {
+        brukerfeilHvis(bolig.utgiftAktivitetssted <= 0) {
             "Boligutgifter på aktivitetssted må være mer enn null"
         }
 
