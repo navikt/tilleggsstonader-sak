@@ -13,10 +13,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaUbestemtType
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
@@ -72,82 +69,6 @@ class ROAHVilkårValideringUtilTest {
     }
 
     @Test
-    fun `ny paraplyperiode som fortsatt inneholder reisene er gyldig`() {
-        val reise = reiseVilkår(15 februar 2026)
-
-        assertThatCode {
-            ROAHVilkårValideringUtil.validerReiserMotEndretParaply(
-                midlertidigBosted("Fra", "Til", fom = 1 februar 2026, tom = 15 februar 2026),
-                listOf(reise),
-            )
-        }.doesNotThrowAnyException()
-    }
-
-    @Test
-    fun `ny paraplyperiode som utelater en reise gir varsel`() {
-        val reiseInnenfor = reiseVilkår(10 februar 2026)
-        val reiseUtenfor = reiseVilkår(20 februar 2026)
-
-        assertThatThrownBy {
-            ROAHVilkårValideringUtil.validerReiserMotEndretParaply(
-                midlertidigBosted("Fra", "Til", fom = 1 februar 2026, tom = 15 februar 2026),
-                listOf(reiseInnenfor, reiseUtenfor),
-            )
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("1 reise(r) ville havnet utenfor")
-    }
-
-    @Test
-    fun `paraplyvilkår som overlapper et annet på samme aktivitet avvises`() {
-        val eksisterende = paraply(fom = 1 februar 2026, tom = 15 februar 2026)
-
-        assertThatThrownBy {
-            ROAHVilkårValideringUtil.validerIkkeOverlappendeParaplyvilkår(
-                midlertidigBosted("Fra", "Til", fom = 15 februar 2026, tom = 28 februar 2026),
-                eksisterendeVilkår = null,
-                vilkårIBehandling = listOf(eksisterende),
-            )
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("overlapper med en annen periode hvor bruker bor borte")
-    }
-
-    @Test
-    fun `paraplyvilkår som grenser til, er på annen aktivitet, er slettet eller er seg selv, er gyldig`() {
-        val eksisterende = paraply(fom = 1 februar 2026, tom = 15 februar 2026)
-        val annenAktivitet = paraply(fom = 1 februar 2026, tom = 28 februar 2026, aktivitetId = VilkårperiodeGlobalId.random())
-        val slettet =
-            paraply(
-                fom = 1 februar 2026,
-                tom = 28 februar 2026,
-            ).copy(status = VilkårStatus.SLETTET, resultat = Vilkårsresultat.SLETTET, slettetKommentar = "slettet")
-
-        fun valider(
-            nytt: LagreVilkårMidlertidigBosted,
-            eksisterendeVilkår: Vilkår? = null,
-            vilkår: List<Vilkår>,
-        ) = ROAHVilkårValideringUtil.validerIkkeOverlappendeParaplyvilkår(nytt, eksisterendeVilkår, vilkår)
-
-        assertThatCode {
-            valider(midlertidigBosted("Fra", "Til", fom = 16 februar 2026, tom = 28 februar 2026), vilkår = listOf(eksisterende))
-            valider(midlertidigBosted("Fra", "Til"), vilkår = listOf(annenAktivitet, slettet))
-            valider(midlertidigBosted("Fra", "Til", fom = 10 februar 2026, tom = 20 februar 2026), eksisterende, listOf(eksisterende))
-        }.doesNotThrowAnyException()
-    }
-
-    @Test
-    fun `paraply kan ikke flyttes til annen aktivitet når den har reiser`() {
-        val reise = reiseVilkår(10 februar 2026)
-
-        assertThatThrownBy {
-            ROAHVilkårValideringUtil.validerReiserMotEndretParaply(
-                midlertidigBosted("Fra", "Til", aktivitetId = VilkårperiodeGlobalId.random()),
-                listOf(reise),
-            )
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Aktiviteten kan ikke endres")
-    }
-
-    @Test
     fun `paraplyvilkår med reiser knyttet til seg kan ikke slettes`() {
         val paraply = paraply(fom = 1 februar 2026, tom = 28 februar 2026)
         val reise = reiseVilkår(10 februar 2026).copy(parentVilkår = paraply.globalId)
@@ -194,55 +115,6 @@ class ROAHVilkårValideringUtilTest {
         }.doesNotThrowAnyException()
     }
 
-    @Test
-    fun `oppfylt paraplyvilkår krever antall hjemreiser`() {
-        assertThatThrownBy {
-            ROAHVilkårValideringUtil.validerAntallHjemreiser(
-                faktaMidlertidigBosted(antall = null),
-                Vilkårsresultat.OPPFYLT,
-            )
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Antall hjemreiser innenfor ordinær kvote må fylles ut")
-    }
-
-    @Test
-    fun `oppfylt paraplyvilkår krever begrunnelse for antall hjemreiser`() {
-        assertThatThrownBy {
-            ROAHVilkårValideringUtil.validerAntallHjemreiser(
-                faktaMidlertidigBosted(begrunnelse = " "),
-                Vilkårsresultat.OPPFYLT,
-            )
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Begrunnelse for antall hjemreiser må fylles ut")
-    }
-
-    @Test
-    fun `oppfylt paraplyvilkår med antall hjemreiser og begrunnelse er gyldig`() {
-        assertThatCode {
-            ROAHVilkårValideringUtil.validerAntallHjemreiser(faktaMidlertidigBosted(), Vilkårsresultat.OPPFYLT)
-        }.doesNotThrowAnyException()
-    }
-
-    @Test
-    fun `ikke oppfylt paraplyvilkår krever ikke antall hjemreiser`() {
-        assertThatCode {
-            ROAHVilkårValideringUtil.validerAntallHjemreiser(
-                faktaMidlertidigBosted(antall = null, begrunnelse = null),
-                Vilkårsresultat.IKKE_OPPFYLT,
-            )
-        }.doesNotThrowAnyException()
-    }
-
-    private fun faktaMidlertidigBosted(
-        antall: Int? = 6,
-        begrunnelse: String? = "Begrunnelse",
-    ) = FaktaMidlertidigBosted(
-        fraAdresse = "Fra",
-        tilAdresse = "Til",
-        antallHjemreiserOrdinærKvote = antall,
-        begrunnelseAntallHjemreiser = begrunnelse,
-    )
-
     private fun reiseVilkår(dato: LocalDate): Vilkår =
         vilkår(
             type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
@@ -256,24 +128,6 @@ class ROAHVilkårValideringUtilTest {
                     typeReiseformål = TypeReiseformål.AVSLUTNING,
                 ),
         )
-
-    private fun midlertidigBosted(
-        fraAdresse: String,
-        tilAdresse: String,
-        fom: LocalDate = 1 februar 2026,
-        tom: LocalDate = 28 februar 2026,
-        aktivitetId: VilkårperiodeGlobalId = this.aktivitetId,
-    ) = LagreVilkårMidlertidigBosted(
-        fom = fom,
-        tom = tom,
-        aktivitetId = aktivitetId,
-        svar = emptyMap(),
-        fakta =
-            FaktaMidlertidigBosted(
-                fraAdresse = fraAdresse,
-                tilAdresse = tilAdresse,
-            ),
-    )
 
     private fun valider(
         reise: LagreVilkårROAHReise,
@@ -302,6 +156,13 @@ class ROAHVilkårValideringUtilTest {
             type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
             fom = fom,
             tom = tom,
-            fakta = FaktaROAHMidlertidigBosted(aktivitetId, "Fra", "Til"),
+            fakta =
+                FaktaROAHMidlertidigBosted(
+                    aktivitetId = aktivitetId,
+                    fraAdresse = "Fra",
+                    tilAdresse = "Til",
+                    antallHjemreiserOrdinærKvote = 6,
+                    begrunnelseAntallHjemreiser = "Begrunnelse",
+                ),
         )
 }

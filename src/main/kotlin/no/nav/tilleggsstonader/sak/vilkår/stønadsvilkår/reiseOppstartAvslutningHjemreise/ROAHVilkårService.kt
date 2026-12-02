@@ -16,6 +16,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SlettVilkårRequest
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.hentVilkårsregel
@@ -81,6 +82,7 @@ class ROAHVilkårService(
         validerVilkår(nyttVilkår, behandlingId, eksisterendeVilkår = null)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
+        validerMidlertidigBosted(vilkår)
         val lagretVilkår = vilkårRepository.insert(vilkår.mapTilVilkår())
         val parentVilkår = finnParent(lagretVilkår)
         return lagretVilkår.medResultatFraParent(parentVilkår).mapTilVilkårROAH()
@@ -99,6 +101,7 @@ class ROAHVilkårService(
         validerVilkår(nyttVilkår, behandlingId, eksisterendeVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår, eksisterendeVilkår)
+        validerMidlertidigBosted(vilkår)
         val lagretVilkår = vilkårRepository.update(vilkår.mapTilVilkår())
         val parentVilkår = finnParent(lagretVilkår)
         return lagretVilkår.medResultatFraParent(parentVilkår).mapTilVilkårROAH()
@@ -148,9 +151,7 @@ class ROAHVilkårService(
                     parentVilkår = nyttVilkår.parentVilkår,
                 )
 
-            is LagreVilkårMidlertidigBosted -> {
-                val resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett)
-                ROAHVilkårValideringUtil.validerAntallHjemreiser(nyttVilkår.fakta, resultat)
+            is LagreVilkårMidlertidigBosted ->
                 VilkårMidlertidigBosted(
                     behandlingId = behandlingId,
                     id = eksisterendeVilkår?.id ?: VilkårId.random(),
@@ -160,10 +161,9 @@ class ROAHVilkårService(
                     aktivitetId = nyttVilkår.aktivitetId,
                     status = utledStatus(eksisterendeVilkår),
                     delvilkårsett = delvilkårsett,
-                    resultat = resultat,
+                    resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
                     fakta = nyttVilkår.fakta,
                 )
-            }
         }
     }
 
@@ -191,6 +191,20 @@ class ROAHVilkårService(
             aktivitet = vilkårperiodeService.hentAktivitet(nyttVilkår.aktivitetId, behandlingId),
             eksisterendeVilkår = eksisterendeVilkår,
             vilkårIBehandling = vilkårRepository.findByBehandlingId(behandlingId),
+        )
+    }
+
+    private fun validerMidlertidigBosted(vilkår: VilkårROAH) {
+        if (vilkår !is VilkårMidlertidigBosted) return
+        val vilkårIBehandling = vilkårRepository.findByBehandlingId(vilkår.behandlingId)
+        vilkår.valider(
+            aktivitet = vilkårperiodeService.hentAktivitet(vilkår.aktivitetId, vilkår.behandlingId),
+            andreParaplyvilkår =
+                vilkårIBehandling
+                    .filter { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
+                    .map { it.mapTilVilkårROAH() }
+                    .filterIsInstance<VilkårMidlertidigBosted>(),
+            reiser = ROAHVilkårValideringUtil.finnReiserUnderParaply(vilkår, vilkårIBehandling),
         )
     }
 

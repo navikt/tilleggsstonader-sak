@@ -1,19 +1,17 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise
 
-import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
-import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 
 /** Validering av vilkår for reise oppstart, avslutning og hjemreise (ROAH). Uten oppslag, slik at den kan enhetstestes. */
@@ -27,6 +25,7 @@ object ROAHVilkårValideringUtil {
 
     /**
      * Validerer et vilkår som skal lagres. Kalles fra servicen etter at den har hentet det som trengs.
+     * Paraplyvilkår valideres i tillegg av [VilkårMidlertidigBosted.valider].
      * [aktivitet] er aktiviteten vilkåret refererer til. [eksisterendeVilkår] er null når vilkåret opprettes.
      * [vilkårIBehandling] er alle vilkår i behandlingen, siden globalId ikke er unik på tvers av behandlinger.
      */
@@ -36,35 +35,12 @@ object ROAHVilkårValideringUtil {
         eksisterendeVilkår: Vilkår?,
         vilkårIBehandling: List<Vilkår>,
     ) {
-        VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
-        validerIkkeOverlappendeParaplyvilkår(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         if (nyttVilkår is LagreVilkårROAHReise) {
+            VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
             validerReiseMotParaply(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         }
         if (eksisterendeVilkår != null) {
             validerKanOppdatereVilkår(eksisterendeVilkår, nyttVilkår)
-            validerReiserMotEndretParaply(
-                nyttVilkår,
-                finnReiserUnderParaply(eksisterendeVilkår, vilkårIBehandling),
-            )
-        }
-    }
-
-    /** Paraplyvilkår på samme aktivitet kan ikke overlappe hverandre. Slettede paraplyvilkår ignoreres. */
-    internal fun validerIkkeOverlappendeParaplyvilkår(
-        nyttVilkår: LagreVilkårROAH,
-        eksisterendeVilkår: Vilkår?,
-        vilkårIBehandling: List<Vilkår>,
-    ) {
-        if (nyttVilkår !is LagreVilkårMidlertidigBosted) return
-        val overlapper =
-            vilkårIBehandling
-                .filter { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
-                .filter { it.id != eksisterendeVilkår?.id && it.status != VilkårStatus.SLETTET }
-                .map { it.mapTilVilkårROAH() }
-                .any { it.aktivitetId == nyttVilkår.aktivitetId && it.overlapper(nyttVilkår) }
-        brukerfeilHvis(overlapper) {
-            "Perioden hvor bruker bor borte overlapper med en annen periode hvor bruker bor borte på samme aktivitet"
         }
     }
 
@@ -78,12 +54,16 @@ object ROAHVilkårValideringUtil {
         validerTilhørendeParaplyvilkår(nyttVilkår, parentVilkår, eksisterendeVilkår?.id)
     }
 
-    private fun finnReiserUnderParaply(
-        paraply: Vilkår,
+    /** Reisene som refererer til paraplyvilkåret, inkludert slettede. */
+    internal fun finnReiserUnderParaply(
+        paraply: VilkårMidlertidigBosted,
         vilkårIBehandling: List<Vilkår>,
-    ): List<Vilkår> {
+    ): List<VilkårReise> {
         val paraplyGlobalId = paraply.globalId ?: return emptyList()
-        return vilkårIBehandling.filter { it.parentVilkår == paraplyGlobalId && it.status != VilkårStatus.SLETTET }
+        return vilkårIBehandling
+            .filter { it.parentVilkår == paraplyGlobalId }
+            .map { it.mapTilVilkårROAH() }
+            .filterIsInstance<VilkårReise>()
     }
 
     private fun validerErROAHVilkår(vilkår: Vilkår) {
@@ -109,54 +89,16 @@ object ROAHVilkårValideringUtil {
     }
 
     /**
-     * Endepunktet kan bare slette ROAH-vilkår, og et paraplyvilkår kan ikke slettes så lenge det finnes
-     * reiser (som ikke er slettet) som hører til det.
+     * Endepunktet kan bare slette ROAH-vilkår. Paraplyvilkår valideres i tillegg av
+     * [VilkårMidlertidigBosted.validerKanSlettes].
      */
     internal fun validerKanSlettes(
         vilkår: Vilkår,
         vilkårIBehandling: List<Vilkår>,
     ) {
         validerErROAHVilkår(vilkår)
-        if (vilkår.type != VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE) return
-        brukerfeilHvis(finnReiserUnderParaply(vilkår, vilkårIBehandling).isNotEmpty()) {
-            "Perioden hvor bruker bor borte har reiser knyttet til seg og kan ikke slettes. Slett reisene først."
-        }
-    }
-
-    /**
-     * Paraplyens nye periode må fortsatt inneholde alle reisene som hører til den,
-     * og paraplyen kan ikke flyttes til en annen aktivitet enn reisene har.
-     * [reiser] er reisene som refererer til paraplyen, uten slettede.
-     */
-    internal fun validerReiserMotEndretParaply(
-        nyttVilkår: LagreVilkårROAH,
-        reiser: List<Vilkår>,
-    ) {
-        if (nyttVilkår !is LagreVilkårMidlertidigBosted) return
-        val reiserROAH = reiser.map { it.mapTilVilkårROAH() }
-        brukerfeilHvis(reiserROAH.any { it.aktivitetId != nyttVilkår.aktivitetId }) {
-            "Aktiviteten kan ikke endres fordi det finnes reiser som hører til perioden hvor bruker bor borte. " +
-                "Endre eller slett reisene først."
-        }
-        val antallUtenfor = reiserROAH.count { !nyttVilkår.inneholder(it) }
-        brukerfeilHvis(antallUtenfor > 0) {
-            "Perioden hvor bruker bor borte kan ikke endres fordi $antallUtenfor reise(r) ville havnet utenfor. " +
-                "Endre eller slett reisen først."
-        }
-    }
-
-    /** Antall hjemreiser innenfor ordinær kvote og begrunnelsen må være vurdert når paraplyvilkåret er oppfylt. */
-    internal fun validerAntallHjemreiser(
-        fakta: FaktaMidlertidigBosted,
-        resultat: Vilkårsresultat,
-    ) {
-        if (resultat != Vilkårsresultat.OPPFYLT) return
-        brukerfeilHvis(fakta.antallHjemreiserOrdinærKvote == null) {
-            "Antall hjemreiser innenfor ordinær kvote må fylles ut"
-        }
-        brukerfeilHvis(fakta.begrunnelseAntallHjemreiser.isNullOrBlank()) {
-            "Begrunnelse for antall hjemreiser må fylles ut"
-        }
+        val paraply = vilkår.mapTilVilkårROAH() as? VilkårMidlertidigBosted ?: return
+        paraply.validerKanSlettes(finnReiserUnderParaply(paraply, vilkårIBehandling))
     }
 
     /**
@@ -176,12 +118,9 @@ object ROAHVilkårValideringUtil {
             "Referansen peker ikke på et paraplyvilkår"
         }
 
-        val paraply = parentVilkår.mapTilVilkårROAH()
-        feilHvis(paraply.aktivitetId != nyttVilkår.aktivitetId) {
-            "Reisen må høre til samme aktivitet som paraplyvilkåret"
-        }
-        brukerfeilHvisIkke(paraply.inneholder(nyttVilkår)) {
-            "Reisens periode må være innenfor perioden hvor bruker bor borte"
-        }
+        val paraply =
+            parentVilkår.mapTilVilkårROAH() as? VilkårMidlertidigBosted
+                ?: error("Forventer at paraplyvilkåret er et VilkårMidlertidigBosted")
+        paraply.validerReise(reise = nyttVilkår, reiseAktivitetId = nyttVilkår.aktivitetId)
     }
 }
