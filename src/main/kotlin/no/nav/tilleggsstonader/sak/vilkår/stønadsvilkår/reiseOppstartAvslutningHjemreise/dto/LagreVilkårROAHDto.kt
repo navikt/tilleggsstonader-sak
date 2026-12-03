@@ -28,6 +28,7 @@ data class LagreVilkårROAHReiseDto(
     val fom: LocalDate,
     val tom: LocalDate?,
     val reiseId: ReiseId,
+    /** Brukes ikke. Reisen arver aktiviteten fra paraplyvilkåret. Beholdes til frontend slutter å sende den. */
     val aktivitetId: VilkårperiodeGlobalId,
     val svar: Map<RegelId, SvarOgBegrunnelseDto>,
     val fakta: FaktaROAHReiseDto,
@@ -38,7 +39,6 @@ data class LagreVilkårROAHReiseDto(
             fom = fom,
             tom = utledTom(),
             reiseId = reiseId,
-            aktivitetId = aktivitetId,
             svar = svar.mapValues { it.value.tilDomene() },
             fakta = fakta.mapTilFakta(),
             parentVilkår = parentVilkår,

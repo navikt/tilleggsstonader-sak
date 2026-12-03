@@ -14,6 +14,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ROAHReiseVilk�
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
@@ -40,17 +41,18 @@ object VilkårROAHMapper {
         val (paraplyer, reiser) =
             filter { it.type in ROAH_VILKÅRSTYPER }
                 .partition { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
-        val reiserPerParaply =
-            reiser.groupBy { it.parentVilkår ?: feil("Reisevilkår ${it.id} mangler paraplyvilkår") }
+        val paraplyIder = paraplyer.mapNotNull { it.globalId }.toSet()
+        // En slettet reise kan peke på et paraplyvilkår som er slettet permanent. Den hører ikke lenger til noe.
+        val (reiserMedParaply, reiserUtenParaply) = reiser.partition { it.parentVilkår in paraplyIder }
+        feilHvis(reiserUtenParaply.any { it.status != VilkårStatus.SLETTET }) {
+            "Fant reiser som ikke hører til et paraplyvilkår i behandlingen"
+        }
+        val reiserPerParaply = reiserMedParaply.groupBy { it.parentVilkår }
 
         val paraplyvilkår =
             paraplyer.map { paraply ->
                 paraply.mapTilMidlertidigBosted(reiser = reiserPerParaply[paraply.globalId].orEmpty().map { it.mapTilReise() })
             }
-        val paraplyIder = paraplyvilkår.map { it.globalId }.toSet()
-        feilHvis(reiserPerParaply.keys.any { it !in paraplyIder }) {
-            "Fant reiser som refererer til et paraplyvilkår som ikke finnes i behandlingen"
-        }
         return paraplyvilkår.sortedBy { it.fom }
     }
 
