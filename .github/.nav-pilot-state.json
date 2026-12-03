@@ -1,13 +1,14 @@
 {
   "collection": "nav-pilot",
-  "version": "2026.11.26-212607-aa4bfa8",
-  "source_sha": "aa4bfa85d39eca61d9e714fca3e6c43678065ce5",
+  "version": "2026.12.02-205221-c621f0a",
+  "source_sha": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
       "path": ".github/agents/accessibility.agent.md",
-      "hash": "03d2ec6ccc4a2101",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "58c52471139c6f72",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "66a6f2d24220673a"
     },
     {
       "path": ".github/agents/aksel.agent.md",
@@ -16,22 +17,26 @@
     },
     {
       "path": ".github/agents/code-review.agent.md",
-      "hash": "9d50afc2daa1a11c",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "b0f80e958c5c7c6d",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "dcb2eac11b9b50d7"
     },
     {
       "path": ".github/agents/forfatter.agent.md",
-      "hash": "81d4560449214a21",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "d7a13843e9a72916",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "4b262ccc9d4908f8"
     },
     {
       "path": ".github/agents/kafka.agent.md",
-      "hash": "743153095326cb24",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "4f43d93d829b11f6",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "4f43d93d829b11f6"
     },
     {
       "path": ".github/agents/kafka.metadata.json",
-      "hash": "e9132697df874641"
+      "hash": "233f2ccaaad6c7f6",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/agents/nav-pilot-opus.agent.md",
@@ -40,8 +45,9 @@
     },
     {
       "path": ".github/agents/nav-pilot.agent.md",
-      "hash": "c4a2067e7b34ece2",
-      "revision": "aa4bfa85d39eca61d9e714fca3e6c43678065ce5"
+      "hash": "87c96769880c4ba4",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "87c96769880c4ba4"
     },
     {
       "path": ".github/agents/nav-pilot.metadata.json",
@@ -49,8 +55,9 @@
     },
     {
       "path": ".github/agents/research.agent.md",
-      "hash": "bfd27dcb2ee26f09",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "8610e613873bde4a",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "5d4179dba95b626f"
     },
     {
       "path": ".github/agents/rust.agent.md",
@@ -59,8 +66,9 @@
     },
     {
       "path": ".github/agents/security-champion.agent.md",
-      "hash": "fb9fd0c8f1432dad",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "1375f6d3b1595e94",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
+      "base_hash": "0c21aef8fad68f5c"
     },
     {
       "path": ".github/agents/security-champion.metadata.json",
@@ -88,8 +96,8 @@
     },
     {
       "path": ".github/instructions/accessibility.instructions.md",
-      "hash": "c3715d3fc2782a5b",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "c1351e0429147151",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/cplt-sandbox.instructions.md",
@@ -97,7 +105,8 @@
     },
     {
       "path": ".github/instructions/database.instructions.md",
-      "hash": "9fc5267c1dc9dd01"
+      "hash": "88409a46c2ce03ef",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/deliberate-ai-use.instructions.md",
@@ -106,27 +115,28 @@
     },
     {
       "path": ".github/instructions/docker.instructions.md",
-      "hash": "d29c19982baad0d4",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "3301a7f3360d0daf",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/github-actions.instructions.md",
-      "hash": "6799f9ac75b7806e",
-      "revision": "12f7d1fa9ca902ab47130fa44842077717424cd5"
+      "hash": "bfb5ca0d3aa0d5b2",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/golang.instructions.md",
-      "hash": "49ac99c6740220c6",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "666af861c7288110",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/kotlin.instructions.md",
-      "hash": "b5a426974a5e4ab6"
+      "hash": "fc8ef4420d45d73d",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/nextjs-aksel.instructions.md",
-      "hash": "0b83049114a7b86a",
-      "revision": "3e799c97cbe2e12d64a6eba72cbf5a79c2e21657"
+      "hash": "aca6c64fa5852d25",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/norwegian-text.instructions.md",
@@ -135,34 +145,38 @@
     },
     {
       "path": ".github/instructions/output-style.instructions.md",
-      "hash": "cd7eac017f0d4d2a",
-      "revision": "d19dcf129be6e8e026ee15296ba413c8d3603fb1"
+      "hash": "792e5b8412cbbf2a",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/performance.instructions.md",
-      "hash": "cde5b75a73890cbc",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "41cd41a4a5afb328",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/security-core.instructions.md",
-      "hash": "5f9b18a450d64fe7"
+      "hash": "11abd39a15b52fd7",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/security-owasp.instructions.md",
-      "hash": "3829d8b32cac8b70",
-      "revision": "8ceea96d7adebdb4218496f71bf5f0cb6b43a183"
+      "hash": "2b46ac936bb39bc5",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/testing-kotlin.instructions.md",
-      "hash": "183e7a28acecdbb5"
+      "hash": "6c7f23814c15a3f0",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/testing-typescript.instructions.md",
-      "hash": "6c6055340a9d075c"
+      "hash": "257ccf9c1d34e1f2",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/instructions/testing.instructions.md",
-      "hash": "ca2a23744bef3a2c"
+      "hash": "925032d6de1e3ed9",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/prompts/kafka-topic.prompt.md",
@@ -171,8 +185,8 @@
     },
     {
       "path": ".github/prompts/nais-manifest.prompt.md",
-      "hash": "2fd90d5d10e9b31d",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "887655a1d3848e14",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/prompts/spring-boot-endpoint.prompt.md",
@@ -215,7 +229,12 @@
     },
     {
       "path": ".github/skills/flyway-migration/",
-      "hash": "ebb952121b180fac"
+      "hash": "62ccc8494b37b148",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
+    },
+    {
+      "path": ".github/skills/go-patterns/",
+      "hash": "2d94666531b958a4"
     },
     {
       "path": ".github/skills/innblikk/",
@@ -227,11 +246,13 @@
     },
     {
       "path": ".github/skills/java-to-kotlin/",
-      "hash": "52cd8180b93a846b"
+      "hash": "256d4b5e860ba03c",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/kafka/",
-      "hash": "312ab4de91a246fa"
+      "hash": "b2d6f7ab72d3d28d",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/klarsprak/",
@@ -240,11 +261,13 @@
     },
     {
       "path": ".github/skills/kotlin-app-config/",
-      "hash": "9168a07cc0b620c3"
+      "hash": "4d10a247c3309307",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/ktor-scaffold/",
-      "hash": "68b1ffff9f769c0a"
+      "hash": "9714770e7f2d0470",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/mcp-server-authoring/",
@@ -263,8 +286,8 @@
     },
     {
       "path": ".github/skills/nav-auth/",
-      "hash": "3fbceb75bda3105e",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "d2bf76cceb279a51",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/nav-deep-interview/",
@@ -273,13 +296,13 @@
     },
     {
       "path": ".github/skills/nav-dekoratoren/",
-      "hash": "dea560a0615a3e39",
-      "revision": "7ec5c7eeeaad2be053002d24884f6810f057b2fe"
+      "hash": "72c244d57827bd22",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/nav-plan/",
-      "hash": "e91cf87f8ef2d7ff",
-      "revision": "4367eed5851934ae958123e4710cc79c2e7b76db"
+      "hash": "cbc93118c76bf34c",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/nav-troubleshoot/",
@@ -298,12 +321,13 @@
     },
     {
       "path": ".github/skills/playwright-testing/",
-      "hash": "efb979022527bb05",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "e83c7294672c0c25",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/postgresql-review/",
-      "hash": "f02cbccffe761446"
+      "hash": "cfeaa7cb799abf47",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/readme-review/",
@@ -320,22 +344,23 @@
     },
     {
       "path": ".github/skills/rust-development/",
-      "hash": "e809030f7e8253ea"
+      "hash": "c5084f1c9e4cd8c6",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/security-owasp/",
-      "hash": "a504870d7b15c9d1",
-      "revision": "4367eed5851934ae958123e4710cc79c2e7b76db"
+      "hash": "804d4c31b02f12c7",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/security-review/",
-      "hash": "09af5a47b658c7fe",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "6ff3f66f76e8b5cf",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/spring-boot-scaffold/",
-      "hash": "2466ab52a1fdcf0d",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "4725488f167bbc0f",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/terse-mode/",
@@ -343,13 +368,13 @@
     },
     {
       "path": ".github/skills/threat-model/",
-      "hash": "bd612107a40cfc2f",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "4035281012d08908",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/tokenx-auth/",
-      "hash": "bcad5061a40d30b4",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "3761a9999f908e62",
+      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
     },
     {
       "path": ".github/skills/web-design-reviewer/",
