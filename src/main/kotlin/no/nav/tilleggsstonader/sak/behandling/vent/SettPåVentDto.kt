@@ -57,4 +57,5 @@ enum class ÅrsakSettPåVent {
     AVVENTER_OPPSTART_TILTAK,
     BEHANDLE_KJØRELISTE_PÅ_VENT,
     ANNET,
+    ANNEN_BEHANDLING,
 }
