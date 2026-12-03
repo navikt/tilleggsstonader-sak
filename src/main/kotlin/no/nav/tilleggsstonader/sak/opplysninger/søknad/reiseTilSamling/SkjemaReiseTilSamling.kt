@@ -4,9 +4,9 @@ import no.nav.tilleggsstonader.kontrakter.søknad.JaNei
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.AnnenAktivitetType
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.DrivstoffType
 import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.AktivitetTypeUtdanning
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.Transportmiddel
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.ÅrsakKanIkkeBenytteEgenBil
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.ÅrsakKanIkkeBenytteOffentligTransport
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.Transportmiddel
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteEgenBil
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteOffentligTransport
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.Adresse
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.Dokumentasjon
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.HovedytelseAvsnitt

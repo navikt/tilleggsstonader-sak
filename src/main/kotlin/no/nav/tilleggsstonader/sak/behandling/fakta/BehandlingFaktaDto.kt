@@ -16,9 +16,9 @@ import no.nav.tilleggsstonader.kontrakter.søknad.flytting.UtgifterDekketPåAnne
 import no.nav.tilleggsstonader.kontrakter.søknad.læremidler.AnnenUtdanningType
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.TypeBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.ÅrsakBarnepass
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.Transportmiddel
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.ÅrsakKanIkkeBenytteEgenBil
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.ÅrsakKanIkkeBenytteOffentligTransport
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.Transportmiddel
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteEgenBil
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteOffentligTransport
 import no.nav.tilleggsstonader.kontrakter.søknad.roah.ROAHTypeReise
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.LeveringOgHentingIBarnehage
