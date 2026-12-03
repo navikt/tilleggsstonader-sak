@@ -9,11 +9,11 @@ import no.nav.tilleggsstonader.kontrakter.søknad.JaNei
 import no.nav.tilleggsstonader.kontrakter.søknad.Vedleggstype
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.AnnenAktivitetType
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.DrivstoffType
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.Transportmiddel
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.Flyttemåte
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.Flytteårsak
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.UtgifterDekketPåAnnenMåte
 import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.AktivitetTypeUtdanning
-import no.nav.tilleggsstonader.kontrakter.søknad.reisetilsamling.Transportmiddel
 import no.nav.tilleggsstonader.kontrakter.søknad.roah.ROAHTypeReise
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
@@ -48,6 +48,7 @@ import no.nav.tilleggsstonader.sak.opplysninger.søknad.reiseTilSamling.Reisemå
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.reiseTilSamling.Samling
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.reiseTilSamling.SkjemaReiseTilSamling
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.reiseTilSamling.TilleggsopplysningerAnnenAktivitet
+import no.nav.tilleggsstonader.sak.opplysninger.søknad.reiseTilSamling.UnntakFraOffentligTransport
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.roah.AdresseOriginaltBostedAvsnitt
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.roah.PeriodeMidlertidigBostedAvsnitt
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.roah.ROAHAdresseAvsnitt
@@ -365,6 +366,27 @@ internal class BehandlingFaktaServiceTest {
     }
 
     @Test
+    fun `skal mappe beskrivelse av nødvendig utstyr for hver samling`() {
+        every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns lagGrunnlagsdata()
+        every { søknadService.hentSøknadReiseTilSamling(behandlingId) } returns
+            søknadReiseTilSamling(
+                tilleggsopplysningerAnnenAktivitet = null,
+                annenAktivitetTypeUtdanning = null,
+                beskrivelserAvNødvendigUtstyr = listOf("Rullestol", "Oksygenutstyr"),
+            )
+        every { fagsakService.hentFagsakForBehandling(behandlingId) } returns
+            fagsak(stønadstype = Stønadstype.REISE_TIL_SAMLING_TSO)
+
+        val fakta = service.hentFakta(behandlingId) as BehandlingFaktaReiseTilSamlingDto
+
+        assertThat(
+            fakta.samlinger.map {
+                it.reisemåte?.unntakFraOffentligTransport?.beskrivelseAvNødvendigUtstyr
+            },
+        ).containsExactly("Rullestol", "Oksygenutstyr")
+    }
+
+    @Test
     fun `skal mappe dekkesUtgiftenAvAndre for reise til samling når kun tilleggsopplysninger er utfylt`() {
         every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns lagGrunnlagsdata()
         every { søknadService.hentSøknadReiseTilSamling(behandlingId) } returns
@@ -476,6 +498,7 @@ internal class BehandlingFaktaServiceTest {
     private fun søknadReiseTilSamling(
         tilleggsopplysningerAnnenAktivitet: TilleggsopplysningerAnnenAktivitet?,
         annenAktivitetTypeUtdanning: AktivitetTypeUtdanning?,
+        beskrivelserAvNødvendigUtstyr: List<String?> = listOf(null, null),
     ) = SøknadReiseTilSamling(
         journalpostId = "journalpostId",
         mottattTidspunkt = java.time.LocalDateTime.now(),
@@ -515,7 +538,8 @@ internal class BehandlingFaktaServiceTest {
                             reisemåte =
                                 Reisemåte(
                                     hvilkeTransportmidlerBleBenyttet = listOf(Transportmiddel.DROSJE),
-                                    unntakFraOffentligTransport = null,
+                                    unntakFraOffentligTransport =
+                                        beskrivelserAvNødvendigUtstyr[0]?.let(::unntakFraOffentligTransport),
                                     unntakFraPrivatBil = null,
                                     offentligTransport = null,
                                     privatBil = null,
@@ -535,6 +559,17 @@ internal class BehandlingFaktaServiceTest {
                                     landkode = "NO",
                                 ),
                             antallKilometerEnVei = "42",
+                            reisemåte =
+                                beskrivelserAvNødvendigUtstyr[1]?.let { beskrivelse ->
+                                    Reisemåte(
+                                        hvilkeTransportmidlerBleBenyttet = null,
+                                        unntakFraOffentligTransport = unntakFraOffentligTransport(beskrivelse),
+                                        unntakFraPrivatBil = null,
+                                        offentligTransport = null,
+                                        privatBil = null,
+                                        drosje = null,
+                                    )
+                                },
                         ),
                     ),
                 avreiseadresse =
@@ -552,6 +587,13 @@ internal class BehandlingFaktaServiceTest {
                 dokumentasjon = emptyList(),
             ),
     )
+
+    private fun unntakFraOffentligTransport(beskrivelse: String) =
+        UnntakFraOffentligTransport(
+            årsaker = null,
+            leveringOgHentingIBarnehage = null,
+            beskrivelseAvNødvendigUtstyr = beskrivelse,
+        )
 
     @Test
     fun `skal mappe minimal fakta for reise ved oppstart, avslutning og hjemreise`() {

@@ -407,7 +407,10 @@ class BehandlingFaktaService(
         reisemåte?.let {
             FaktaReisemåte(
                 hvilkeTransportmidlerBleBenyttet = it.hvilkeTransportmidlerBleBenyttet,
-                unntakFraOffentligTransport = mapUnntakFraOffentligTransport(it.unntakFraOffentligTransport),
+                unntakFraOffentligTransport =
+                    mapUnntakFraOffentligTransport(
+                        it.unntakFraOffentligTransport,
+                    ),
                 unntakFraPrivatBil = it.unntakFraPrivatBil,
                 offentligTransport = mapOffentligTransport(it.offentligTransport),
                 privatBil = mapPrivatBil(it.privatBil),
@@ -419,6 +422,7 @@ class BehandlingFaktaService(
         unntak?.let {
             FaktaUnntakFraOffentligTransport(
                 årsaker = it.årsaker,
+                beskrivelseAvNødvendigUtstyr = it.beskrivelseAvNødvendigUtstyr,
                 leveringOgHentingIBarnehage =
                     it.leveringOgHentingIBarnehage?.let { barnehage ->
                         FaktaLeveringOgHentingIBarnehage(
