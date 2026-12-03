@@ -22,6 +22,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.Re
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.hentVilkårsregel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.ROAH_VILKÅRSTYPER
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.finnParaplyvilkårFor
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkår
@@ -75,11 +76,9 @@ class ROAHVilkårService(
         nyttVilkår: LagreVilkårROAH,
         behandlingId: BehandlingId,
     ): LagretVilkårROAH {
-        val behandling = behandlingService.hentSaksbehandling(behandlingId)
-        validerBehandling(behandling)
-        validerFeatureToggle()
+        validerKanEndreVilkår(behandlingId = behandlingId)
 
-        return lagre(nyttVilkår, behandlingId, eksisterendeVilkår = null) { vilkårRepository.insert(it) }
+        return lagre(nyttVilkår = nyttVilkår, behandlingId = behandlingId, eksisterendeVilkår = null)
     }
 
     @Transactional
@@ -88,13 +87,11 @@ class ROAHVilkårService(
         behandlingId: BehandlingId,
         vilkårId: VilkårId,
     ): LagretVilkårROAH {
-        val behandling = behandlingService.hentSaksbehandling(behandlingId)
-        validerBehandling(behandling)
-        validerFeatureToggle()
+        validerKanEndreVilkår(behandlingId = behandlingId)
         val eksisterendeVilkår = hentVilkårForBehandling(vilkårId, behandlingId)
         validerKanOppdatereVilkår(eksisterendeVilkår, nyttVilkår)
 
-        return lagre(nyttVilkår, behandlingId, eksisterendeVilkår) { vilkårRepository.update(it) }
+        return lagre(nyttVilkår = nyttVilkår, behandlingId = behandlingId, eksisterendeVilkår = eksisterendeVilkår)
     }
 
     @Transactional
@@ -106,7 +103,7 @@ class ROAHVilkårService(
         val vilkår = hentVilkårForBehandling(vilkårId, behandlingId)
         val vilkårIBehandling = vilkårRepository.findByBehandlingId(vilkår.behandlingId)
         validerErROAHVilkår(vilkår)
-        val paraply = vilkårIBehandling.tilParaplyvilkår().single { it.id == vilkårId || it.reiser.any { reise -> reise.id == vilkårId } }
+        val paraply = vilkårIBehandling.tilParaplyvilkår().finnParaplyvilkårFor(vilkårId)
         if (paraply.id == vilkårId) {
             paraply.validerKanSlettes()
         }
@@ -125,70 +122,101 @@ class ROAHVilkårService(
         )
     }
 
-    /**
-     * Bygger vilkåret, validerer det i paraplyvilkåret og lagrer bare vilkåret som er endret.
-     * En reise legges inn i paraplyvilkåret sitt, slik at paraplyvilkåret validerer den.
-     */
     private fun lagre(
         nyttVilkår: LagreVilkårROAH,
         behandlingId: BehandlingId,
         eksisterendeVilkår: Vilkår?,
-        lagre: (Vilkår) -> Vilkår,
+    ): LagretVilkårROAH =
+        when (nyttVilkår) {
+            is LagreVilkårROAHReise ->
+                lagreReise(
+                    nyttVilkår = nyttVilkår,
+                    behandlingId = behandlingId,
+                    eksisterendeVilkår = eksisterendeVilkår,
+                )
+            is LagreVilkårMidlertidigBosted ->
+                lagreParaplyvilkår(
+                    nyttVilkår = nyttVilkår,
+                    behandlingId = behandlingId,
+                    eksisterendeVilkår = eksisterendeVilkår,
+                )
+        }
+
+    /** Bygger vilkåret, validerer det i paraplyvilkåret og lagrer bare vilkåret som er endret. */
+    private fun lagreReise(
+        nyttVilkår: LagreVilkårROAHReise,
+        behandlingId: BehandlingId,
+        eksisterendeVilkår: Vilkår?,
     ): LagretVilkårROAH {
         val paraplyvilkår = hentParaplyvilkår(behandlingId)
-        val delvilkårsett =
-            ByggVilkårFraSvar.byggDelvilkårsettFraSvarOgVilkårsregel(
-                vilkårsregel = hentVilkårsregel(nyttVilkår.vilkårType),
-                svar = nyttVilkår.svar,
+        val delvilkårsett = byggDelvilkårsett(nyttVilkår = nyttVilkår)
+        val reise =
+            VilkårReise(
+                id = eksisterendeVilkår?.id ?: VilkårId.random(),
+                globalId = eksisterendeVilkår?.globalId ?: VilkårGlobalId.random(),
+                fom = nyttVilkår.fom,
+                tom = nyttVilkår.tom,
+                reiseId = nyttVilkår.reiseId,
+                status = utledStatus(eksisterendeVilkår),
+                delvilkårsett = delvilkårsett,
+                resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
+                fakta = nyttVilkår.fakta,
             )
-        return when (nyttVilkår) {
-            is LagreVilkårROAHReise -> {
-                val reise =
-                    VilkårReise(
-                        id = eksisterendeVilkår?.id ?: VilkårId.random(),
-                        globalId = eksisterendeVilkår?.globalId ?: VilkårGlobalId.random(),
-                        fom = nyttVilkår.fom,
-                        tom = nyttVilkår.tom,
-                        reiseId = nyttVilkår.reiseId,
-                        status = utledStatus(eksisterendeVilkår),
-                        delvilkårsett = delvilkårsett,
-                        resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
-                        fakta = nyttVilkår.fakta,
-                    )
-                val paraply =
-                    paraplyvilkår
-                        .singleOrNull { it.globalId == nyttVilkår.parentVilkår }
-                        ?.medReise(reise)
-                        ?: feil("Paraplyvilkåret finnes ikke i behandlingen")
-                reise.valider(aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId))
-                lagre(reise.mapTilVilkår(paraply))
-                LagretVilkårROAH(paraply = paraply, vilkår = reise)
-            }
+        val paraply =
+            paraplyvilkår
+                .singleOrNull { it.globalId == nyttVilkår.parentVilkår }
+                ?.medReise(reise)
+                ?: feil("Paraplyvilkåret finnes ikke i behandlingen")
+        reise.valider(aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId))
+        lagreVilkår(vilkår = reise.mapTilVilkår(paraply), eksisterendeVilkår = eksisterendeVilkår)
+        return LagretVilkårROAH(paraply = paraply, vilkår = reise)
+    }
 
-            is LagreVilkårMidlertidigBosted -> {
-                val eksisterendeParaply = eksisterendeVilkår?.let { paraplyvilkår.single { it.id == eksisterendeVilkår.id } }
-                val paraply =
-                    VilkårMidlertidigBosted(
-                        behandlingId = behandlingId,
-                        id = eksisterendeVilkår?.id ?: VilkårId.random(),
-                        globalId = eksisterendeParaply?.globalId ?: VilkårGlobalId.random(),
-                        fom = nyttVilkår.fom,
-                        tom = nyttVilkår.tom,
-                        aktivitetId = nyttVilkår.aktivitetId,
-                        status = utledStatus(eksisterendeVilkår),
-                        delvilkårsett = delvilkårsett,
-                        resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
-                        fakta = nyttVilkår.fakta,
-                        reiser = eksisterendeParaply?.reiser.orEmpty(),
-                    )
-                paraply.valider(
-                    aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId),
-                    paraplyvilkårIBehandlingen = paraplyvilkår,
-                    eksisterende = eksisterendeParaply,
-                )
-                lagre(paraply.mapTilVilkår())
-                LagretVilkårROAH(paraply = paraply, vilkår = paraply)
-            }
+    private fun lagreParaplyvilkår(
+        nyttVilkår: LagreVilkårMidlertidigBosted,
+        behandlingId: BehandlingId,
+        eksisterendeVilkår: Vilkår?,
+    ): LagretVilkårROAH {
+        val paraplyvilkår = hentParaplyvilkår(behandlingId)
+        val delvilkårsett = byggDelvilkårsett(nyttVilkår = nyttVilkår)
+        val eksisterendeParaply = eksisterendeVilkår?.let { paraplyvilkår.single { it.id == eksisterendeVilkår.id } }
+        val paraply =
+            VilkårMidlertidigBosted(
+                behandlingId = behandlingId,
+                id = eksisterendeVilkår?.id ?: VilkårId.random(),
+                globalId = eksisterendeParaply?.globalId ?: VilkårGlobalId.random(),
+                fom = nyttVilkår.fom,
+                tom = nyttVilkår.tom,
+                aktivitetId = nyttVilkår.aktivitetId,
+                status = utledStatus(eksisterendeVilkår),
+                delvilkårsett = delvilkårsett,
+                resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
+                fakta = nyttVilkår.fakta,
+                reiser = eksisterendeParaply?.reiser.orEmpty(),
+            )
+        paraply.valider(
+            aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId),
+            paraplyvilkårIBehandlingen = paraplyvilkår,
+            eksisterende = eksisterendeParaply,
+        )
+        lagreVilkår(vilkår = paraply.mapTilVilkår(), eksisterendeVilkår = eksisterendeVilkår)
+        return LagretVilkårROAH(paraply = paraply, vilkår = paraply)
+    }
+
+    private fun byggDelvilkårsett(nyttVilkår: LagreVilkårROAH) =
+        ByggVilkårFraSvar.byggDelvilkårsettFraSvarOgVilkårsregel(
+            vilkårsregel = hentVilkårsregel(nyttVilkår.vilkårType),
+            svar = nyttVilkår.svar,
+        )
+
+    private fun lagreVilkår(
+        vilkår: Vilkår,
+        eksisterendeVilkår: Vilkår?,
+    ) {
+        if (eksisterendeVilkår == null) {
+            vilkårRepository.insert(vilkår)
+        } else {
+            vilkårRepository.update(vilkår)
         }
     }
 
@@ -255,5 +283,11 @@ class ROAHVilkårService(
         feilHvis(!kanBehandleROAH) {
             "TS-sak støtter foreløpig ikke behandling av saker som gjelder reise oppstart, avslutning eller hjemreise"
         }
+    }
+
+    private fun validerKanEndreVilkår(behandlingId: BehandlingId) {
+        val behandling = behandlingService.hentSaksbehandling(behandlingId)
+        validerBehandling(behandling)
+        validerFeatureToggle()
     }
 }
