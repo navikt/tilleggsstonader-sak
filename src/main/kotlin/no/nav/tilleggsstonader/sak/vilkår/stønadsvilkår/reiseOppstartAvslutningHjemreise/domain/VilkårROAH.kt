@@ -19,27 +19,30 @@ import java.time.LocalDate
 
 /**
  * Et vilkår for reise oppstart, avslutning og hjemreise er enten en reise ([VilkårReise])
- * eller et paraplyvilkår for midlertidig bosted ([VilkårMidlertidigBosted]) som reiser kan høre til.
+ * eller et paraplyvilkår for midlertidig bosted ([VilkårMidlertidigBosted]). Alle reiser hører til et paraplyvilkår.
  */
 sealed interface VilkårROAH : Periode<LocalDate> {
     val id: VilkårId
     val globalId: VilkårGlobalId?
-    val behandlingId: BehandlingId
-    val aktivitetId: VilkårperiodeGlobalId
     override val fom: LocalDate
     override val tom: LocalDate
     val resultat: Vilkårsresultat
     val status: VilkårStatus?
     val delvilkårsett: List<Delvilkår>
     val slettetKommentar: String?
+
+    val erSlettet: Boolean get() = status == VilkårStatus.SLETTET
 }
 
-/** Paraplyvilkåret for en periode hvor bruker bor midlertidig borte. Reiser kan referere til det med [globalId]. */
+/**
+ * Paraplyvilkåret for en periode hvor bruker bor midlertidig borte, med reisene som hører til det.
+ * Reisene arver behandling og aktivitet fra paraplyvilkåret. [reiser] kan inneholde slettede reiser.
+ */
 data class VilkårMidlertidigBosted(
     override val id: VilkårId = VilkårId.random(),
-    override val globalId: VilkårGlobalId? = VilkårGlobalId.random(),
-    override val behandlingId: BehandlingId,
-    override val aktivitetId: VilkårperiodeGlobalId,
+    override val globalId: VilkårGlobalId = VilkårGlobalId.random(),
+    val behandlingId: BehandlingId,
+    val aktivitetId: VilkårperiodeGlobalId,
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val resultat: Vilkårsresultat,
@@ -47,51 +50,58 @@ data class VilkårMidlertidigBosted(
     override val delvilkårsett: List<Delvilkår>,
     val fakta: FaktaMidlertidigBosted,
     override val slettetKommentar: String? = null,
+    val reiser: List<VilkårReise> = emptyList(),
 ) : VilkårROAH {
     init {
         validatePeriode()
         validerAntallHjemreiser()
+        brukerfeilHvisIkke(alleReiserErInnenforPerioden()) {
+            "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen."
+        }
+    }
+
+    /** En reise er bare oppfylt når paraplyvilkåret er oppfylt, uansett egen vurdering. */
+    fun utledResultat(reise: VilkårReise): Vilkårsresultat =
+        if (resultat == Vilkårsresultat.OPPFYLT) reise.resultat else Vilkårsresultat.IKKE_OPPFYLT
+
+    fun oppfylteReiser(): List<VilkårReise> = reiser.filter { utledResultat(it) == Vilkårsresultat.OPPFYLT }
+
+    fun harAktiveReiser(): Boolean = reiser.any { !it.erSlettet }
+
+    fun alleReiserErInnenforPerioden(): Boolean = reiser.filterNot { it.erSlettet }.all { inneholder(it) }
+
+    fun overlapperMed(annet: VilkårMidlertidigBosted): Boolean =
+        annet.id != id && !annet.erSlettet && annet.aktivitetId == aktivitetId && overlapper(annet)
+
+    /** Legger til reisen, eller erstatter den hvis den finnes fra før. [init] sjekker at den er innenfor perioden. */
+    fun medReise(reise: VilkårReise): VilkårMidlertidigBosted {
+        feilHvis(erSlettet) { "Paraplyvilkåret er slettet" }
+        return copy(reiser = reiser.filter { it.id != reise.id } + reise)
     }
 
     /**
-     * Validerer paraplyvilkåret mot det rundt det ved opprettelse og oppdatering.
-     * [andreParaplyvilkår] er paraplyvilkårene i behandlingen, og kan inneholde dette vilkåret og slettede vilkår.
-     * [reiser] er reisene som refererer til paraplyvilkåret, og kan inneholde slettede reiser.
+     * [eksisterende] er paraplyvilkåret slik det er lagret, eller null når det opprettes.
      */
     fun valider(
         aktivitet: VilkårperiodeAktivitet?,
-        andreParaplyvilkår: List<VilkårMidlertidigBosted>,
-        reiser: List<VilkårReise>,
+        paraplyvilkårIBehandlingen: List<VilkårMidlertidigBosted>,
+        eksisterende: VilkårMidlertidigBosted?,
     ) {
         VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet = aktivitet, vilkårsperiode = this)
-        validerIkkeOverlappendeParaplyvilkår(andreParaplyvilkår)
-        validerReiser(reiser)
+        brukerfeilHvis(paraplyvilkårIBehandlingen.any { overlapperMed(it) }) {
+            "Perioden hvor bruker bor borte overlapper med en annen periode hvor bruker bor borte på samme aktivitet"
+        }
+        feilHvis(eksisterende != null && eksisterende.aktivitetId != aktivitetId) {
+            "Kan ikke endre aktiviteten til et paraplyvilkår"
+        }
     }
 
-    /** Paraplyvilkåret kan ikke slettes så lenge det har reiser som ikke er slettet. */
-    fun validerKanSlettes(reiser: List<VilkårReise>) {
-        brukerfeilHvis(reiser.any { it.status != VilkårStatus.SLETTET }) {
+    fun validerKanSlettes() {
+        brukerfeilHvis(harAktiveReiser()) {
             "Perioden hvor bruker bor borte har reiser knyttet til seg og kan ikke slettes. Slett reisene først."
         }
     }
 
-    /**
-     * En reise som skal høre til paraplyvilkåret, må ha samme aktivitet og ligge innenfor perioden.
-     * Feil aktivitet er en intern feil, siden frontend bare tilbyr paraplyvilkår på reisens aktivitet.
-     */
-    fun validerReise(
-        reise: Periode<LocalDate>,
-        reiseAktivitetId: VilkårperiodeGlobalId,
-    ) {
-        feilHvis(reiseAktivitetId != aktivitetId) {
-            "Reisen må høre til samme aktivitet som paraplyvilkåret"
-        }
-        brukerfeilHvisIkke(inneholder(reise)) {
-            "Reisens periode må være innenfor perioden hvor bruker bor borte"
-        }
-    }
-
-    /** Antall hjemreiser innenfor ordinær kvote og begrunnelsen må være vurdert når paraplyvilkåret er oppfylt. */
     private fun validerAntallHjemreiser() {
         if (resultat != Vilkårsresultat.OPPFYLT) return
         brukerfeilHvis(fakta.antallHjemreiserOrdinærKvote == null) {
@@ -101,41 +111,12 @@ data class VilkårMidlertidigBosted(
             "Begrunnelse for antall hjemreiser må fylles ut"
         }
     }
-
-    /** Paraplyvilkår på samme aktivitet kan ikke overlappe hverandre. Slettede paraplyvilkår ignoreres. */
-    private fun validerIkkeOverlappendeParaplyvilkår(andreParaplyvilkår: List<VilkårMidlertidigBosted>) {
-        val overlapper =
-            andreParaplyvilkår
-                .filter { it.id != id && it.status != VilkårStatus.SLETTET }
-                .any { it.aktivitetId == aktivitetId && it.overlapper(this) }
-        brukerfeilHvis(overlapper) {
-            "Perioden hvor bruker bor borte overlapper med en annen periode hvor bruker bor borte på samme aktivitet"
-        }
-    }
-
-    /**
-     * Perioden må inneholde alle reisene som hører til paraplyvilkåret,
-     * og paraplyvilkåret kan ikke ha en annen aktivitet enn reisene. Slettede reiser ignoreres.
-     */
-    private fun validerReiser(reiser: List<VilkårReise>) {
-        val aktiveReiser = reiser.filter { it.status != VilkårStatus.SLETTET }
-        brukerfeilHvis(aktiveReiser.any { it.aktivitetId != aktivitetId }) {
-            "Aktiviteten kan ikke endres fordi det finnes reiser som hører til perioden hvor bruker bor borte. " +
-                "Endre eller slett reisene først."
-        }
-        val antallUtenfor = aktiveReiser.count { !inneholder(it) }
-        brukerfeilHvis(antallUtenfor > 0) {
-            "Perioden hvor bruker bor borte kan ikke endres fordi $antallUtenfor reise(r) ville havnet utenfor. " +
-                "Endre eller slett reisen først."
-        }
-    }
 }
 
+/** En reise som hører til et [VilkårMidlertidigBosted]. [resultat] er reisens egen vurdering, se [VilkårMidlertidigBosted.utledResultat]. */
 data class VilkårReise(
     override val id: VilkårId = VilkårId.random(),
     override val globalId: VilkårGlobalId? = VilkårGlobalId.random(),
-    override val behandlingId: BehandlingId,
-    override val aktivitetId: VilkårperiodeGlobalId,
     val reiseId: ReiseId,
     override val fom: LocalDate,
     override val tom: LocalDate,
@@ -144,7 +125,6 @@ data class VilkårReise(
     override val delvilkårsett: List<Delvilkår>,
     val fakta: FaktaReiseROAH,
     override val slettetKommentar: String? = null,
-    val parentVilkår: VilkårGlobalId,
 ) : VilkårROAH,
     Mergeable<LocalDate, VilkårReise> {
     init {

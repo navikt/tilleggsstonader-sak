@@ -9,8 +9,8 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaReiseROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaUbestemtType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagretVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.AktivitetMedReiserDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
@@ -30,14 +30,15 @@ object VilkårROAHDtoMapper {
             tiltaksvariant = this.tiltaksvariant,
             fom = this.fom,
             tom = this.tom,
-            reiser = this.reiser.map { it.tilDto() },
+            reiser = this.paraplyvilkår.flatMap { paraply -> paraply.reiser.map { it.tilDto(paraply) } }.sortedBy { it.fom },
             paraplyvilkår = this.paraplyvilkår.map { it.tilDto() },
         )
 
-    fun VilkårROAH.tilDto(): VilkårROAHDto =
-        when (this) {
-            is VilkårReise -> this.tilDto()
-            is VilkårMidlertidigBosted -> this.tilDto()
+
+    fun LagretVilkårROAH.tilDto(): VilkårROAHDto =
+        when (val vilkår = this.vilkår) {
+            is VilkårReise -> vilkår.tilDto(paraply)
+            is VilkårMidlertidigBosted -> vilkår.tilDto()
         }
 
     fun VilkårMidlertidigBosted.tilDto() =
@@ -54,20 +55,21 @@ object VilkårROAHDtoMapper {
             slettetKommentar = this.slettetKommentar,
         )
 
-    fun VilkårReise.tilDto() =
+    /** Aktivitet, referanse og resultat hentes fra [paraply], som reisen hører til. */
+    fun VilkårReise.tilDto(paraply: VilkårMidlertidigBosted) =
         VilkårROAHReiseDto(
             id = this.id,
             globalId = this.globalId,
             fom = this.fom,
             tom = this.tom,
             reiseId = this.reiseId,
-            aktivitetId = this.aktivitetId,
-            resultat = this.resultat,
+            aktivitetId = paraply.aktivitetId,
+            resultat = paraply.utledResultat(this),
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
             fakta = this.fakta.tilDto(),
             slettetKommentar = this.slettetKommentar,
-            parentVilkår = this.parentVilkår,
+            parentVilkår = paraply.globalId,
         )
 
     private fun FaktaReiseROAH.tilDto(): FaktaROAHReiseDto =

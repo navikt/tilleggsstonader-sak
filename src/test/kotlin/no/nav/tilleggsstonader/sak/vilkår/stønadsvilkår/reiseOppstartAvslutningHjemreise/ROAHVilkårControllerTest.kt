@@ -105,6 +105,21 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
+    fun `henting gir reiser og paraplyvilkår med samme innhold som da de ble lagret`() {
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
+        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
+        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
+
+        val hentet = vilkårKall.hentVilkår(behandling.id).single()
+
+        assertThat(hentet.aktivitetId).isEqualTo(aktivitet.globalId)
+        assertThat(hentet.paraplyvilkår).containsExactly(paraply)
+        assertThat(hentet.reiser).containsExactly(reise)
+        assertThat(reise.aktivitetId).isEqualTo(aktivitet.globalId)
+        assertThat(reise.parentVilkår).isEqualTo(paraply.globalId)
+    }
+
+    @Test
     fun `reise er ikke oppfylt når paraplyen ikke er oppfylt, og oppfylt igjen når paraplyen endres`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
@@ -150,11 +165,11 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         // Vilkår som ikke er en paraply
         api
             .opprettVilkår(behandling.id, reise(aktivitet.globalId, vanligReise.globalId))
-            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Referansen peker ikke på et paraplyvilkår")
+            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Reise som refererer til seg selv
         api
             .oppdaterVilkår(reise(aktivitet.globalId, vanligReise.globalId), vanligReise.id, behandling.id)
-            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Et vilkår kan ikke referere til seg selv")
+            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Reise kan ikke overskrive et paraplyvilkår
         val annenParaply =
             vilkårKall.opprettParaplyvilkår(
@@ -174,7 +189,7 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 behandling.id,
                 paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
             )
-        val melding = "Reisens periode må være innenfor perioden hvor bruker bor borte"
+        val melding = "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen."
 
         // Aktiviteten gjelder januar til mars, paraplyen bare februar
         vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 februar 2026))
@@ -201,7 +216,7 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 behandling.id,
             ).expectProblemDetail(
                 HttpStatus.BAD_REQUEST,
-                "Perioden hvor bruker bor borte kan ikke endres fordi 1 reise(r) ville havnet utenfor. Endre eller slett reisen først.",
+                "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen.",
             )
     }
 
@@ -240,6 +255,20 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 "Vilkåret er ikke et vilkår for reise oppstart, avslutning og hjemreise",
             )
         assertThat(vilkårRepository.findByIdOrThrow(dagligReise.id).type).isEqualTo(VilkårType.DAGLIG_REISE)
+    }
+
+    @Test
+    fun `skal ikke kunne slette vilkår av en annen type`() {
+        val (behandling, _) = opprettBehandlingMedAktivitet(ident)
+        val dagligReise = vilkårRepository.insert(vilkår(behandlingId = behandling.id, type = VilkårType.DAGLIG_REISE))
+
+        vilkårKall.apiRespons
+            .slettVilkår(behandling.id, dagligReise.id, SlettVilkårRequestDto())
+            .expectProblemDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Vilkåret er ikke et vilkår for reise oppstart, avslutning og hjemreise",
+            )
+        assertThat(vilkårRepository.findByIdOrThrow(dagligReise.id).status).isNotEqualTo(VilkårStatus.SLETTET)
     }
 
     @Test
