@@ -8,7 +8,10 @@ import no.nav.tilleggsstonader.kontrakter.felles.Hovedytelse
 import no.nav.tilleggsstonader.kontrakter.søknad.JaNei
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.AnnenAktivitetType
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.DrivstoffType
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.Transportmiddel
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.TypePengestøtte
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteEgenBil
+import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteOffentligTransport
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakOppholdUtenforNorge
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.Flyttemåte
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.Flytteårsak
@@ -16,9 +19,6 @@ import no.nav.tilleggsstonader.kontrakter.søknad.flytting.UtgifterDekketPåAnne
 import no.nav.tilleggsstonader.kontrakter.søknad.læremidler.AnnenUtdanningType
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.TypeBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.ÅrsakBarnepass
-import no.nav.tilleggsstonader.kontrakter.søknad.felles.Transportmiddel
-import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteEgenBil
-import no.nav.tilleggsstonader.kontrakter.søknad.felles.ÅrsakKanIkkeBenytteOffentligTransport
 import no.nav.tilleggsstonader.kontrakter.søknad.roah.ROAHTypeReise
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.LeveringOgHentingIBarnehage
