@@ -167,3 +167,7 @@ tokenX(clientId = "...", ident = "12345678901")
 ## Lokal kjøring
 
 Start `SakAppLocal` (H2-database i minnet) eller `SakAppLocalPostgres` (Docker PostgreSQL via `docker-compose up`). Secrets hentes fra dev-gcp-clusteret – se README.
+
+## ROAH-vilkår
+
+Ved endringer i ROAH-vilkår (reise ved oppstart, avslutning og hjemreise): les [.github/instructions/vilkar-roah.instructions.md](.github/instructions/vilkar-roah.instructions.md).
