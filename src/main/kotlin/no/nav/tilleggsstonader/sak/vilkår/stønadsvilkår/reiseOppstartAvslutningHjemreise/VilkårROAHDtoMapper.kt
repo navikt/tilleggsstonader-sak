@@ -3,7 +3,7 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.NødvendigUtgiftDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.tilDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.AktivitetMedReiser
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.AktivitetMedParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
@@ -21,15 +21,16 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHReiseDto
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 
 object VilkårROAHDtoMapper {
-    fun AktivitetMedReiser.tilDto() =
+    fun AktivitetMedParaplyvilkår.tilDto() =
         AktivitetMedReiserDto(
-            aktivitetId = this.aktivitetId,
-            aktivitetType = this.aktivitetType,
-            tiltaksvariant = this.tiltaksvariant,
-            fom = this.fom,
-            tom = this.tom,
+            aktivitetId = aktivitet.globalId,
+            aktivitetType = aktivitet.type as AktivitetType,
+            tiltaksvariant = aktivitet.tiltaksvariant,
+            fom = aktivitet.fom,
+            tom = aktivitet.tom,
             reiser = this.paraplyvilkår.flatMap { paraply -> paraply.reiser.map { it.tilDto(paraply) } }.sortedBy { it.fom },
             paraplyvilkår = this.paraplyvilkår.map { it.tilDto() },
         )

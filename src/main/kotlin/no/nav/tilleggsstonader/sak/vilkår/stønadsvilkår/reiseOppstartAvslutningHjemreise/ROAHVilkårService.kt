@@ -27,7 +27,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.AktivitetMedReiser
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.AktivitetMedParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
@@ -37,7 +37,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -53,22 +52,13 @@ class ROAHVilkårService(
     fun hentParaplyvilkår(behandlingId: BehandlingId): List<VilkårMidlertidigBosted> =
         vilkårRepository.findByBehandlingId(behandlingId).tilParaplyvilkår()
 
-    fun hentVilkårGruppertPåAktivitet(behandlingId: BehandlingId): List<AktivitetMedReiser> {
+    fun hentVilkårGruppertPåAktivitet(behandlingId: BehandlingId): List<AktivitetMedParaplyvilkår> {
         val aktiviteter = vilkårperiodeService.hentVilkårperioder(behandlingId).aktiviteter
         val paraplyvilkårPerAktivitet = hentParaplyvilkår(behandlingId).groupBy { it.aktivitetId }
 
         return aktiviteter
             .sortedBy { it.fom }
-            .map { aktivitet ->
-                AktivitetMedReiser(
-                    aktivitetId = aktivitet.globalId,
-                    aktivitetType = aktivitet.type as AktivitetType,
-                    tiltaksvariant = aktivitet.tiltaksvariant,
-                    fom = aktivitet.fom,
-                    tom = aktivitet.tom,
-                    paraplyvilkår = paraplyvilkårPerAktivitet[aktivitet.globalId].orEmpty(),
-                )
-            }
+            .map { AktivitetMedParaplyvilkår(aktivitet = it, paraplyvilkår = paraplyvilkårPerAktivitet[it.globalId].orEmpty()) }
     }
 
     @Transactional
