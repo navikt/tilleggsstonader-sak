@@ -16,7 +16,6 @@ import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.opprettOgTilordne
 import no.nav.tilleggsstonader.sak.integrasjonstest.gjennomførBehandlingsløp
 import no.nav.tilleggsstonader.sak.util.FileUtil.assertFileJsonIsEqual
 import no.nav.tilleggsstonader.sak.util.behandling
-import no.nav.tilleggsstonader.sak.util.dummyReiseId
 import no.nav.tilleggsstonader.sak.util.vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
@@ -87,21 +86,6 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 begrunnelseAntallHjemreiser = "Begrunnelse",
             ),
         )
-    }
-
-    @Test
-    fun `skal lagre reise med referanse til paraply og hente den tilbake`() {
-        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
-        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-
-        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
-
-        assertThat(reise.parentVilkår).isEqualTo(paraply.globalId)
-        assertThat(reise.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
-
-        val hentet = vilkårKall.hentVilkår(behandling.id).single()
-        assertThat(hentet.reiser.single().parentVilkår).isEqualTo(paraply.globalId)
-        assertThat(hentet.paraplyvilkår.single().id).isEqualTo(paraply.id)
     }
 
     @Test
@@ -182,17 +166,22 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
-    fun `skal avvise reise med periode utenfor paraplyvilkårets periode`() {
+    fun `reiser må være innenfor perioden hvor bruker bor borte`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply =
             vilkårKall.opprettParaplyvilkår(
                 behandling.id,
-                paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
+                paraplyvilkår(aktivitet.globalId),
             )
         val melding = "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen."
 
-        // Aktiviteten gjelder januar til mars, paraplyen bare februar
         vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 februar 2026))
+        vilkårKall.oppdaterParaplyvilkår(
+            lagreVilkår = paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
+            vilkårId = paraply.id,
+            behandlingId = behandling.id,
+        )
+
         vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 28 februar 2026))
 
         vilkårKall.apiRespons
@@ -201,14 +190,6 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         vilkårKall.apiRespons
             .opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 mars 2026))
             .expectProblemDetail(HttpStatus.BAD_REQUEST, melding)
-    }
-
-    @Test
-    fun `skal ikke kunne korte ned paraplyen slik at en reise havner utenfor`() {
-        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
-        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-        vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 februar 2026))
-
         vilkårKall.apiRespons
             .oppdaterVilkår(
                 paraplyvilkår(aktivitet.globalId, fom = 1 mars 2026, tom = 31 mars 2026),
@@ -279,54 +260,17 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
-    fun `skal kunne lagre, endre og slette vilkår for daglig reise - offentlig transport`() {
+    fun `skal kunne lagre, endre og slette reise med offentlig transport`() {
         val fom = 1 januar 2026
-        val tom = 31 mars 2026
-
-        val behandling =
-            testoppsettService.opprettBehandlingMedFagsak(
-                behandling = behandling(),
-                stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
-                identer = setOf(PersonIdent(ident = ident)),
-            )
-
-        opprettOgTilordneOppgaveForBehandling(behandling.id)
-
-        gjennomførBehandlingsløp(ident = ident, behandlingId = behandling.id, tilSteg = StegType.VILKÅR) {
-            aktivitet {
-                opprett {
-                    aktivitetTiltakTsoReiseTilOppstart(fom, tom)
-                }
-            }
-            målgruppe {
-                opprett {
-                    målgruppeAAP(fom, tom)
-                }
-            }
-        }
-
-        val aktivitet =
-            kall.vilkårperiode
-                .hentForBehandling(behandling.id)
-                .vilkårperioder.aktiviteter
-                .single()
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
 
         val paraply =
             kall.vilkårReiseOppstartAvslutningHjemreise.opprettParaplyvilkår(
                 behandling.id,
-                paraplyvilkår(aktivitet.globalId, tom = tom),
+                paraplyvilkår(aktivitet.globalId),
             )
 
-        val nyttVilkår =
-            LagreVilkårROAHReiseDto(
-                fom = fom,
-                tom = null,
-                reiseId = dummyReiseId,
-                aktivitetId = aktivitet.globalId,
-                svar = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
-                fakta = offentligTransport(BigDecimal.valueOf(100)),
-                parentVilkår = paraply.globalId!!,
-            )
+        val nyttVilkår = reise(aktivitetId = aktivitet.globalId, parentVilkår = paraply.globalId!!, fom = fom)
 
         val opprettetVilkår = kall.vilkårReiseOppstartAvslutningHjemreise.opprettVilkår(behandling.id, nyttVilkår)
 

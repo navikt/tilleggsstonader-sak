@@ -32,6 +32,8 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeG
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     private val roahVilkårService = mockk<ROAHVilkårService>()
@@ -326,19 +328,10 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
     }
 
-    @Test
-    fun `beregner ikke reiser når paraplyvilkåret ikke er oppfylt`() {
-        assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat = Vilkårsresultat.IKKE_OPPFYLT)
-    }
-
-    @Test
-    fun `beregner ikke reiser når paraplyvilkåret er slettet`() {
-        assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat = Vilkårsresultat.SLETTET)
-    }
-
-    @Test
-    fun `beregner ikke reiser når paraplyvilkåret ikke er tatt stilling til`() {
-        assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat = Vilkårsresultat.IKKE_TATT_STILLING_TIL)
+    @ParameterizedTest
+    @EnumSource(value = Vilkårsresultat::class, names = ["IKKE_OPPFYLT", "SLETTET", "IKKE_TATT_STILLING_TIL"])
+    fun `beregner ikke reiser når paraplyvilkåret ikke er oppfylt`(resultat: Vilkårsresultat) {
+        assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat = resultat)
     }
 
     private fun assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat: Vilkårsresultat) {

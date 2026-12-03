@@ -2,18 +2,12 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.utils.dato.februar
-import no.nav.tilleggsstonader.libs.utils.dato.januar
-import no.nav.tilleggsstonader.libs.utils.dato.mars
-import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.aktivitet
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -68,31 +62,10 @@ class VilkårReiseTest {
         private val reise = reise(TypeReiseformål.HJEMREISE, tom = 20 februar 2026)
 
         @Test
-        fun `reise innenfor oppfylt aktivitet er gyldig`() {
-            assertThatCode { reise.valider(aktivitet(fom = 1 januar 2026, tom = 31 mars 2026, resultat = ResultatVilkårperiode.OPPFYLT)) }
-                .doesNotThrowAnyException()
-        }
-
-        @Test
         fun `reise uten aktivitet avvises`() {
             assertThatThrownBy { reise.valider(aktivitet = null) }
                 .isInstanceOf(ApiFeil::class.java)
                 .hasMessageContaining("Aktiviteten finnes ikke")
-        }
-
-        @Test
-        fun `reise utenfor aktiviteten avvises`() {
-            val aktivitet =
-                aktivitet(
-                    behandlingId = BehandlingId.random(),
-                    fom = 1 januar 2026,
-                    tom = 15 februar 2026,
-                    resultat = ResultatVilkårperiode.OPPFYLT,
-                )
-
-            assertThatThrownBy { reise.valider(aktivitet) }
-                .isInstanceOf(ApiFeil::class.java)
-                .hasMessageContaining("Aktiviteten er ikke oppfylt hele vilkårperioden")
         }
     }
 

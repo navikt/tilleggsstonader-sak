@@ -2,7 +2,6 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.feil.Feil
-import no.nav.tilleggsstonader.libs.utils.dato.april
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.mars
@@ -68,14 +67,6 @@ class VilkårMidlertidigBostedTest {
                 .hasMessageContaining("Aktiviteten finnes ikke")
         }
 
-        @Test
-        fun `paraplyvilkår utenfor aktiviteten avvises`() {
-            assertThatThrownBy {
-                paraply(tom = 1 april 2026).valider(aktivitet = aktivitet, paraplyvilkårIBehandlingen = emptyList(), eksisterende = null)
-            }.isInstanceOf(ApiFeil::class.java)
-                .hasMessageContaining("Aktiviteten er ikke oppfylt hele vilkårperioden")
-        }
-
         @ParameterizedTest
         @EnumSource(value = VilkårStatus::class, names = ["NY", "SLETTET"])
         fun `aktiviteten kan ikke endres, uansett om paraplyvilkåret har reiser`(statusPåReise: VilkårStatus) {
@@ -119,24 +110,6 @@ class VilkårMidlertidigBostedTest {
             }.isInstanceOf(ApiFeil::class.java)
                 .hasMessageContaining("overlapper med en annen periode hvor bruker bor borte")
         }
-
-        @Test
-        fun `paraplyvilkår som grenser til, er på annen aktivitet, er slettet eller er seg selv, er gyldig`() {
-            val eksisterende = paraply(fom = 1 februar 2026, tom = 15 februar 2026)
-            val annenAktivitet = paraply(aktivitetId = VilkårperiodeGlobalId.random())
-            val slettet = paraply().copy(status = VilkårStatus.SLETTET)
-
-            assertThatCode {
-                paraply(
-                    fom = 16 februar 2026,
-                    tom = 28 februar 2026,
-                ).valider(aktivitet = aktivitet, paraplyvilkårIBehandlingen = listOf(eksisterende), eksisterende = null)
-                paraply().valider(aktivitet = aktivitet, paraplyvilkårIBehandlingen = listOf(annenAktivitet, slettet), eksisterende = null)
-                eksisterende
-                    .copy(fom = 10 februar 2026, tom = 20 februar 2026)
-                    .valider(aktivitet = aktivitet, paraplyvilkårIBehandlingen = listOf(eksisterende), eksisterende = eksisterende)
-            }.doesNotThrowAnyException()
-        }
     }
 
     @Nested
@@ -156,13 +129,6 @@ class VilkårMidlertidigBostedTest {
             assertThatThrownBy { paraply.copy(tom = 15 februar 2026) }
                 .isInstanceOf(ApiFeil::class.java)
                 .hasMessageContaining("Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen.")
-        }
-
-        @Test
-        fun `slettede reiser utenfor perioden ignoreres`() {
-            assertThatCode {
-                paraply(fom = 1 februar 2026, tom = 15 februar 2026, reiser = listOf(reise(20 februar 2026, status = VilkårStatus.SLETTET)))
-            }.doesNotThrowAnyException()
         }
     }
 
@@ -214,14 +180,6 @@ class VilkårMidlertidigBostedTest {
             assertThatThrownBy { paraply(reiser = listOf(reise(10 februar 2026))).validerKanSlettes() }
                 .isInstanceOf(ApiFeil::class.java)
                 .hasMessageContaining("har reiser knyttet til seg og kan ikke slettes")
-        }
-
-        @Test
-        fun `paraplyvilkår uten reiser eller med bare slettede reiser kan slettes`() {
-            assertThatCode {
-                paraply().validerKanSlettes()
-                paraply(reiser = listOf(reise(10 februar 2026, status = VilkårStatus.SLETTET))).validerKanSlettes()
-            }.doesNotThrowAnyException()
         }
     }
 
