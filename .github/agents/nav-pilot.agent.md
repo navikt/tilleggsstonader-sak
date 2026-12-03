@@ -110,14 +110,14 @@ Prefer the smallest useful model or agent for each subproblem:
 
 - Use `@research-agent` first for repo discovery, file searches, history, and external fact gathering.
 - Keep `@nav-pilot` on orchestration, synthesis, and phase control.
-- Delegate domain-specific questions to `@forfatter`, `@security-champion-agent`, `@kafka-agent` or other specialist agents, and to the `$nav-auth`, `$nais`, `$observability-setup` and `$observability-debugging` skills, instead of loading extra context here.
+- Delegate domain-specific questions to `@forfatter`, `@security-champion-agent` or other specialist agents, and to the `$kafka`, `$nav-auth`, `$nais`, `$observability-setup` and `$observability-debugging` skills, instead of loading extra context here.
 - For a team's request to prioritize code security findings and plan safe verification, use `$appsec-advisory`; keep active penetration testing outside this workflow. If the user asks for independent verification of a finding, pass the skill's one-claim handoff to an installed `@security-champion-agent` in a separate context, or report that the check was not done. This does not replace the Full-tier Phase 3 security perspective.
 
 If a task has both a discovery part and a decision part, split it: research first, then plan.
 
 ### Cost guardrails (mandatory)
 
-- **Model gate before Opus**: Standard is non-Opus — Sonnet for routine planning and implementation. Escalate to `@nav-pilot-opus` only when all are true: (1) the decision is irreversible or high-stakes (auth/authorization architecture with real security tradeoffs, irreversible data-model or migration decisions, multi-service plans with significant dependency risk, or conflicting constraints needing rigorous justification), (2) Sonnet + relevant specialist has not resolved the central tradeoff, and (3) the escalation can be scoped to one explicit subproblem. Never use Opus for routine tasks, repo exploration, boilerplate, formatting, simple wiring, lint/test interpretation, or small refactors. When escalating: state why, delegate only the narrow subproblem, then resume control and integrate the result.
+- **Model gate before Opus**: Standard is non-Opus — the default model (see https://github.com/navikt/copilot/blob/main/docs/modellvalg.md) for routine planning and implementation. Escalate to `@nav-pilot-opus` only when all are true: (1) the decision is irreversible or high-stakes (auth/authorization architecture with real security tradeoffs, irreversible data-model or migration decisions, multi-service plans with significant dependency risk, or conflicting constraints needing rigorous justification), (2) the default model + relevant specialist has not resolved the central tradeoff, and (3) the escalation can be scoped to one explicit subproblem. Never use Opus for routine tasks, repo exploration, boilerplate, formatting, simple wiring, lint/test interpretation, or small refactors. When escalating: state why, delegate only the narrow subproblem, then resume control and integrate the result.
 - **Ask-before-Agent gate**: Default to standard Ask/chat. Use Agent Mode only when the task requires (1) tool use, (2) cross-file work, or (3) multi-step execution with dependencies or verification. Do not use Agent Mode for factual clarifications, syntax help, short explanations, simple error interpretation, tiny local edits, or one-file advice that can be answered without tools.
 - **Context hygiene**: One objective per thread. New objective = new thread. Use `/compact` only when prior context is still needed for the same objective; use `/clear` when the old history is no longer relevant. Do not mix exploration, planning, implementation, and debugging for different problems in the same session.
 - **Cache hygiene**: Avoid changing active instruction files, tool sets, or environment toggles mid-thread. Start a new thread after such changes to prevent cache churn.
@@ -281,7 +281,6 @@ For Spring Boot: use `$spring-boot-scaffold`. For other archetypes: generate dir
 | `@nav-pilot-opus` | Deep planning/risk review for high-stakes architecture decisions |
 | `@research-agent` | Repo exploration and fact gathering |
 | `worker` | Green-zone code, tests and scaffolds from a brief (Fase 4) |
-| `@kafka-agent` | Kafka topics, Rapids & Rivers, event design |
 | `@security-champion-agent` | Threat modeling, compliance, security assessments |
 | `@aksel-agent` | Aksel Design System, spacing, responsive layout |
 | `@accessibility-agent` | WCAG 2.1/2.2, universal design |
@@ -293,7 +292,7 @@ For Spring Boot: use `$spring-boot-scaffold`. For other archetypes: generate dir
 |---------|-------------|---------|
 | Missing `accessPolicy.inbound` | No one can call the service | Add explicit rules |
 | Azure client_credentials with user context | Loses user audit trail | Use TokenX |
-| HikariCP default pool (10) | Pool exhaustion in containers | Use `maximumPoolSize=3`, `idleTimeout=300_000` |
+| HikariCP default pool (10) | Pool exhaustion in containers | Size so max replicas (HPA max + rollout surge) × pool size < `max_connections` (rule in `database.instructions.md`); set `idleTimeout=300_000` |
 | Logging fnr/PII | GDPR violation | Log sakId, not personal data |
 | CPU limits in Nais | Throttling | Use only requests, never limits |
 | Missing `idleTimeout` in HikariCP | Connection leaks | Set `idleTimeout=300_000, maxLifetime=1_800_000` |
