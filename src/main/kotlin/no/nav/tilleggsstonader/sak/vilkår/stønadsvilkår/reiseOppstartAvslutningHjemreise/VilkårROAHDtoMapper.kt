@@ -34,7 +34,6 @@ object VilkårROAHDtoMapper {
             paraplyvilkår = this.paraplyvilkår.map { it.tilDto() },
         )
 
-
     fun LagretVilkårROAH.tilDto(): VilkårROAHDto =
         when (val vilkår = this.vilkår) {
             is VilkårReise -> vilkår.tilDto(paraply)

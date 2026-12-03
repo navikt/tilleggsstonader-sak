@@ -11,7 +11,6 @@ import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
@@ -161,10 +160,7 @@ class ROAHVilkårService(
                         .singleOrNull { it.globalId == nyttVilkår.parentVilkår }
                         ?.medReise(reise)
                         ?: feil("Paraplyvilkåret finnes ikke i behandlingen")
-                VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(
-                    aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId),
-                    vilkårsperiode = reise,
-                )
+                reise.valider(aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId))
                 lagre(reise.mapTilVilkår(paraply))
                 LagretVilkårROAH(paraply = paraply, vilkår = reise)
             }

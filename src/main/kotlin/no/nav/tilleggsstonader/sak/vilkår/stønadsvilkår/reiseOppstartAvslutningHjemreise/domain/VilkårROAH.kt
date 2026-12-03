@@ -15,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
@@ -129,6 +130,24 @@ data class VilkårReise(
     Mergeable<LocalDate, VilkårReise> {
     init {
         validatePeriode()
+        brukerfeilHvisIkke(harGyldigTom()) {
+            "Tom kan ikke settes til noe annet enn lik fom for ${fakta.typeReiseformål}"
+        }
+        feilHvis(harNegativUtgift()) {
+            "Reisen har negativ utgift til offentlig transport"
+        }
+    }
+
+    /** Oppstart og avslutning er én dag. Hjemreise kan vare over flere dager. */
+    fun harGyldigTom(): Boolean = fakta.typeReiseformål == TypeReiseformål.HJEMREISE || fom == tom
+
+    fun harNegativUtgift(): Boolean {
+        val fakta = fakta as? FaktaOffentligTransport ?: return false
+        return fakta.utgifterOffentligTransport < BigDecimal.ZERO
+    }
+
+    fun valider(aktivitet: VilkårperiodeAktivitet?) {
+        VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet = aktivitet, vilkårsperiode = this)
     }
 
     override fun merge(other: VilkårReise): VilkårReise = this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))

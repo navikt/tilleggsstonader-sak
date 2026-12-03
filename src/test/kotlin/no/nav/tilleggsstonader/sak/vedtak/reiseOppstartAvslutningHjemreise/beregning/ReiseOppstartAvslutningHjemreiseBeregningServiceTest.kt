@@ -82,7 +82,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 15 januar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 500.toBigDecimal(),
                                     ),
@@ -142,7 +142,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 20 januar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 500.toBigDecimal(),
                                     ),
@@ -153,7 +153,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 31 januar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.AVSLUTNING,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 200.toBigDecimal(),
                                     ),
@@ -191,7 +191,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 31 januar 2025,
                                 fakta =
                                     FaktaPrivatBil(
-                                        typeReiseformål = TypeReiseformål.AVSLUTNING,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         reiseavstand = 20.toBigDecimal(),
                                     ),
@@ -231,7 +231,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 31 januar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 300.toBigDecimal(),
                                     ),
@@ -250,7 +250,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 28 februar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 200.toBigDecimal(),
                                     ),
@@ -285,7 +285,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 5 februar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 300.toBigDecimal(),
                                     ),
@@ -357,7 +357,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                 tom = 31 januar 2025,
                                 fakta =
                                     FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.OPPSTART,
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 300.toBigDecimal(),
                                     ),

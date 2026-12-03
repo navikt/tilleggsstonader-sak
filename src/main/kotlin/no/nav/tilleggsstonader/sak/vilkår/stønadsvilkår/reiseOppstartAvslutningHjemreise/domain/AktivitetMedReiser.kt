@@ -2,7 +2,6 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import java.time.LocalDate
 
@@ -16,10 +15,5 @@ data class AktivitetMedReiser(
     val tiltaksvariant: TypeAktivitet?,
     val fom: LocalDate,
     val tom: LocalDate,
-    val paraplyvilkår: List<VilkårMidlertidigBosted>,
-)
-
-data class AktivitetOgParaplyvilkår(
-    val aktivitet: VilkårperiodeAktivitet,
     val paraplyvilkår: List<VilkårMidlertidigBosted>,
 )

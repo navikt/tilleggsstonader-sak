@@ -2,7 +2,6 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.bere
 
 import no.nav.tilleggsstonader.kontrakter.felles.overlapper
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
-import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
@@ -186,16 +185,5 @@ fun validerUtgifter(
 
     brukerfeilHvis(utgifter.isEmpty()) {
         "Det er ikke lagt inn noen oppfylte utgiftsperioder"
-    }
-
-    val ikkePositivUtgift =
-        utgifter
-            .mapNotNull {
-                (it.fakta as? FaktaOffentligTransport)
-                    ?.utgifterOffentligTransport
-            }.firstOrNull { it < 0.toBigDecimal() }
-
-    feilHvis(ikkePositivUtgift != null) {
-        "Utgiftsperioder inneholder ugyldig utgift: $ikkePositivUtgift"
     }
 }

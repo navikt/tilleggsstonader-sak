@@ -3,7 +3,6 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
-import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.LagreVilkår
@@ -45,13 +44,11 @@ data class LagreVilkårROAHReiseDto(
             parentVilkår = parentVilkår,
         )
 
+    /** Oppstart og avslutning er én dag, så tom kan utelates. Domenet sjekker at tom er lik fom. */
     private fun utledTom(): LocalDate =
-        when (val typeReiseformål = fakta.typeReiseformål) {
+        when (fakta.typeReiseformål) {
             TypeReiseformål.HJEMREISE -> tom ?: brukerfeil("tom må settes for hjemreise")
-            TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING -> {
-                brukerfeilHvis(tom != null && tom != fom) { "Tom kan ikke settes til noe annet enn lik fom for $typeReiseformål" }
-                fom
-            }
+            TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING -> tom ?: fom
         }
 }
 

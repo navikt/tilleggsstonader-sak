@@ -25,18 +25,6 @@ class ROAHVilkårServiceTest {
     }
 
     @Test
-    fun `skal feile om tom ikke er lik fom for avslutning`() {
-        assertThatThrownBy {
-            lagreReiseOppstartAvslutningHjemreiseDto(
-                fom = 10 januar 2026,
-                tom = 11 januar 2026,
-                typeReiseformål = TypeReiseformål.AVSLUTNING,
-            ).tilDomene()
-        }.isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Tom kan ikke settes til noe annet enn lik fom")
-    }
-
-    @Test
     fun `skal feile når tom mangler for hjemreise`() {
         assertThatThrownBy {
             lagreReiseOppstartAvslutningHjemreiseDto(
