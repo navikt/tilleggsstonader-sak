@@ -132,7 +132,6 @@ class ROAHVilkårService(
                 )
         }
 
-    /** Bygger vilkåret, validerer det i paraplyvilkåret og lagrer bare vilkåret som er endret. */
     private fun lagreReise(
         nyttVilkår: LagreVilkårROAHReise,
         behandlingId: BehandlingId,
@@ -228,10 +227,6 @@ class ROAHVilkårService(
         }
     }
 
-    /**
-     * Endepunktet kan bare oppdatere vilkår for reise oppstart, avslutning og hjemreise, ikke andre vilkårstyper.
-     * En reise kan heller ikke bli et paraplyvilkår, eller omvendt, ved oppdatering.
-     */
     private fun validerKanOppdatereVilkår(
         eksisterendeVilkår: Vilkår,
         nyttVilkår: LagreVilkårROAH,

@@ -33,10 +33,6 @@ object VilkårROAHMapper {
             VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
         )
 
-    /**
-     * Bygger paraplyvilkårene i en behandling med reisene som hører til dem. Vilkår av andre typer ignoreres.
-     * [this] skal være vilkårene med lagret resultat, siden resultatet til reisene utledes av [VilkårMidlertidigBosted].
-     */
     fun List<Vilkår>.tilParaplyvilkår(): List<VilkårMidlertidigBosted> {
         val (paraplyer, reiser) =
             filter { it.type in ROAH_VILKÅRSTYPER }
@@ -56,7 +52,6 @@ object VilkårROAHMapper {
         return paraplyvilkår.sortedBy { it.fom }
     }
 
-    /** Paraplyvilkåret som er vilkåret selv, eller som reisen hører til. */
     fun List<VilkårMidlertidigBosted>.finnParaplyvilkårFor(vilkårId: VilkårId): VilkårMidlertidigBosted =
         single { it.id == vilkårId || it.reiser.any { reise -> reise.id == vilkårId } }
 
@@ -101,7 +96,6 @@ object VilkårROAHMapper {
             parentVilkår = null,
         )
 
-    /** Behandling, aktivitet og referansen til paraplyvilkåret hentes fra [paraply]. */
     fun VilkårReise.mapTilVilkår(paraply: VilkårMidlertidigBosted) =
         tilVilkår(
             behandlingId = paraply.behandlingId,

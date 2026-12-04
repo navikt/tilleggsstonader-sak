@@ -5,8 +5,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresult
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 
 /**
- * Et vilkår med paraply er bare oppfylt når paraplyen er oppfylt. Brukes av den felles lesestien i VilkårService,
- * for kode som ikke leser gjennom domenet. Regelen eies av [VilkårMidlertidigBosted.utledResultat], hold dem like.
+ * Et vilkår med paraply er bare oppfylt når paraplyen er oppfylt.
  */
 fun Vilkår.medResultatFraParent(parent: Vilkår?): Vilkår {
     if (parentVilkår == null) return this

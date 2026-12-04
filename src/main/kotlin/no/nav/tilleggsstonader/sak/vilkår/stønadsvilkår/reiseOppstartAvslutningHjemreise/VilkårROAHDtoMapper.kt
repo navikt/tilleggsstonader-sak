@@ -55,7 +55,6 @@ object VilkårROAHDtoMapper {
             slettetKommentar = this.slettetKommentar,
         )
 
-    /** Aktivitet, referanse og resultat hentes fra [paraply], som reisen hører til. */
     fun VilkårReise.tilDto(paraply: VilkårMidlertidigBosted) =
         VilkårROAHReiseDto(
             id = this.id,
