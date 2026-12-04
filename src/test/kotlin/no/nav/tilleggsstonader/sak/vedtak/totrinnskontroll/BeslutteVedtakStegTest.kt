@@ -19,6 +19,7 @@ import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingÅrsak
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.FerdigstillBehandlingTask
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.brev.kjørelistebrev.KjørelisteBehandlingBrevService
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.BrevService
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.JournalførVedtaksbrevTask
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
@@ -59,6 +60,7 @@ class BeslutteVedtakStegTest {
     private val behandlingService = mockk<BehandlingService>()
     private val iverksettService = mockk<IverksettService>(relaxed = true)
     private val fullførKjørelistebehandlingService = mockk<FullførKjørelistebehandlingService>(relaxed = true)
+    private val kjørelisteBehandlingBrevService = mockk<KjørelisteBehandlingBrevService>(relaxed = true)
 
     private val beslutteVedtakSteg =
         BeslutteVedtakSteg(
@@ -71,6 +73,7 @@ class BeslutteVedtakStegTest {
             brevService = brevService,
             iverksettService = iverksettService,
             fullførKjørelistebehandlingService = fullførKjørelistebehandlingService,
+            kjørelisteBehandlingBrevService = kjørelisteBehandlingBrevService,
         )
 
     private val innloggetBeslutter = "sign2"
