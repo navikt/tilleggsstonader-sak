@@ -61,9 +61,9 @@ data class VilkårMidlertidigBosted(
         }
     }
 
-    /** En reise er bare oppfylt når paraplyvilkåret er oppfylt, uansett egen vurdering. */
+    /** En reise er bare oppfylt når paraplyvilkåret er oppfylt, uansett egen vurdering. En slettet reise forblir slettet. */
     fun utledResultat(reise: VilkårReise): Vilkårsresultat =
-        if (resultat == Vilkårsresultat.OPPFYLT) reise.resultat else Vilkårsresultat.IKKE_OPPFYLT
+        if (reise.erSlettet || resultat == Vilkårsresultat.OPPFYLT) reise.resultat else Vilkårsresultat.IKKE_OPPFYLT
 
     fun oppfylteReiser(): List<VilkårReise> = reiser.filter { utledResultat(it) == Vilkårsresultat.OPPFYLT }
 

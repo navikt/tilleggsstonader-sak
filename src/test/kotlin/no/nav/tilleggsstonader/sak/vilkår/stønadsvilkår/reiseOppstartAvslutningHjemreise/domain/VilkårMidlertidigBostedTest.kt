@@ -229,6 +229,16 @@ class VilkårMidlertidigBostedTest {
             assertThat(paraply.oppfylteReiser()).containsExactly(oppfylt)
         }
 
+        @Test
+        fun `slettet reise beholder resultatet sitt når paraplyvilkåret ikke er oppfylt`() {
+            val slettet = reise(10 februar 2026, resultat = Vilkårsresultat.SLETTET, status = VilkårStatus.SLETTET)
+            val paraply =
+                paraply(resultat = Vilkårsresultat.IKKE_OPPFYLT, fakta = fakta(antall = null, begrunnelse = null), reiser = listOf(slettet))
+
+            assertThat(paraply.utledResultat(slettet)).isEqualTo(Vilkårsresultat.SLETTET)
+            assertThat(paraply.oppfylteReiser()).isEmpty()
+        }
+
         @ParameterizedTest
         @EnumSource(value = Vilkårsresultat::class, names = ["OPPFYLT"], mode = EnumSource.Mode.EXCLUDE)
         fun `reise er ikke oppfylt når paraplyvilkåret ikke er oppfylt`(paraplyResultat: Vilkårsresultat) {

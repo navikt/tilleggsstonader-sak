@@ -17,6 +17,7 @@ import no.nav.tilleggsstonader.sak.integrasjonstest.gjennomførBehandlingsløp
 import no.nav.tilleggsstonader.sak.util.FileUtil.assertFileJsonIsEqual
 import no.nav.tilleggsstonader.sak.util.behandling
 import no.nav.tilleggsstonader.sak.util.vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
@@ -329,6 +330,39 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         val resultat = vilkårKall.slettVilkår(behandling.id, paraply.id, SlettVilkårRequestDto())
 
         assertThat(resultat.slettetPermanent).isTrue
+    }
+
+    @Test
+    fun `slettemarkert reise under paraply som ikke er oppfylt, får resultat slettet i svaret`() {
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
+        val paraply =
+            vilkårKall.opprettParaplyvilkår(
+                behandling.id,
+                paraplyvilkår(aktivitet.globalId, svar = ROAHTestUtil.ikkeOppfylteSvarMidlertidigBostedDto()),
+            )
+        // En kopiert reise (status UENDRET) slettemarkeres i stedet for å slettes permanent
+        val kopiertReise =
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                    status = VilkårStatus.UENDRET,
+                    parentVilkår = paraply.globalId,
+                    fom = 10 januar 2026,
+                    tom = 10 januar 2026,
+                    fakta =
+                        FaktaROAHUbestemt(
+                            reiseId = ReiseId.random(),
+                            aktivitetId = aktivitet.globalId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                        ),
+                ),
+            )
+
+        val resultat = vilkårKall.slettVilkår(behandling.id, kopiertReise.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        assertThat(resultat.slettetPermanent).isFalse
+        assertThat((resultat.vilkår as VilkårROAHReiseDto).resultat).isEqualTo(Vilkårsresultat.SLETTET)
     }
 
     @Test

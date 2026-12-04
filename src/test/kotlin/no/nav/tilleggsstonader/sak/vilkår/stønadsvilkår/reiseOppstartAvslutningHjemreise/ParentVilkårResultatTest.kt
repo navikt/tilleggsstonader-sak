@@ -3,6 +3,7 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.util.vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import org.assertj.core.api.Assertions.assertThat
@@ -33,6 +34,17 @@ class ParentVilkårResultatTest {
         val resultat = listOf(paraply, reise).medResultatFraParent()
 
         assertThat(resultat.single { it.id == reise.id }.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+    }
+
+    @Test
+    fun `slettet reise beholder resultatet sitt når paraplyen ikke er oppfylt`() {
+        val paraply = paraply(Vilkårsresultat.IKKE_OPPFYLT)
+        val slettet =
+            reise(paraply, Vilkårsresultat.SLETTET).copy(status = VilkårStatus.SLETTET, slettetKommentar = "slettet")
+
+        val resultat = listOf(paraply, slettet).medResultatFraParent()
+
+        assertThat(resultat.single { it.id == slettet.id }.resultat).isEqualTo(Vilkårsresultat.SLETTET)
     }
 
     @Test
