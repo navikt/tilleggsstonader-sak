@@ -2,22 +2,36 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
+import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 
 /** Validering av vilkår for reise oppstart, avslutning og hjemreise (ROAH). Uten oppslag, slik at den kan enhetstestes. */
 object ROAHVilkårValideringUtil {
+    private val REGLER_FOR_SÆRLIG_BEHOV =
+        setOf(
+            RegelId.ROAH_HJEMREISE_SÆRLIG_BEHOV_UTENFOR_KVOTE,
+            RegelId.ROAH_HJEMREISE_SÆRLIG_BEHOV_INNENFOR_KVOTE,
+        )
+
     private val ROAH_VILKÅRSTYPER =
         setOf(
             VilkårType.ROAH_OPPSTART_AVSLUTNING,
@@ -184,4 +198,74 @@ object ROAHVilkårValideringUtil {
             "Reisens periode må være innenfor perioden hvor bruker bor borte"
         }
     }
+
+    /**
+     * Oppfylte hjemreiser innenfor ordinær kvote kan ikke være flere enn antallet saksbehandler har satt på paraplyen.
+     * [lagretVilkår] er vilkåret slik det blir lagret, med utledet resultat.
+     * Uten antall på paraplyen er det ingen grense.
+     */
+    fun validerHjemreiserInnenforKvote(
+        lagretVilkår: VilkårROAH,
+        vilkårIBehandling: List<Vilkår>,
+    ) {
+        val paraply: VilkårMidlertidigBosted
+        val reiser: List<VilkårReise>
+        when (lagretVilkår) {
+            is VilkårMidlertidigBosted -> {
+                paraply = lagretVilkår
+                reiser = finnHjemreiserUnderParaply(lagretVilkår.globalId, vilkårIBehandling)
+            }
+
+            is VilkårReise -> {
+                if (lagretVilkår.fakta.typeReiseformål != TypeReiseformål.HJEMREISE) return
+                paraply =
+                    vilkårIBehandling
+                        .singleOrNull { it.globalId == lagretVilkår.parentVilkår }
+                        ?.mapTilVilkårROAH() as? VilkårMidlertidigBosted
+                        ?: feil("Fant ikke paraplyvilkåret til hjemreisen")
+                reiser =
+                    finnHjemreiserUnderParaply(paraply.globalId, vilkårIBehandling)
+                        .filter { it.id != lagretVilkår.id } + lagretVilkår
+            }
+        }
+        val kvote = paraply.fakta.antallHjemreiserOrdinærKvote ?: return
+        val antall = antallHjemreiserInnenforOrdinærKvote(reiser)
+        brukerfeilHvis(antall > kvote) {
+            when (lagretVilkår) {
+                is VilkårReise ->
+                    "Alle $kvote hjemreiser innenfor ordinær kvote er brukt. " +
+                        "Hjemreisen kan bare godkjennes hvis bruker har et særlig behov."
+
+                is VilkårMidlertidigBosted ->
+                    "Det er godkjent $antall hjemreiser innenfor ordinær kvote. " +
+                        "Antall hjemreiser kan ikke settes lavere enn det."
+            }
+        }
+    }
+
+    /**
+     * Teller oppfylte hjemreiser som går av ordinær kvote. Hjemreiser med samme fom og tom regnes som én.
+     * Har én av dem særlig behov, regnes hele gruppen som særlig behov og telles ikke.
+     */
+    internal fun antallHjemreiserInnenforOrdinærKvote(reiser: List<VilkårReise>): Int =
+        reiser
+            .filter { it.fakta.typeReiseformål == TypeReiseformål.HJEMREISE }
+            .filter { it.resultat == Vilkårsresultat.OPPFYLT && it.status != VilkårStatus.SLETTET }
+            .groupBy { it.fom to it.tom }
+            .values
+            .count { reiserISammePeriode -> reiserISammePeriode.none { it.erPgaSærligBehov() } }
+
+    private fun VilkårReise.erPgaSærligBehov(): Boolean =
+        delvilkårsett.any { delvilkår ->
+            delvilkår.vurderinger.any { it.regelId in REGLER_FOR_SÆRLIG_BEHOV && it.svar == SvarId.JA }
+        }
+
+    private fun finnHjemreiserUnderParaply(
+        paraplyGlobalId: VilkårGlobalId?,
+        vilkårIBehandling: List<Vilkår>,
+    ): List<VilkårReise> =
+        vilkårIBehandling
+            .filter { paraplyGlobalId != null && it.parentVilkår == paraplyGlobalId && it.status != VilkårStatus.SLETTET }
+            .map { it.mapTilVilkårROAH() }
+            .filterIsInstance<VilkårReise>()
 }

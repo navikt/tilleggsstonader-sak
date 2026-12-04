@@ -6,6 +6,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.mars
 import no.nav.tilleggsstonader.sak.util.vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Delvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
@@ -14,14 +15,22 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalI
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vurdering
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaUbestemtType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -304,4 +313,156 @@ class ROAHVilkårValideringUtilTest {
             tom = tom,
             fakta = FaktaROAHMidlertidigBosted(aktivitetId, "Fra", "Til"),
         )
+
+    @Nested
+    inner class HjemreiserInnenforKvote {
+        private val paraply =
+            vilkår(
+                type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+                fom = 1 januar 2026,
+                tom = 31 mars 2026,
+                fakta = FaktaROAHMidlertidigBosted(aktivitetId, "Fra", "Til", antallHjemreiserOrdinærKvote = 2),
+            )
+
+        @Test
+        fun `hjemreiser med samme fom og tom telles som én`() {
+            val reiser = listOf(hjemreise(5 januar 2026), hjemreise(5 januar 2026), hjemreise(6 januar 2026))
+
+            assertThat(ROAHVilkårValideringUtil.antallHjemreiserInnenforOrdinærKvote(reiser)).isEqualTo(2)
+        }
+
+        @Test
+        fun `gruppe der én hjemreise har særlig behov telles ikke`() {
+            val reiser =
+                listOf(
+                    hjemreise(5 januar 2026),
+                    hjemreise(5 januar 2026, særligBehov = RegelId.ROAH_HJEMREISE_SÆRLIG_BEHOV_UTENFOR_KVOTE),
+                    hjemreise(6 januar 2026, særligBehov = RegelId.ROAH_HJEMREISE_SÆRLIG_BEHOV_INNENFOR_KVOTE),
+                )
+
+            assertThat(ROAHVilkårValideringUtil.antallHjemreiserInnenforOrdinærKvote(reiser)).isEqualTo(0)
+        }
+
+        @Test
+        fun `bare oppfylte hjemreiser telles`() {
+            val reiser =
+                listOf(
+                    hjemreise(5 januar 2026),
+                    hjemreise(6 januar 2026, resultat = Vilkårsresultat.IKKE_OPPFYLT),
+                    hjemreise(7 januar 2026, typeReiseformål = TypeReiseformål.OPPSTART),
+                )
+
+            assertThat(ROAHVilkårValideringUtil.antallHjemreiserInnenforOrdinærKvote(reiser)).isEqualTo(1)
+        }
+
+        @Test
+        fun `ny hjemreise utover kvoten avvises`() {
+            val eksisterende = listOf(hjemreiseVilkår(5 januar 2026), hjemreiseVilkår(6 januar 2026))
+
+            assertThatThrownBy {
+                ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+                    lagretVilkår = hjemreise(7 januar 2026),
+                    vilkårIBehandling = listOf(paraply) + eksisterende,
+                )
+            }.isInstanceOf(ApiFeil::class.java)
+                .hasMessageContaining("Alle 2 hjemreiser innenfor ordinær kvote er brukt")
+        }
+
+        @Test
+        fun `oppdatering av eksisterende hjemreise telles ikke dobbelt`() {
+            val eksisterende = listOf(hjemreiseVilkår(5 januar 2026), hjemreiseVilkår(6 januar 2026))
+            val endret = eksisterende[1].mapTilVilkårROAH() as VilkårReise
+
+            assertThatCode {
+                ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+                    lagretVilkår = endret.copy(fom = 8 januar 2026, tom = 8 januar 2026),
+                    vilkårIBehandling = listOf(paraply) + eksisterende,
+                )
+            }.doesNotThrowAnyException()
+        }
+
+        @Test
+        fun `slettede hjemreiser telles ikke`() {
+            val eksisterende =
+                listOf(
+                    hjemreiseVilkår(5 januar 2026),
+                    hjemreiseVilkår(6 januar 2026).copy(status = VilkårStatus.SLETTET, slettetKommentar = "Feilregistrert"),
+                )
+
+            assertThatCode {
+                ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+                    lagretVilkår = hjemreise(7 januar 2026),
+                    vilkårIBehandling = listOf(paraply) + eksisterende,
+                )
+            }.doesNotThrowAnyException()
+        }
+
+        @Test
+        fun `paraply uten antall hjemreiser gir ingen grense`() {
+            val paraplyUtenAntall =
+                paraply.copy(fakta = FaktaROAHMidlertidigBosted(aktivitetId, "Fra", "Til"))
+            val eksisterende = (5..9).map { hjemreiseVilkår(it januar 2026, paraplyUtenAntall) }
+
+            assertThatCode {
+                ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+                    lagretVilkår = hjemreise(10 januar 2026, paraplyUtenAntall),
+                    vilkårIBehandling = listOf(paraplyUtenAntall) + eksisterende,
+                )
+            }.doesNotThrowAnyException()
+        }
+
+        @Test
+        fun `antall hjemreiser på paraplyen kan ikke settes lavere enn godkjente hjemreiser`() {
+            val eksisterende = listOf(hjemreiseVilkår(5 januar 2026), hjemreiseVilkår(6 januar 2026))
+            val endretParaply = paraply.mapTilVilkårROAH() as VilkårMidlertidigBosted
+
+            assertThatThrownBy {
+                ROAHVilkårValideringUtil.validerHjemreiserInnenforKvote(
+                    lagretVilkår =
+                        endretParaply.copy(fakta = endretParaply.fakta.copy(antallHjemreiserOrdinærKvote = 1)),
+                    vilkårIBehandling = listOf(paraply) + eksisterende,
+                )
+            }.isInstanceOf(ApiFeil::class.java)
+                .hasMessageContaining("Det er godkjent 2 hjemreiser innenfor ordinær kvote")
+        }
+
+        private fun hjemreiseVilkår(
+            dato: LocalDate,
+            parent: Vilkår = paraply,
+        ): Vilkår =
+            vilkår(
+                type = VilkårType.ROAH_HJEMREISE,
+                parentVilkår = parent.globalId,
+                fom = dato,
+                tom = dato,
+                fakta =
+                    FaktaROAHUbestemt(
+                        reiseId = ReiseId.random(),
+                        aktivitetId = aktivitetId,
+                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                    ),
+            )
+
+        private fun hjemreise(
+            dato: LocalDate,
+            parent: Vilkår = paraply,
+            særligBehov: RegelId? = null,
+            resultat: Vilkårsresultat = Vilkårsresultat.OPPFYLT,
+            typeReiseformål: TypeReiseformål = TypeReiseformål.HJEMREISE,
+        ) = VilkårReise(
+            behandlingId = parent.behandlingId,
+            aktivitetId = aktivitetId,
+            reiseId = ReiseId.random(),
+            fom = dato,
+            tom = dato,
+            resultat = resultat,
+            status = VilkårStatus.NY,
+            delvilkårsett =
+                listOfNotNull(
+                    særligBehov?.let { Delvilkår(vurderinger = listOf(Vurdering(regelId = it, svar = SvarId.JA))) },
+                ),
+            fakta = FaktaUbestemtType(typeReiseformål = typeReiseformål),
+            parentVilkår = parent.globalId!!,
+        )
+    }
 }
