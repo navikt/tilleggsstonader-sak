@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.vilkårperiode
 
+import no.nav.tilleggsstonader.kontrakter.dokarkiv.Sak
 import no.nav.tilleggsstonader.kontrakter.ytelse.YtelsePeriode
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvis
@@ -7,6 +8,7 @@ import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.BehandlerRolle
@@ -43,6 +45,7 @@ class VilkårperiodeGrunnlagService(
     private val ytelseService: YtelseService,
     private val søknadService: SøknadService,
     private val tilgangService: TilgangService,
+    private val fagsakService: FagsakService,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -157,8 +160,9 @@ class VilkårperiodeGrunnlagService(
         behandlingId: BehandlingId,
         fom: LocalDate,
         tom: LocalDate,
-    ): VilkårperioderGrunnlag =
-        VilkårperioderGrunnlag(
+    ): VilkårperioderGrunnlag {
+        fagsakService.fagsakMedOppdatertPersonIdent(behandlingId)
+        return VilkårperioderGrunnlag(
             aktivitet = hentGrunnlagAktvititet(behandlingId, fom, tom),
             ytelse = hentGrunnlagYtelse(behandlingId, fom, tom),
             hentetInformasjon =
@@ -168,6 +172,7 @@ class VilkårperiodeGrunnlagService(
                     tidspunktHentet = LocalDateTime.now(),
                 ),
         )
+    }
 
     private fun hentGrunnlagAktvititet(
         behandlingId: BehandlingId,

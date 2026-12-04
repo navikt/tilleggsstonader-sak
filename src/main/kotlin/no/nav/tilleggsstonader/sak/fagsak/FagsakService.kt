@@ -106,6 +106,8 @@ class FagsakService(
         return fagsak.tilFagsakMedPerson(oppdatertPerson.identer)
     }
 
+    fun fagsakMedOppdatertPersonIdent(behandlingId: BehandlingId): Fagsak = fagsakMedOppdatertPersonIdent(behandlingService.hentBehandling(behandlingId).fagsakId)
+
     private fun oppdatertPerson(
         person: FagsakPerson,
         gjeldendePersonIdent: PdlIdent,
