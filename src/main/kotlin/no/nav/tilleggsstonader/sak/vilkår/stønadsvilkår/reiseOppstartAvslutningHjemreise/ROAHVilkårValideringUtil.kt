@@ -14,6 +14,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 
 /** Validering av vilkår for reise oppstart, avslutning og hjemreise (ROAH). Uten oppslag, slik at den kan enhetstestes. */
@@ -40,6 +41,7 @@ object ROAHVilkårValideringUtil {
         validerIkkeOverlappendeParaplyvilkår(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         if (nyttVilkår is LagreVilkårROAHReise) {
             validerReiseMotParaply(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
+            validerIkkeOverlappendeReiser(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         }
         if (eksisterendeVilkår != null) {
             validerKanOppdatereVilkår(eksisterendeVilkår, nyttVilkår)
@@ -67,6 +69,30 @@ object ROAHVilkårValideringUtil {
             "Perioden hvor bruker bor borte overlapper med en annen periode hvor bruker bor borte på samme aktivitet"
         }
     }
+
+    /**
+     * Reiser i behandlingen kan ikke overlappe i tid. Unntaket er reiser med samme formål og nøyaktig lik fom og tom.
+     * Slettede reiser og reisen som oppdateres ignoreres.
+     */
+    internal fun validerIkkeOverlappendeReiser(
+        nyReise: LagreVilkårROAHReise,
+        eksisterendeVilkår: Vilkår?,
+        vilkårIBehandling: List<Vilkår>,
+    ) {
+        val overlapper =
+            vilkårIBehandling
+                .filter { it.type == VilkårType.ROAH_OPPSTART_AVSLUTNING || it.type == VilkårType.ROAH_HJEMREISE }
+                .filter { it.id != eksisterendeVilkår?.id && it.status != VilkårStatus.SLETTET }
+                .map { it.mapTilVilkårROAH() }
+                .filterIsInstance<VilkårReise>()
+                .any { it.overlapper(nyReise) && !it.erLikReise(nyReise) }
+        brukerfeilHvis(overlapper) {
+            "Reisen overlapper i tid med en annen reise. Ta kontakt med utviklerteamet hvis du mener det burde vært mulig."
+        }
+    }
+
+    private fun VilkårReise.erLikReise(nyReise: LagreVilkårROAHReise) =
+        fakta.typeReiseformål == nyReise.fakta.typeReiseformål && fom == nyReise.fom && tom == nyReise.tom
 
     private fun validerReiseMotParaply(
         nyttVilkår: LagreVilkårROAHReise,

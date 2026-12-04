@@ -19,6 +19,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.tilVilkårType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -243,17 +244,69 @@ class ROAHVilkårValideringUtilTest {
         begrunnelseAntallHjemreiser = begrunnelse,
     )
 
-    private fun reiseVilkår(dato: LocalDate): Vilkår =
+    @Test
+    fun `reiser med ulikt formål som overlapper avvises, også på én felles dag`() {
+        val hjemreise = reiseVilkår(fom = 1 januar 2026, tom = 5 januar 2026, typeReiseformål = TypeReiseformål.HJEMREISE)
+        val oppstart = reiseVilkår(fom = 10 januar 2026, typeReiseformål = TypeReiseformål.OPPSTART)
+
+        assertThatThrownBy {
+            validerReiser(reise(1 januar 2026, 1 januar 2026, TypeReiseformål.OPPSTART), listOf(hjemreise))
+        }.isInstanceOf(ApiFeil::class.java).hasMessageContaining("Reisen overlapper i tid med en annen reise")
+        assertThatThrownBy {
+            validerReiser(reise(10 januar 2026, 10 januar 2026, TypeReiseformål.AVSLUTNING), listOf(oppstart))
+        }.isInstanceOf(ApiFeil::class.java)
+    }
+
+    @Test
+    fun `reiser med samme formål som overlapper delvis avvises`() {
+        val hjemreise = reiseVilkår(fom = 1 januar 2026, tom = 5 januar 2026, typeReiseformål = TypeReiseformål.HJEMREISE)
+
+        assertThatThrownBy {
+            validerReiser(reise(3 januar 2026, 8 januar 2026, TypeReiseformål.HJEMREISE), listOf(hjemreise))
+        }.isInstanceOf(ApiFeil::class.java)
+    }
+
+    @Test
+    fun `reiser med samme formål og lik periode, som ikke overlapper, er slettet eller er seg selv, er gyldig`() {
+        val hjemreise = reiseVilkår(fom = 1 januar 2026, tom = 5 januar 2026, typeReiseformål = TypeReiseformål.HJEMREISE)
+        val slettet =
+            reiseVilkår(fom = 1 januar 2026, typeReiseformål = TypeReiseformål.OPPSTART)
+                .copy(status = VilkårStatus.SLETTET, resultat = Vilkårsresultat.SLETTET, slettetKommentar = "slettet")
+        val paraply = paraply(fom = 1 januar 2026, tom = 31 januar 2026)
+
+        assertThatCode {
+            validerReiser(reise(1 januar 2026, 5 januar 2026, TypeReiseformål.HJEMREISE), listOf(hjemreise, paraply))
+            validerReiser(reise(6 januar 2026, 6 januar 2026, TypeReiseformål.AVSLUTNING), listOf(hjemreise))
+            validerReiser(reise(1 januar 2026, 1 januar 2026, TypeReiseformål.AVSLUTNING), listOf(slettet))
+            validerReiser(
+                reise(2 januar 2026, 2 januar 2026, TypeReiseformål.OPPSTART),
+                listOf(hjemreise),
+                eksisterendeVilkår = hjemreise,
+            )
+        }.doesNotThrowAnyException()
+    }
+
+    private fun validerReiser(
+        nyReise: LagreVilkårROAHReise,
+        vilkårIBehandling: List<Vilkår>,
+        eksisterendeVilkår: Vilkår? = null,
+    ) = ROAHVilkårValideringUtil.validerIkkeOverlappendeReiser(nyReise, eksisterendeVilkår, vilkårIBehandling)
+
+    private fun reiseVilkår(
+        fom: LocalDate,
+        tom: LocalDate = fom,
+        typeReiseformål: TypeReiseformål = TypeReiseformål.AVSLUTNING,
+    ): Vilkår =
         vilkår(
-            type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+            type = typeReiseformål.tilVilkårType(),
             parentVilkår = VilkårGlobalId.random(),
-            fom = dato,
-            tom = dato,
+            fom = fom,
+            tom = tom,
             fakta =
                 FaktaROAHUbestemt(
                     reiseId = ReiseId.random(),
                     aktivitetId = aktivitetId,
-                    typeReiseformål = TypeReiseformål.AVSLUTNING,
+                    typeReiseformål = typeReiseformål,
                 ),
         )
 
@@ -283,13 +336,14 @@ class ROAHVilkårValideringUtilTest {
     private fun reise(
         fom: LocalDate,
         tom: LocalDate,
+        typeReiseformål: TypeReiseformål = TypeReiseformål.AVSLUTNING,
     ) = LagreVilkårROAHReise(
         fom = fom,
         tom = tom,
         reiseId = ReiseId.random(),
         aktivitetId = aktivitetId,
         svar = emptyMap(),
-        fakta = FaktaUbestemtType(typeReiseformål = TypeReiseformål.AVSLUTNING),
+        fakta = FaktaUbestemtType(typeReiseformål = typeReiseformål),
         parentVilkår = VilkårGlobalId.random(),
     )
 
