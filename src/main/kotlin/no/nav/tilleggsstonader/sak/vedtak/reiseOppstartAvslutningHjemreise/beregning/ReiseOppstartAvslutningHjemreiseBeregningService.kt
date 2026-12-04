@@ -2,8 +2,8 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.bere
 
 import no.nav.tilleggsstonader.kontrakter.felles.overlapper
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
-import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
+import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
@@ -19,19 +19,18 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domai
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 @Service
 class ReiseOppstartAvslutningHjemreiseBeregningService(
-    private val vilkårService: VilkårService,
+    private val roahVilkårService: ROAHVilkårService,
     private val vedtaksperiodeValideringService: VedtaksperiodeValideringService,
     private val satsPrivatBilProvider: SatsPrivatBilProvider,
 ) {
@@ -49,12 +48,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         val vedtaksperioderBeregning =
             vedtaksperioder.tilVedtaksperiodeBeregning().sorted()
 
+        val paraplyvilkår = roahVilkårService.hentParaplyvilkår(behandling.id)
+        val aktivitetPerReise =
+            paraplyvilkår
+                .flatMap { paraply -> paraply.reiser.map { it.id to paraply.aktivitetId } }
+                .toMap()
         val oppfylteVilkårReiseOppstartAvslutningHjemreise =
-            vilkårService
-                .hentOppfylteReiseOppstartAvslutningHjemreiseVilkår(
-                    behandling.id,
-                ).map { it.mapTilVilkårROAH() }
-                .filtrerKunReisevilkår()
+            paraplyvilkår
+                .flatMap { it.oppfylteReiser() }
                 .sortedBy { it.fom }
 
         val utgifterTilBeregning =
@@ -78,12 +79,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             beregnOffentligTransport(
                 utgifterTilBeregning,
                 vedtaksperioder,
+                aktivitetPerReise,
             )
 
         val privatBil =
             beregnPrivatBil(
                 utgifterTilBeregning,
                 vedtaksperioder,
+                aktivitetPerReise,
             )
         return BeregningReiseOppstartAvslutningHjemreise(
             offentligTransport = offentligTransport,
@@ -94,6 +97,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private fun beregnOffentligTransport(
         utgifter: List<VilkårReise>,
         vedtaksperioder: List<Vedtaksperiode>,
+        aktivitetPerReise: Map<VilkårId, VilkårperiodeGlobalId>,
     ): List<BeregningsresultatOffentligTransport> {
         val oppfylteOffentligTransport =
             utgifter.filter { it.fakta is FaktaOffentligTransport }
@@ -103,7 +107,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
             BeregningsresultatOffentligTransport(
                 reiseId = reise.reiseId,
-                aktivitetId = reise.aktivitetId,
+                aktivitetId = aktivitetPerReise.getValue(reise.id),
                 grunnlag =
                     BeregningsgrunnlagOffentligTransport(
                         adresse = null,
@@ -122,6 +126,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private fun beregnPrivatBil(
         utgifter: List<VilkårReise>,
         vedtaksperioder: List<Vedtaksperiode>,
+        aktivitetPerReise: Map<VilkårId, VilkårperiodeGlobalId>,
     ): List<BeregningsresultatPrivatBil> {
         val oppfyltePrivatBil =
             utgifter.filter { it.fakta is FaktaPrivatBil }
@@ -150,7 +155,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
             BeregningsresultatPrivatBil(
                 reiseId = reise.reiseId,
-                aktivitetId = reise.aktivitetId,
+                aktivitetId = aktivitetPerReise.getValue(reise.id),
                 grunnlag = grunnlag,
                 beløp = beregnBelopForPrivatBil(grunnlag),
             )
@@ -162,8 +167,6 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         val ekstrakostnader = (grunnlag.bompenger ?: BigDecimal.ZERO) + (grunnlag.fergekostnad ?: BigDecimal.ZERO)
         return (kjøreutgift + ekstrakostnader).setScale(0, RoundingMode.HALF_UP)
     }
-
-    private fun List<VilkårROAH>.filtrerKunReisevilkår() = filterIsInstance<VilkårReise>()
 }
 
 private fun validerFinnesReise(vilkår: List<VilkårReise>) {
@@ -182,16 +185,5 @@ fun validerUtgifter(
 
     brukerfeilHvis(utgifter.isEmpty()) {
         "Det er ikke lagt inn noen oppfylte utgiftsperioder"
-    }
-
-    val ikkePositivUtgift =
-        utgifter
-            .mapNotNull {
-                (it.fakta as? FaktaOffentligTransport)
-                    ?.utgifterOffentligTransport
-            }.firstOrNull { it < 0.toBigDecimal() }
-
-    feilHvis(ikkePositivUtgift != null) {
-        "Utgiftsperioder inneholder ugyldig utgift: $ikkePositivUtgift"
     }
 }
