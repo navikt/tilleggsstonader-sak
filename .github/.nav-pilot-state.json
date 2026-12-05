@@ -1,7 +1,7 @@
 {
   "collection": "nav-pilot",
-  "version": "2026.12.03-211811-4f9171c",
-  "source_sha": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580",
+  "version": "2026.12.04-202304-fa4e3ad",
+  "source_sha": "e5ec2f44edcf4aa080ea9a96ceeac6ee3db06482",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
@@ -45,9 +45,9 @@
     },
     {
       "path": ".github/agents/nav-pilot.agent.md",
-      "hash": "87c96769880c4ba4",
-      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d",
-      "base_hash": "87c96769880c4ba4"
+      "hash": "f51e315558294a29",
+      "revision": "e5ec2f44edcf4aa080ea9a96ceeac6ee3db06482",
+      "base_hash": "f51e315558294a29"
     },
     {
       "path": ".github/agents/nav-pilot.metadata.json",
@@ -112,8 +112,8 @@
     },
     {
       "path": ".github/instructions/deliberate-ai-use.instructions.md",
-      "hash": "c323e57324694374",
-      "revision": "ab98b0f5028010275cbfcb71dce482b8803b6e6c"
+      "hash": "3161ac94c9860f28",
+      "revision": "e5ec2f44edcf4aa080ea9a96ceeac6ee3db06482"
     },
     {
       "path": ".github/instructions/docker.instructions.md",
@@ -211,8 +211,8 @@
     },
     {
       "path": ".github/skills/dependency-upgrade/",
-      "hash": "9082af528312cc13",
-      "revision": "83fb61c2b2973b845655224d72a950d1347cfaeb"
+      "hash": "fa9ce009c1492365",
+      "revision": "e5ec2f44edcf4aa080ea9a96ceeac6ee3db06482"
     },
     {
       "path": ".github/skills/flyway-migration/",
@@ -260,6 +260,10 @@
       "path": ".github/skills/mcp-server-authoring/",
       "hash": "cc86f9264a792d19",
       "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+    },
+    {
+      "path": ".github/skills/nais-cost-rightsizing/",
+      "hash": "3cc80fab8e5074c8"
     },
     {
       "path": ".github/skills/nais/",
