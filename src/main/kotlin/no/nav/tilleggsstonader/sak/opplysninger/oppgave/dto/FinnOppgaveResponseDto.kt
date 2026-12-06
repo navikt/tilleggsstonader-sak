@@ -72,6 +72,8 @@ data class OppgaveDto(
     val sendtTilTotrinnskontrollAv: String?,
     val erOpphør: Boolean?,
     val erKjøreliste: Boolean?,
+    val venterPå: String?,
+    val sattPåVentAv: String?,
 ) {
     constructor(
         oppgave: Oppgave,
@@ -114,7 +116,9 @@ data class OppgaveDto(
         sendtTilTotrinnskontrollAv = metadata?.behandlingMetadata?.sendtTilTotrinnskontrollAv,
         erOpphør = metadata?.behandlingMetadata?.erOpphor,
         erKjøreliste = metadata?.behandlingMetadata?.erKjoreliste,
+        venterPå = metadata?.venterPå,
+        sattPåVentAv = metadata?.sattPåVentAv,
     )
 }
 
-fun OppgaveMedMetadata.tilDto() = OppgaveDto(oppgave = this.oppgave, metadata = this.metadata)
+fun OppgaveMedMetadata.tilDto() = OppgaveDto(oppgave = oppgave, metadata = metadata)

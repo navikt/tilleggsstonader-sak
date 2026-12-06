@@ -12,6 +12,8 @@ data class OppgaveMedMetadata(
 data class OppgaveMetadata(
     val navn: String?,
     val behandlingMetadata: OppgaveBehandlingMetadata?,
+    val venterPå: String? = null,
+    val sattPåVentAv: String? = null,
 )
 
 data class OppdatertOppgaveHendelse(

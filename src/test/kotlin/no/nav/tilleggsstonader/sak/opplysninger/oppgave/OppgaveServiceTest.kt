@@ -31,6 +31,8 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
+import no.nav.tilleggsstonader.sak.behandling.BehandlingService
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentRepository
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.EksternFagsakId
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
@@ -43,6 +45,8 @@ import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockIsEnabled
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockUnleashService
 import no.nav.tilleggsstonader.sak.klage.KlageService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMedMetadata
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMetadata
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.tilDto
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.FinnOppgaveRequestDto
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlIdent
@@ -74,6 +78,8 @@ internal class OppgaveServiceTest {
     private val klageService = mockk<KlageService>(relaxed = true)
     private val ytelseService = mockk<YtelseService>()
     private val unleashService = mockUnleashService()
+    private val behandlingService = mockk<BehandlingService>(relaxed = true)
+    private val settPåVentRepository = mockk<SettPåVentRepository>(relaxed = true)
 
     private val oppgaveService =
         OppgaveService(
@@ -86,6 +92,8 @@ internal class OppgaveServiceTest {
             klageService = klageService,
             ytelseService = ytelseService,
             unleashService = unleashService,
+            behandlingService = behandlingService,
+            settPåVentRepository = settPåVentRepository,
         )
 
     val opprettOppgaveDomainSlot = slot<OppgaveDomain>()
@@ -689,6 +697,33 @@ internal class OppgaveServiceTest {
 
         assertThat(oppgaver.single { it.oppgave.id == oppgaveIdMedBehandling }.behandlingId).isEqualTo(behandlingId.id)
         assertThat(oppgaver.single { it.oppgave.id != oppgaveIdMedBehandling }.behandlingId).isNull()
+    }
+
+    @Test
+    fun `skal mappe ventefelt og sattPåVentAv til OppgaveDto`() {
+        val dto = OppgaveMedMetadata(
+            oppgave = lagEksternTestOppgave(),
+            metadata = OppgaveMetadata(
+                navn = null,
+                behandlingMetadata = null,
+                venterPå = "Venter på dokumentasjon",
+                sattPåVentAv = "Z123456",
+            ),
+        ).tilDto()
+
+        assertThat(dto.venterPå).isEqualTo("Venter på dokumentasjon")
+        assertThat(dto.sattPåVentAv).isEqualTo("Z123456")
+    }
+
+    @Test
+    fun `skal mappe nye felter til null når metadata ikke finnes`() {
+        val dto = OppgaveMedMetadata(
+            oppgave = lagEksternTestOppgave(),
+            metadata = null,
+        ).tilDto()
+
+        assertThat(dto.venterPå).isNull()
+        assertThat(dto.sattPåVentAv).isNull()
     }
 
     @Test
