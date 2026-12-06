@@ -1,7 +1,7 @@
 {
   "collection": "nav-pilot",
-  "version": "2026.12.04-202304-fa4e3ad",
-  "source_sha": "e5ec2f44edcf4aa080ea9a96ceeac6ee3db06482",
+  "version": "2026.12.05-183255-d0c3592",
+  "source_sha": "9f64a0208f9317a8614977c024788d5e14d913c2",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
@@ -107,8 +107,8 @@
     },
     {
       "path": ".github/instructions/database.instructions.md",
-      "hash": "fe39a5fe3a16b986",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "hash": "1f455c63cab6c852",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/instructions/deliberate-ai-use.instructions.md",
@@ -263,12 +263,13 @@
     },
     {
       "path": ".github/skills/nais-cost-rightsizing/",
-      "hash": "3cc80fab8e5074c8"
+      "hash": "3a00912671704ae0",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/skills/nais/",
-      "hash": "b2a987cb3a3ad256",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "hash": "a07fc8a1f4a82567",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/skills/nav-architecture-review/",
@@ -277,8 +278,8 @@
     },
     {
       "path": ".github/skills/nav-auth/",
-      "hash": "d2bf76cceb279a51",
-      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
+      "hash": "a7fd72a6050b5b61",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/skills/nav-deep-interview/",
@@ -297,8 +298,8 @@
     },
     {
       "path": ".github/skills/nav-troubleshoot/",
-      "hash": "be524e616c1b5e7a",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "hash": "710aa6c4529807ad",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/skills/observability-debugging/",
@@ -350,8 +351,8 @@
     },
     {
       "path": ".github/skills/spring-boot-scaffold/",
-      "hash": "1cfb962169e01936",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "hash": "126b2c02399bbbd3",
+      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
     },
     {
       "path": ".github/skills/terse-mode/",
