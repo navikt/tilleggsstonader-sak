@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning
 
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
+import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
@@ -10,12 +11,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.tilVedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgiftHeleVedtaksperioden
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatPrivatBil
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.*
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
@@ -73,94 +69,88 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             vedtaksperioderBeregning,
         )
         validerFinnesReise(utgifterTilBeregning)
-        val offentligTransport =
-            beregnOffentligTransport(
-                utgifterTilBeregning,
-                vedtaksperioder,
-            )
 
-        val privatBil =
-            beregnPrivatBil(
-                utgifterTilBeregning,
-                vedtaksperioder,
-            )
         return BeregningsresultatROAH(
-            offentligTransport = offentligTransport,
-            privatBil = privatBil,
+            reiser = utgifterTilBeregning.map { it.beregnReise(vedtaksperioder) },
         )
     }
 
-    private fun beregnOffentligTransport(
-        utgifter: List<VilkårReise>,
-        vedtaksperioder: List<Vedtaksperiode>,
-    ): List<BeregningsresultatOffentligTransport> {
-        val oppfylteOffentligTransport =
-            utgifter.filter { it.fakta is FaktaOffentligTransport }
-
-        return oppfylteOffentligTransport.map { reise ->
-            val fakta = reise.fakta as FaktaOffentligTransport
-
-            BeregningsresultatOffentligTransport(
-                reiseId = reise.reiseId,
-                aktivitetId = reise.aktivitetId,
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = null,
-                        fom = reise.fom,
-                        tom = reise.tom,
-                        vedtaksperioder =
-                            vedtaksperioder
-                                .filter { it.overlapper(reise) }
-                                .map(::VedtaksperiodeGrunnlag),
-                    ),
-                beløp = fakta.utgifterOffentligTransport,
-            )
+    fun VilkårReise.beregnReise(vedtaksperioder: List<Vedtaksperiode>) =
+        when (this.fakta) {
+            is FaktaOffentligTransport -> beregnOffentligTransport(this, this.fakta, vedtaksperioder)
+            is FaktaPrivatBil -> beregnPrivatBil(this, this.fakta, vedtaksperioder)
+            else -> feil("Beregning av reise oppstart, avslutning og hjemreise støtter ikke vilkår av type ${fakta.vilkårType}")
         }
-    }
 
-    private fun beregnPrivatBil(
-        utgifter: List<VilkårReise>,
+    private fun beregnOffentligTransport(
+        reise: VilkårReise,
+        fakta: FaktaOffentligTransport,
         vedtaksperioder: List<Vedtaksperiode>,
-    ): List<BeregningsresultatPrivatBil> {
-        val oppfyltePrivatBil =
-            utgifter.filter { it.fakta is FaktaPrivatBil }
-
-        return oppfyltePrivatBil.map { reise ->
-            val fakta = reise.fakta as FaktaPrivatBil
-
-            val sats =
-                satsPrivatBilProvider
-                    .finnRelevantKilometerSatsForPeriode(reise)
-
-            val grunnlag =
-                BeregningsgrunnlagPrivatBil(
-                    adresse = null,
+    ): BeregningsresultatReiseROAH  =
+        BeregningsresultatReiseROAH(
+            reiseId = reise.reiseId,
+            grunnlag =
+                BeregningsgrunnlagOffentligTransport(
                     fom = reise.fom,
                     tom = reise.tom,
-                    sats = sats.beløp,
-                    totalReiseavstand = fakta.reiseavstand,
+                    typeReiseformål = fakta.typeReiseformål,
+                    utgifter = fakta.utgifterOffentligTransport,
                     vedtaksperioder =
                         vedtaksperioder
                             .filter { it.overlapper(reise) }
                             .map(::VedtaksperiodeGrunnlag),
-                    bompenger = fakta.bompenger,
-                    fergekostnad = fakta.fergekostnad,
-                )
+                ),
+            beløp = fakta.utgifterOffentligTransport,
+        )
 
-            BeregningsresultatPrivatBil(
-                reiseId = reise.reiseId,
-                aktivitetId = reise.aktivitetId,
-                grunnlag = grunnlag,
-                beløp = beregnBelopForPrivatBil(grunnlag),
-            )
+    private fun beregnPrivatBil(
+        reise: VilkårReise,
+        fakta: FaktaPrivatBil,
+        vedtaksperioder: List<Vedtaksperiode>,
+    ): BeregningsresultatReiseROAH {
+        val sats =
+            satsPrivatBilProvider
+                .finnRelevantKilometerSatsForPeriode(reise)
+
+        brukerfeilHvis(!sats.bekreftet) {
+            "Kilometersatsen for reiseperioden er ikke bekreftet"
         }
+
+        val grunnlag =
+            BeregningsgrunnlagPrivatBil(
+                fom = reise.fom,
+                tom = reise.tom,
+                typeReiseformål = fakta.typeReiseformål,
+                sats = sats.beløp,
+                totalReiseavstand = fakta.reiseavstand,
+                vedtaksperioder =
+                    vedtaksperioder
+                        .filter { it.overlapper(reise) }
+                        .map(::VedtaksperiodeGrunnlag),
+                ekstrakostnader = fakta.finnEkstrakostnader(),
+            )
+
+        return BeregningsresultatReiseROAH(
+            reiseId = reise.reiseId,
+            grunnlag = grunnlag,
+            beløp = beregnBelopForPrivatBil(grunnlag),
+        )
     }
 
     private fun beregnBelopForPrivatBil(grunnlag: BeregningsgrunnlagPrivatBil): BigDecimal {
         val kjøreutgift = grunnlag.totalReiseavstand.multiply(grunnlag.sats)
-        val ekstrakostnader = (grunnlag.bompenger ?: BigDecimal.ZERO) + (grunnlag.fergekostnad ?: BigDecimal.ZERO)
-        return (kjøreutgift + ekstrakostnader).setScale(0, RoundingMode.HALF_UP)
+        return (kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
     }
+
+    private fun FaktaPrivatBil.finnEkstrakostnader() =
+        Ekstrakostnader(
+            bompenger = this.bompenger.utenNullKroner(),
+            fergekostnad = this.fergekostnad.utenNullKroner(),
+            parkering = this.parkering.utenNullKroner(),
+            piggdekkavgift = this.piggdekkavgift.utenNullKroner(),
+        )
+
+    private fun BigDecimal?.utenNullKroner() = this?.takeUnless { it.signum() == 0 }
 
     private fun List<VilkårROAH>.filtrerKunReisevilkår() = filterIsInstance<VilkårReise>()
 }

@@ -1,5 +1,8 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
@@ -17,6 +20,15 @@ data class BeregningsresultatReiseROAH(
     val beløp: BigDecimal,
 )
 
+@JsonTypeInfo(
+    use = JsonTypeInfo.Id.NAME,
+    include = JsonTypeInfo.As.EXISTING_PROPERTY,
+    property = "transportmiddel",
+)
+@JsonSubTypes(
+    JsonSubTypes.Type(BeregningsgrunnlagOffentligTransport::class, name = "OFFENTLIG_TRANSPORT"),
+    JsonSubTypes.Type(BeregningsgrunnlagPrivatBil::class, name = "PRIVAT_BIL"),
+)
 sealed interface BeregningsgrunnlagROAH {
     val fom: LocalDate
     val tom: LocalDate
@@ -31,7 +43,7 @@ data class BeregningsgrunnlagOffentligTransport(
     override val typeReiseformål: TypeReiseformål,
     override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
     val utgifter: BigDecimal,
-): BeregningsgrunnlagROAH {
+) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
 }
 
@@ -43,7 +55,7 @@ data class BeregningsgrunnlagPrivatBil(
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: Ekstrakostnader,
-): BeregningsgrunnlagROAH {
+) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.PRIVAT_BIL
 }
 
@@ -52,8 +64,10 @@ data class Ekstrakostnader(
     val fergekostnad: BigDecimal? = null,
     val parkering: BigDecimal? = null,
     val piggdekkavgift: BigDecimal? = null,
-){
-    // val totalsum = TODO("Beregning totalsum av alle kostnadene")
+) {
+    @get:JsonIgnore
+    val totalsum: BigDecimal
+        get() = listOfNotNull(bompenger, fergekostnad, parkering, piggdekkavgift).fold(BigDecimal.ZERO, BigDecimal::add)
 }
 
 data class VedtaksperiodeGrunnlag(

@@ -13,9 +13,9 @@ import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -53,7 +53,6 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
     @Test
     fun `mapper offentlig transport for TSO til riktig TypeAndel basert på målgruppe i overlappende vedtaksperiode`() {
         val reisedato = 5 januar 2026 // mandag
-        val aktivitetId = VilkårperiodeGlobalId.random()
         val saksbehandling =
             saksbehandling(
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO),
@@ -68,12 +67,12 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             )
 
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
+            BeregningsresultatReiseROAH(
                 reiseId = dummyReiseId,
-                aktivitetId = aktivitetId,
                 grunnlag =
                     BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                        utgifter = 40.toBigDecimal(),
                         fom = reisedato,
                         tom = reisedato,
                         vedtaksperioder = emptyList(),
@@ -85,6 +84,7 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
+                reisevilkår = emptyList(),
                 aktiviteter = emptyList(),
             )
 
@@ -112,12 +112,12 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 ),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
+            BeregningsresultatReiseROAH(
                 reiseId = dummyReiseId,
-                aktivitetId = VilkårperiodeGlobalId.random(),
                 grunnlag =
                     BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                        utgifter = 40.toBigDecimal(),
                         fom = lørdag,
                         tom = lørdag,
                         vedtaksperioder = emptyList(),
@@ -129,6 +129,7 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
+                reisevilkår = emptyList(),
                 aktiviteter = emptyList(),
             )
 
@@ -154,12 +155,12 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 ),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
+            BeregningsresultatReiseROAH(
                 reiseId = dummyReiseId,
-                aktivitetId = VilkårperiodeGlobalId.random(),
                 grunnlag =
                     BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                        utgifter = 40.toBigDecimal(),
                         fom = startdato,
                         tom = sluttdato,
                         vedtaksperioder = emptyList(),
@@ -171,6 +172,7 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
+                reisevilkår = emptyList(),
                 aktiviteter = emptyList(),
             )
 
@@ -189,12 +191,12 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
+            BeregningsresultatReiseROAH(
                 reiseId = dummyReiseId,
-                aktivitetId = aktivitet.globalId,
                 grunnlag =
                     BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                        utgifter = 40.toBigDecimal(),
                         fom = reisedato,
                         tom = reisedato,
                         vedtaksperioder = emptyList(),
@@ -206,7 +208,8 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = emptyList(),
-                aktiviteter = listOf(aktivitet),
+                reisevilkår = emptyList(),
+                aktiviteter = emptyList(),
             )
 
         assertThat(andel.type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)

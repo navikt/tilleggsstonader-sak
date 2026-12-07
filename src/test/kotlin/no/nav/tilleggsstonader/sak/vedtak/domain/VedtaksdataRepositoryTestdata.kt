@@ -24,9 +24,11 @@ import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.Beløpsperiode
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.BeregningsresultatPassAvBarn
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.UtgiftBarn
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagOffentligTransportForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsresultatReiseTilSamling
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import java.math.BigDecimal
@@ -40,7 +42,6 @@ import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.Beregningsgrunnlag a
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.BeregningsresultatForMåned as PassAvBarnBeregningsresultatForMåned
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.VedtaksperiodeGrunnlag as PassAvBarnVedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport as OppstartBeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport as OppstartBeregningsresultatOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag as OppstartVedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsresultatOffentligTransport as SamlingBeregningsresultatOffentligTransport
 
@@ -306,15 +307,16 @@ object VedtaksdataRepositoryTestdata {
 
     private val oppstartBeregningsresultat =
         BeregningsresultatROAH(
-            offentligTransport =
+            reiser =
                 listOf(
-                    OppstartBeregningsresultatOffentligTransport(
+                    BeregningsresultatReiseROAH(
                         reiseId = reiseId,
                         grunnlag =
                             OppstartBeregningsgrunnlagOffentligTransport(
-                                adresse = "rfg",
                                 fom = 20 august 2026,
                                 tom = 20 august 2026,
+                                typeReiseformål = TypeReiseformål.OPPSTART,
+                                utgifter = BigDecimal("245365"),
                                 vedtaksperioder =
                                     listOf(
                                         OppstartVedtaksperiodeGrunnlag(
@@ -325,10 +327,8 @@ object VedtaksdataRepositoryTestdata {
                                     ),
                             ),
                         beløp = BigDecimal("245365"),
-                        aktivitetId = samlingAktivitetId,
                     ),
                 ),
-            privatBil = emptyList(),
         )
 
     fun forType(type: TypeVedtaksdata): Vedtaksdata =

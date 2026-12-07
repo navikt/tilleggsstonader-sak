@@ -3,6 +3,7 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.feil
+import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvisIkke
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.AndelTilkjentYtelse
@@ -10,53 +11,44 @@ import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.Satstype
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.TypeAndel
 import no.nav.tilleggsstonader.sak.util.datoEllerNesteMandagHvisLørdagEllerSøndag
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatPrivatBil
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
-fun BeregningsresultatOffentligTransport.mapTilAndelTilkjentYtelse(
+fun BeregningsresultatReiseROAH.mapTilAndelTilkjentYtelse(
     saksbehandling: Saksbehandling,
     vedtaksperioder: List<Vedtaksperiode>,
+    reisevilkår: List<VilkårReise>,
     aktiviteter: List<Vilkårperiode>,
-): AndelTilkjentYtelse =
-    lagAndelForReiseOppstart(
+): AndelTilkjentYtelse {
+    val tiltaksvariant = finnTiltaksvariant(
+        stønadstype = saksbehandling.stønadstype,
+        reiseId = reiseId,
+        reisevilkår = reisevilkår,
+        aktiviteter = aktiviteter
+    )
+
+    return lagAndelForROAH(
         saksbehandling = saksbehandling,
         reiseFom = grunnlag.fom,
         beløp = beløp,
         reiseId = reiseId,
-        aktivitetId = aktivitetId,
         vedtaksperioder = vedtaksperioder,
-        aktiviteter = aktiviteter,
+        tiltaksvariant = tiltaksvariant,
     )
+}
 
-fun BeregningsresultatPrivatBil.mapTilAndelTilkjentYtelse(
-    saksbehandling: Saksbehandling,
-    vedtaksperioder: List<Vedtaksperiode>,
-    aktiviteter: List<Vilkårperiode>,
-): AndelTilkjentYtelse =
-    lagAndelForReiseOppstart(
-        saksbehandling = saksbehandling,
-        reiseFom = grunnlag.fom,
-        beløp = beløp,
-        reiseId = reiseId,
-        aktivitetId = aktivitetId,
-        vedtaksperioder = vedtaksperioder,
-        aktiviteter = aktiviteter,
-    )
-
-private fun lagAndelForReiseOppstart(
+private fun lagAndelForROAH(
     saksbehandling: Saksbehandling,
     reiseFom: LocalDate,
     beløp: BigDecimal,
     reiseId: ReiseId,
-    aktivitetId: VilkårperiodeGlobalId,
     vedtaksperioder: List<Vedtaksperiode>,
-    aktiviteter: List<Vilkårperiode>,
+    tiltaksvariant: TypeAktivitet?,
 ): AndelTilkjentYtelse {
     // Reisen kan vare lenger enn én dag, men utbetales som en dagsats med reisens startdato som betalingsdag.
     val fomUkedag = reiseFom.datoEllerNesteMandagHvisLørdagEllerSøndag()
@@ -65,9 +57,8 @@ private fun lagAndelForReiseOppstart(
         finnTypeAndelReiseOppstart(
             saksbehandling = saksbehandling,
             reiseDato = reiseFom,
-            aktivitetId = aktivitetId,
             vedtaksperioder = vedtaksperioder,
-            aktiviteter = aktiviteter,
+            tiltaksvariant = tiltaksvariant,
         )
 
     return AndelTilkjentYtelse(
@@ -84,9 +75,8 @@ private fun lagAndelForReiseOppstart(
 private fun finnTypeAndelReiseOppstart(
     saksbehandling: Saksbehandling,
     reiseDato: LocalDate,
-    aktivitetId: VilkårperiodeGlobalId,
     vedtaksperioder: List<Vedtaksperiode>,
-    aktiviteter: List<Vilkårperiode>,
+    tiltaksvariant: TypeAktivitet?,
 ): TypeAndel =
     when (saksbehandling.stønadstype) {
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> {
@@ -103,17 +93,40 @@ private fun finnTypeAndelReiseOppstart(
         }
 
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> {
-            val aktivitet =
-                aktiviteter.find { it.globalId == aktivitetId }
-                    ?: error("Finner ikke aktivitet med id=$aktivitetId")
-            val tiltaksvariant =
-                aktivitet.tiltaksvariant
-                    ?: error("Tiltaksvariant må være satt for aktivitet ${aktivitet.globalId}")
+            feilHvis(tiltaksvariant == null) {
+                "Forventer at tiltaksvariant skal være satt ved opprettelse av andeler for tiltakshenten"
+            }
+
             finnTypeAndelFraTiltaksvariantReiseOppstart(tiltaksvariant)
         }
 
-        else -> error("Uforventet stønadstype ${saksbehandling.stønadstype} for reise oppstart/avslutning/hjemreise")
+        else -> feil("Uforventet stønadstype ${saksbehandling.stønadstype} for reise oppstart/avslutning/hjemreise")
     }
+
+/**
+ * Finner tilhørende tiltaksvariant dersom reisen gjelder TSR/tiltaksenheten
+ * Returnerer null dersom det gjelder TSO/NAY
+ */
+private fun finnTiltaksvariant(
+    stønadstype: Stønadstype,
+    reiseId: ReiseId,
+    reisevilkår: List<VilkårReise>,
+    aktiviteter: List<Vilkårperiode>,
+): TypeAktivitet? {
+    if (stønadstype === Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) {
+        return null
+    }
+
+    val tilhørendeVilkår = reisevilkår.find { it.reiseId == reiseId } ?: feil("Fant ingen vilkår med reiseId=$reiseId")
+    val tilhørendeAktivitet = aktiviteter.find { it.globalId == tilhørendeVilkår.aktivitetId }
+        ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=${tilhørendeVilkår.aktivitetId}")
+
+    val tiltaksvariant = tilhørendeAktivitet.tiltaksvariant
+        ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
+
+    return tiltaksvariant
+
+}
 
 val tiltaksvariantTilTypeAndelReiseOppstartMap =
     mapOf(

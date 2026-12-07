@@ -4,13 +4,14 @@
     "omfang": "ALLE_PERIODER"
   },
   "beregningsresultat": {
-    "offentligTransport": [ {
-      "aktivitetId": "29dc9897-4d0c-442a-a101-95295ac10222",
+    "reiser": [ {
       "beløp": 245365,
       "grunnlag": {
-        "adresse": "rfg",
         "fom": "2026-08-20",
         "tom": "2026-08-20",
+        "transportmiddel": "OFFENTLIG_TRANSPORT",
+        "typeReiseformål": "OPPSTART",
+        "utgifter": 245365,
         "vedtaksperioder": [ {
           "fom": "2026-08-20",
           "id": "29dc9897-4d0c-442a-a101-95295ac10111",
@@ -18,8 +19,7 @@
         } ]
       },
       "reiseId": "01a01909-7c2e-72dc-a318-f8c08154a603"
-    } ],
-    "privatBil": [ ]
+    } ]
   },
   "type": "INNVILGELSE_REISE_OPPSTART_AVSLUTNING_HJEMREISE",
   "vedtaksperioder": [ {
