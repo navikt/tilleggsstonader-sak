@@ -34,7 +34,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagretVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.SlettetVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
@@ -90,26 +89,50 @@ class ROAHVilkårService(
         vilkårId: VilkårId,
         slettetKommentar: String?,
     ): SlettetVilkårROAH {
-        val vilkår = hentVilkårForBehandling(vilkårId, behandlingId)
-        validerErROAHVilkår(vilkår)
-        val paraply = hentParaplyvilkår(vilkår.behandlingId).finnParaplyvilkårFor(vilkårId)
-        if (paraply.id == vilkårId) {
-            paraply.validerKanSlettes()
-        }
+        validerErROAHVilkår(hentVilkårForBehandling(vilkårId = vilkårId, behandlingId = behandlingId))
+        val paraply = hentParaplyvilkår(behandlingId).finnParaplyvilkårFor(vilkårId)
 
+        return if (paraply.id == vilkårId) {
+            slettParaplyvilkår(paraply = paraply, slettetKommentar = slettetKommentar)
+        } else {
+            slettReise(paraply = paraply, reiseId = vilkårId, slettetKommentar = slettetKommentar)
+        }
+    }
+
+    private fun slettParaplyvilkår(
+        paraply: VilkårMidlertidigBosted,
+        slettetKommentar: String?,
+    ): SlettetVilkårROAH {
+        paraply.validerKanSlettes()
         val resultat =
-            vilkårService.slettVilkår(
-                SlettVilkårRequest(
-                    id = vilkårId,
-                    behandlingId = behandlingId,
-                    kommentar = slettetKommentar,
-                ),
-            )
+            slett(vilkårId = paraply.id, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
+        val slettetParaply = resultat.vilkår.mapTilMidlertidigBosted(reiser = paraply.reiser)
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
-            vilkår = LagretVilkårROAH(paraply = paraply, vilkår = resultat.vilkår.tilVilkårROAH(paraply)),
+            vilkår = LagretVilkårROAH(paraply = slettetParaply, vilkår = slettetParaply),
         )
     }
+
+    private fun slettReise(
+        paraply: VilkårMidlertidigBosted,
+        reiseId: VilkårId,
+        slettetKommentar: String?,
+    ): SlettetVilkårROAH {
+        val resultat =
+            slett(vilkårId = reiseId, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
+        return SlettetVilkårROAH(
+            slettetPermanent = resultat.slettetPermanent,
+            vilkår = LagretVilkårROAH(paraply = paraply, vilkår = resultat.vilkår.mapTilReise()),
+        )
+    }
+
+    private fun slett(
+        vilkårId: VilkårId,
+        behandlingId: BehandlingId,
+        slettetKommentar: String?,
+    ) = vilkårService.slettVilkår(
+        SlettVilkårRequest(id = vilkårId, behandlingId = behandlingId, kommentar = slettetKommentar),
+    )
 
     private fun lagre(
         nyttVilkår: LagreVilkårROAH,
@@ -123,6 +146,7 @@ class ROAHVilkårService(
                     behandlingId = behandlingId,
                     eksisterendeVilkår = eksisterendeVilkår,
                 )
+
             is LagreVilkårMidlertidigBosted ->
                 lagreParaplyvilkår(
                     nyttVilkår = nyttVilkår,
@@ -207,9 +231,6 @@ class ROAHVilkårService(
             vilkårRepository.update(vilkår)
         }
     }
-
-    private fun Vilkår.tilVilkårROAH(paraply: VilkårMidlertidigBosted): VilkårROAH =
-        if (type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE) mapTilMidlertidigBosted(paraply.reiser) else mapTilReise()
 
     private fun hentVilkårForBehandling(
         vilkårId: VilkårId,
