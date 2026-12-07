@@ -91,9 +91,8 @@ class ROAHVilkårService(
         slettetKommentar: String?,
     ): SlettetVilkårROAH {
         val vilkår = hentVilkårForBehandling(vilkårId, behandlingId)
-        val vilkårIBehandling = vilkårRepository.findByBehandlingId(vilkår.behandlingId)
         validerErROAHVilkår(vilkår)
-        val paraply = vilkårIBehandling.tilParaplyvilkår().finnParaplyvilkårFor(vilkårId)
+        val paraply = hentParaplyvilkår(vilkår.behandlingId).finnParaplyvilkårFor(vilkårId)
         if (paraply.id == vilkårId) {
             paraply.validerKanSlettes()
         }
