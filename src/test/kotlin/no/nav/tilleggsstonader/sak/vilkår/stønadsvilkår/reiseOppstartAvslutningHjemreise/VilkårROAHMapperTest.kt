@@ -58,43 +58,16 @@ class VilkårROAHMapperTest {
     }
 
     @Test
-    fun `reise under paraplyvilkår som ikke er oppfylt, får resultat ikke oppfylt`() {
+    fun `reisen beholder sin egen vurdering og får paraplyvilkårets resultat`() {
         val paraply = paraply().copy(resultat = Vilkårsresultat.IKKE_OPPFYLT)
         val reise = reise(parentVilkår = paraply.globalId!!).copy(resultat = Vilkårsresultat.OPPFYLT)
 
         val paraplyvilkår = listOf(paraply, reise).tilParaplyvilkår().single()
+        val mappetReise = paraplyvilkår.reiser.single()
 
-        assertThat(paraplyvilkår.reiser.single().resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
-    }
-
-    @Test
-    fun `reise under oppfylt paraplyvilkår, og slettet reise, beholder sitt eget resultat`() {
-        val paraply = paraply()
-        val ikkeOppfyltReise = reise(parentVilkår = paraply.globalId!!).copy(resultat = Vilkårsresultat.IKKE_OPPFYLT)
-        val ikkeOppfyltParaply = paraply().copy(resultat = Vilkårsresultat.IKKE_OPPFYLT)
-        val slettetReise =
-            reise(parentVilkår = ikkeOppfyltParaply.globalId!!).copy(
-                status = VilkårStatus.SLETTET,
-                resultat = Vilkårsresultat.SLETTET,
-                slettetKommentar = "slettet",
-            )
-
-        assertThat(
-            listOf(paraply, ikkeOppfyltReise)
-                .tilParaplyvilkår()
-                .single()
-                .reiser
-                .single()
-                .resultat,
-        ).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
-        assertThat(
-            listOf(ikkeOppfyltParaply, slettetReise)
-                .tilParaplyvilkår()
-                .single()
-                .reiser
-                .single()
-                .resultat,
-        ).isEqualTo(Vilkårsresultat.SLETTET)
+        assertThat(mappetReise.egenVurdering).isEqualTo(Vilkårsresultat.OPPFYLT)
+        assertThat(mappetReise.paraplyvilkåretsResultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        assertThat(mappetReise.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
     }
 
     private fun paraply(): Vilkår =

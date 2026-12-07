@@ -16,6 +16,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
@@ -47,9 +48,14 @@ object VilkårROAHMapper {
 
         val paraplyvilkår =
             paraplyer.map { paraply ->
-                paraply
-                    .mapTilMidlertidigBosted(reiser = reiserPerParaply[paraply.globalId].orEmpty().map { it.mapTilReise() })
-                    .medUtledetResultatForReiser()
+                paraply.mapTilMidlertidigBosted(
+                    reiser =
+                        reiserPerParaply[paraply.globalId].orEmpty().map {
+                            it.mapTilReise(
+                                paraplyvilkåretsResultat = paraply.resultat,
+                            )
+                        },
+                )
             }
         return paraplyvilkår.sortedBy { it.fom }
     }
@@ -57,7 +63,7 @@ object VilkårROAHMapper {
     fun List<VilkårMidlertidigBosted>.finnParaplyvilkårFor(vilkårId: VilkårId): VilkårMidlertidigBosted =
         single { it.id == vilkårId || it.reiser.any { reise -> reise.id == vilkårId } }
 
-    fun Vilkår.mapTilReise(): VilkårReise {
+    fun Vilkår.mapTilReise(paraplyvilkåretsResultat: Vilkårsresultat): VilkårReise {
         val fakta = this.fakta as? ROAHReiseVilkårFakta ?: feil("Vilkår $id er ikke et reisevilkår")
         return VilkårReise(
             id = id,
@@ -65,7 +71,8 @@ object VilkårROAHMapper {
             fom = this.fom ?: error("Forventer at fom er satt"),
             tom = this.tom ?: error("Forventer at tom er satt"),
             reiseId = fakta.reiseId,
-            resultat = this.resultat,
+            egenVurdering = this.resultat,
+            paraplyvilkåretsResultat = paraplyvilkåretsResultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett,
             fakta = fakta.mapTilFaktaReiseROAH(),
@@ -93,6 +100,7 @@ object VilkårROAHMapper {
     fun VilkårMidlertidigBosted.mapTilVilkår() =
         tilVilkår(
             behandlingId = this.behandlingId,
+            resultat = this.resultat,
             type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
             fakta = this.fakta.mapTilVilkårFakta(aktivitetId = this.aktivitetId),
             parentVilkår = null,
@@ -101,6 +109,7 @@ object VilkårROAHMapper {
     fun VilkårReise.mapTilVilkår(paraply: VilkårMidlertidigBosted) =
         tilVilkår(
             behandlingId = paraply.behandlingId,
+            resultat = this.egenVurdering,
             type = this.fakta.vilkårType,
             fakta = this.fakta.mapTilVilkårFakta(reiseId = this.reiseId, aktivitetId = paraply.aktivitetId),
             parentVilkår = paraply.globalId,
@@ -108,6 +117,7 @@ object VilkårROAHMapper {
 
     private fun VilkårROAH.tilVilkår(
         behandlingId: BehandlingId,
+        resultat: Vilkårsresultat,
         type: VilkårType,
         fakta: VilkårFakta,
         parentVilkår: VilkårGlobalId?,
@@ -115,7 +125,7 @@ object VilkårROAHMapper {
         id = this.id,
         globalId = this.globalId,
         behandlingId = behandlingId,
-        resultat = this.resultat,
+        resultat = resultat,
         status = this.status,
         type = type,
         fom = this.fom,

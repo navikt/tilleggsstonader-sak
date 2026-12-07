@@ -63,7 +63,7 @@ object VilkårROAHDtoMapper {
             tom = this.tom,
             reiseId = this.reiseId,
             aktivitetId = paraply.aktivitetId,
-            resultat = paraply.utledResultat(this),
+            resultat = this.resultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
             fakta = this.fakta.tilDto(),

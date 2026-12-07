@@ -224,8 +224,8 @@ class VilkårMidlertidigBostedTest {
             val ikkeOppfylt = reise(11 februar 2026, resultat = Vilkårsresultat.IKKE_OPPFYLT)
             val paraply = paraply(reiser = listOf(oppfylt, ikkeOppfylt))
 
-            assertThat(paraply.utledResultat(oppfylt)).isEqualTo(Vilkårsresultat.OPPFYLT)
-            assertThat(paraply.utledResultat(ikkeOppfylt)).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(paraply.reiser.single { it.id == oppfylt.id }.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
+            assertThat(paraply.reiser.single { it.id == ikkeOppfylt.id }.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
             assertThat(paraply.oppfylteReiser()).containsExactly(oppfylt)
         }
 
@@ -235,17 +235,38 @@ class VilkårMidlertidigBostedTest {
             val paraply =
                 paraply(resultat = Vilkårsresultat.IKKE_OPPFYLT, fakta = fakta(antall = null, begrunnelse = null), reiser = listOf(slettet))
 
-            assertThat(paraply.utledResultat(slettet)).isEqualTo(Vilkårsresultat.SLETTET)
+            assertThat(paraply.reiser.single { it.id == slettet.id }.resultat).isEqualTo(Vilkårsresultat.SLETTET)
             assertThat(paraply.oppfylteReiser()).isEmpty()
+        }
+
+        @Test
+        fun `oppdatert paraplyvilkår tar over reisene med sitt eget resultat`() {
+            val reise = reise(10 februar 2026)
+            val eksisterende = paraply(reiser = listOf(reise))
+            val oppdatert = paraply(resultat = Vilkårsresultat.IKKE_OPPFYLT, fakta = fakta(antall = null, begrunnelse = null))
+
+            val medReiser = oppdatert.medReiserFra(eksisterende)
+
+            assertThat(medReiser.reiser.single().id).isEqualTo(reise.id)
+            assertThat(medReiser.reiser.single().resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        }
+
+        @Test
+        fun `reise med et annet resultat for paraplyvilkåret enn paraplyvilkåret gir feil`() {
+            val paraply = paraply(reiser = listOf(reise(10 februar 2026)))
+
+            assertThatThrownBy { paraply.copy(resultat = Vilkårsresultat.IKKE_OPPFYLT, fakta = fakta(antall = null, begrunnelse = null)) }
+                .isInstanceOf(Feil::class.java)
+                .hasMessageContaining("Reisene har en utdatert kopi av resultatet til paraplyvilkåret")
         }
 
         @ParameterizedTest
         @EnumSource(value = Vilkårsresultat::class, names = ["OPPFYLT"], mode = EnumSource.Mode.EXCLUDE)
-        fun `reise er ikke oppfylt når paraplyvilkåret ikke er oppfylt`(paraplyResultat: Vilkårsresultat) {
+        fun `reise er ikke oppfylt når paraplyvilkåret ikke er oppfylt`(paraplyvilkåretsResultat: Vilkårsresultat) {
             val reise = reise(10 februar 2026)
-            val paraply = paraply(resultat = paraplyResultat, reiser = listOf(reise))
+            val paraply = paraply(resultat = paraplyvilkåretsResultat, reiser = listOf(reise))
 
-            assertThat(paraply.utledResultat(reise)).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(paraply.reiser.single { it.id == reise.id }.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
             assertThat(paraply.oppfylteReiser()).isEmpty()
         }
     }
@@ -278,7 +299,7 @@ class VilkårMidlertidigBostedTest {
         status = VilkårStatus.NY,
         delvilkårsett = emptyList(),
         fakta = fakta,
-        reiser = reiser,
+        reiser = reiser.map { it.copy(paraplyvilkåretsResultat = resultat) },
     )
 
     private fun reise(
@@ -289,7 +310,8 @@ class VilkårMidlertidigBostedTest {
         reiseId = ReiseId.random(),
         fom = dato,
         tom = dato,
-        resultat = resultat,
+        egenVurdering = resultat,
+        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
         status = status,
         delvilkårsett = emptyList(),
         fakta = FaktaUbestemtType(typeReiseformål = TypeReiseformål.AVSLUTNING),

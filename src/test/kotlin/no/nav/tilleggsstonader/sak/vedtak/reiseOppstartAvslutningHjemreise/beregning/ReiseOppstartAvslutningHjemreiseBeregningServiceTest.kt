@@ -394,7 +394,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 antallHjemreiserOrdinærKvote = if (resultat == Vilkårsresultat.OPPFYLT) 6 else null,
                 begrunnelseAntallHjemreiser = if (resultat == Vilkårsresultat.OPPFYLT) "Begrunnelse" else null,
             ),
-        reiser = reiser,
+        reiser = reiser.map { it.copy(paraplyvilkåretsResultat = resultat) },
     )
 
     private fun reise(
@@ -408,7 +408,8 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         reiseId = reiseId,
         fom = fom,
         tom = tom,
-        resultat = resultat,
+        egenVurdering = resultat,
+        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
         status = status,
         delvilkårsett = emptyList(),
         fakta = fakta,

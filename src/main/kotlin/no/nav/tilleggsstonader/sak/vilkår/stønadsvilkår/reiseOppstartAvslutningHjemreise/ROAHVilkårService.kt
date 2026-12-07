@@ -122,7 +122,7 @@ class ROAHVilkårService(
             slett(vilkårId = reiseId, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
-            vilkår = LagretVilkårROAH(paraply = paraply, vilkår = resultat.vilkår.mapTilReise()),
+            vilkår = LagretVilkårROAH(paraply = paraply, vilkår = resultat.vilkår.mapTilReise(paraplyvilkåretsResultat = paraply.resultat)),
         )
     }
 
@@ -162,6 +162,9 @@ class ROAHVilkårService(
     ): LagretVilkårROAH {
         val paraplyvilkår = hentParaplyvilkår(behandlingId)
         val delvilkårsett = byggDelvilkårsett(nyttVilkår = nyttVilkår)
+        val eksisterendeParaply =
+            paraplyvilkår.singleOrNull { it.globalId == nyttVilkår.parentVilkår }
+                ?: feil("Paraplyvilkåret finnes ikke i behandlingen")
         val reise =
             VilkårReise(
                 id = eksisterendeVilkår?.id ?: VilkårId.random(),
@@ -171,14 +174,11 @@ class ROAHVilkårService(
                 reiseId = nyttVilkår.reiseId,
                 status = utledStatus(eksisterendeVilkår),
                 delvilkårsett = delvilkårsett,
-                resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
+                egenVurdering = RegelEvaluering.utledVilkårResultat(delvilkårsett),
+                paraplyvilkåretsResultat = eksisterendeParaply.resultat,
                 fakta = nyttVilkår.fakta,
             )
-        val paraply =
-            paraplyvilkår
-                .singleOrNull { it.globalId == nyttVilkår.parentVilkår }
-                ?.medReise(reise)
-                ?: feil("Paraplyvilkåret finnes ikke i behandlingen")
+        val paraply = eksisterendeParaply.medReise(reise)
         reise.valider(aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId))
         lagreVilkår(vilkår = reise.mapTilVilkår(paraply), eksisterendeVilkår = eksisterendeVilkår)
         return LagretVilkårROAH(paraply = paraply, vilkår = reise)
@@ -204,8 +204,7 @@ class ROAHVilkårService(
                 delvilkårsett = delvilkårsett,
                 resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
                 fakta = nyttVilkår.fakta,
-                reiser = eksisterendeParaply?.reiser.orEmpty(),
-            )
+            ).medReiserFra(eksisterendeParaply)
         paraply.valider(
             aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId),
             paraplyvilkårIBehandlingen = paraplyvilkår,
