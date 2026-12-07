@@ -12,6 +12,7 @@ import no.nav.tilleggsstonader.sak.felles.domain.FagsakPersonId
 import no.nav.tilleggsstonader.sak.opplysninger.dto.Adressebeskyttelse
 import no.nav.tilleggsstonader.sak.opplysninger.egenansatt.EgenAnsattService
 import no.nav.tilleggsstonader.sak.opplysninger.fullmakt.FullmaktService
+import no.nav.tilleggsstonader.sak.opplysninger.fullmakt.domain.Fullmektig
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.AdressebeskyttelseGradering
 import no.nav.tilleggsstonader.sak.util.FullmektigStubs
@@ -88,7 +89,16 @@ class PersonopplysningerServiceTest {
 
         @Test
         fun `har fullmektig hvis det finnes gyldige fullmakter`() {
-            every { fullmaktService.hentFullmektige(any()) } returns listOf(FullmektigStubs.gyldig)
+            val fullmektig = FullmektigStubs.gyldig
+            every { fullmaktService.hentFullmektige(any()) } returns
+                listOf(
+                    Fullmektig(
+                        ident = fullmektig.fullmektigIdent,
+                        gyldigFraOgMed = fullmektig.gyldigFraOgMed,
+                        gyldigTilOgMed = fullmektig.gyldigTilOgMed,
+                        temaer = fullmektig.temaer,
+                    ),
+                )
             assertThat(service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random()).harFullmektig).isTrue
         }
 

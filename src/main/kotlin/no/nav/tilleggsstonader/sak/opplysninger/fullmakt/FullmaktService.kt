@@ -1,7 +1,7 @@
 package no.nav.tilleggsstonader.sak.opplysninger.fullmakt
 
 import no.nav.tilleggsstonader.kontrakter.felles.Tema.Companion.gjelderTemaTilleggsstønader
-import no.nav.tilleggsstonader.kontrakter.fullmakt.FullmektigDto
+import no.nav.tilleggsstonader.sak.opplysninger.fullmakt.domain.Fullmektig
 import no.nav.tilleggsstonader.sak.util.isEqualOrBefore
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -14,11 +14,18 @@ class FullmaktService(
 ) {
     val log: Logger = LoggerFactory.getLogger(javaClass)
 
-    fun hentFullmektige(fullmaktsgiversIdent: String): List<FullmektigDto> =
+    fun hentFullmektige(fullmaktsgiversIdent: String): List<Fullmektig> =
         try {
             fullmaktClient
-                .hentFullmektige(fullmaktsgiversIdent)
-                .filter { it.temaer.any(::gjelderTemaTilleggsstønader) }
+                .hentFullmektige(fullmaktsgiversIdent = fullmaktsgiversIdent)
+                .map {
+                    Fullmektig(
+                        ident = it.fullmektigIdent,
+                        gyldigFraOgMed = it.gyldigFraOgMed,
+                        gyldigTilOgMed = it.gyldigTilOgMed,
+                        temaer = it.temaer,
+                    )
+                }.filter { it.temaer.any(::gjelderTemaTilleggsstønader) }
                 .filter { it.erAktiv() }
         } catch (ex: Exception) {
             log.error("Kunne ikke hente fullmakter: {}", ex.message)
@@ -26,6 +33,6 @@ class FullmaktService(
         }
 }
 
-private fun FullmektigDto.erAktiv() =
+private fun Fullmektig.erAktiv() =
     gyldigFraOgMed.isEqualOrBefore(now()) &&
-        (gyldigTilOgMed == null || gyldigTilOgMed!!.isAfter(now()))
+        (gyldigTilOgMed?.isAfter(now()) != false)
