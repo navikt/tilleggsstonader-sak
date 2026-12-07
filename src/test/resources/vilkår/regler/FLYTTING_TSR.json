@@ -5,11 +5,11 @@
       "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
       "svarMapping": {
         "JA": {
-          "begrunnelseType": "VALGFRI",
+          "begrunnelseType": "PÅKREVD",
           "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
         },
         "NEI": {
-          "begrunnelseType": "PÅKREVD",
+          "begrunnelseType": "VALGFRI",
           "regelId": "SLUTT_NODE",
           "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
         }
@@ -20,13 +20,12 @@
       "regelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD",
       "svarMapping": {
         "JA": {
-          "begrunnelseType": "PÅKREVD",
-          "regelId": "SLUTT_NODE",
-          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+          "begrunnelseType": "VALGFRI",
+          "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE"
         },
         "NEI": {
           "begrunnelseType": "PÅKREVD",
-          "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE"
+          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
         }
       }
     },

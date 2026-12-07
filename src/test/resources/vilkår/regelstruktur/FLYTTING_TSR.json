@@ -3,12 +3,12 @@
     "erHovedregel": false,
     "reglerSomMåNullstilles": [ "HAR_UTGIFTER_TIL_FLYTTING", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
     "svaralternativer": [ {
-      "begrunnelseType": "VALGFRI",
+      "begrunnelseType": "PÅKREVD",
       "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
       "svarId": "JA",
       "tilhørendeFaktaType": null
     }, {
-      "begrunnelseType": "PÅKREVD",
+      "begrunnelseType": "VALGFRI",
       "nesteRegelId": null,
       "svarId": "NEI",
       "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
@@ -18,13 +18,13 @@
     "erHovedregel": false,
     "reglerSomMåNullstilles": [ "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE", "HAR_UTGIFTER_TIL_FLYTTING", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
     "svaralternativer": [ {
-      "begrunnelseType": "PÅKREVD",
-      "nesteRegelId": null,
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
       "svarId": "JA",
-      "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+      "tilhørendeFaktaType": null
     }, {
       "begrunnelseType": "PÅKREVD",
-      "nesteRegelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
+      "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
       "svarId": "NEI",
       "tilhørendeFaktaType": null
     } ]

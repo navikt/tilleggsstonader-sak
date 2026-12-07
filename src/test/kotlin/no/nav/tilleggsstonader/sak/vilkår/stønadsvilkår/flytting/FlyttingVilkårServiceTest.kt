@@ -117,8 +117,9 @@ class FlyttingVilkårServiceTest {
                         svar =
                             mapOf(
                                 RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to SvarOgBegrunnelse(SvarId.NEI),
-                                RegelId.HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD to
-                                    SvarOgBegrunnelse(SvarId.JA, begrunnelse = "Ble orientert i møte"),
+                                RegelId.HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD to SvarOgBegrunnelse(SvarId.JA),
+                                RegelId.ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE to
+                                    SvarOgBegrunnelse(SvarId.NEI),
                             ),
                     ),
             )

@@ -29,7 +29,7 @@ class FlyttingTsrRegel :
         private val ikkeOppfyltUtenFlyttefakta =
             SluttSvarRegel(
                 resultat = Resultat.IKKE_OPPFYLT,
-                begrunnelseType = BegrunnelseType.VALGFRI,
+                begrunnelseType = BegrunnelseType.PÅKREVD,
                 tilhørendeFaktaType = TypeVilkårFakta.FLYTTING_UBESTEMT,
             )
 
@@ -87,7 +87,12 @@ class FlyttingTsrRegel :
                 svarMapping =
                     jaNeiSvarRegel(
                         hvisJa = NesteRegel(HAR_UTGIFTER_TIL_FLYTTING.regelId, BegrunnelseType.PÅKREVD),
-                        hvisNei = ikkeOppfyltUtenFlyttefakta,
+                        hvisNei =
+                            SluttSvarRegel(
+                                resultat = Resultat.IKKE_OPPFYLT,
+                                begrunnelseType = BegrunnelseType.VALGFRI,
+                                tilhørendeFaktaType = TypeVilkårFakta.FLYTTING_UBESTEMT,
+                            ),
                     ),
             )
 
