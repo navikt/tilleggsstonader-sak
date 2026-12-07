@@ -9,7 +9,6 @@ import no.nav.tilleggsstonader.kontrakter.felles.JsonMapperProvider.jsonMapper
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
-import no.nav.tilleggsstonader.sak.behandling.vent.TaAvVentService
 import no.nav.tilleggsstonader.sak.interntVedtak.InterntVedtakTask
 import no.nav.tilleggsstonader.sak.privatbil.varsel.KjørelistevarselService
 import no.nav.tilleggsstonader.sak.privatbil.varsel.SendKjorelistevarselTilBrukerTask
@@ -25,9 +24,8 @@ class FerdigstillBehandlingStegTest {
     private val behandlingService = mockk<BehandlingService>(relaxed = true)
     private val taskService = mockk<TaskService>()
     private val kjørelistevarselService = mockk<KjørelistevarselService>()
-    private val taAvVentService = mockk<TaAvVentService>(relaxed = true)
 
-    private val steg = FerdigstillBehandlingSteg(behandlingService, taskService, kjørelistevarselService, taAvVentService)
+    private val steg = FerdigstillBehandlingSteg(behandlingService, taskService, kjørelistevarselService)
 
     private val taskSlot = mutableListOf<Task>()
     private val fagsak = fagsak()
@@ -44,13 +42,6 @@ class FerdigstillBehandlingStegTest {
     internal fun `skal oppdatere status på behandlingen`() {
         steg.utførSteg(behandling, null)
         verify { behandlingService.oppdaterStatusPåBehandling(behandling.id, BehandlingStatus.FERDIGSTILT) }
-    }
-
-    @Test
-    fun `skal ta av vent eldste behandling som venter pa en annen behandling`() {
-        steg.utførSteg(behandling, null)
-
-        verify { taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsak.id) }
     }
 
     @Test

@@ -6,6 +6,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
+import io.mockk.verify
 import no.nav.familie.prosessering.internal.TaskService
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.sak.behandling.BehandlingUtil.utledBehandlingType
@@ -28,6 +29,7 @@ import no.nav.tilleggsstonader.sak.infrastruktur.database.Sporbar
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockUnleashService
+import no.nav.tilleggsstonader.sak.behandling.vent.TaAvVentService
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
 import no.nav.tilleggsstonader.sak.util.behandling
 import no.nav.tilleggsstonader.sak.util.fagsak
@@ -43,6 +45,7 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpStatus
 import java.time.LocalDateTime
+import java.util.Optional
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class BehandlingServiceTest {
@@ -50,6 +53,7 @@ internal class BehandlingServiceTest {
     private val behandlingshistorikkService: BehandlingshistorikkService = mockk(relaxed = true)
     private val taskService: TaskService = mockk(relaxed = true)
     private val avklartKjørelisteService: AvklartKjørelisteService = mockk(relaxed = true)
+    private val taAvVentService: TaAvVentService = mockk(relaxed = true)
 
     private val behandlingService =
         BehandlingService(
@@ -59,6 +63,7 @@ internal class BehandlingServiceTest {
             behandlingshistorikkService = behandlingshistorikkService,
             taskService = taskService,
             unleashService = mockUnleashService(),
+            taAvVentService = taAvVentService,
         )
 
     private val behandlingSlot = slot<Behandling>()
@@ -82,6 +87,28 @@ internal class BehandlingServiceTest {
     @BeforeEach
     fun reset() {
         clearAllMocks(answers = false)
+    }
+
+    @Test
+    fun `skal ta av vent kun når status endres til ferdigstilt`() {
+        val fagsak = fagsak()
+        val behandling = behandling(fagsak = fagsak, status = BehandlingStatus.IVERKSETTER_VEDTAK)
+        every { behandlingRepository.findById(behandling.id) } returns Optional.of(behandling)
+
+        behandlingService.oppdaterStatusPåBehandling(behandling.id, BehandlingStatus.FERDIGSTILT)
+
+        verify(exactly = 1) {
+            taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsak.id)
+        }
+
+        clearAllMocks(answers = false)
+        every { behandlingRepository.findById(behandling.id) } returns Optional.of(behandling)
+
+        behandlingService.oppdaterStatusPåBehandling(behandling.id, BehandlingStatus.IVERKSETTER_VEDTAK)
+
+        verify(exactly = 0) {
+            taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(any())
+        }
     }
 
     @Nested
