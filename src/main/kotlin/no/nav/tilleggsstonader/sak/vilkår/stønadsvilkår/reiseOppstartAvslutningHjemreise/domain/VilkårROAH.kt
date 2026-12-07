@@ -158,9 +158,26 @@ data class VilkårReise(
         return fakta.utgifterOffentligTransport < BigDecimal.ZERO
     }
 
-    fun valider(aktivitet: VilkårperiodeAktivitet?) {
+    /**
+     * En annen reise, som ikke er slettet og overlapper i tid. Reiser med samme formål og nøyaktig lik periode
+     * kan overlappe.
+     */
+    fun overlapperMed(annen: VilkårReise): Boolean =
+        annen.id != id && !annen.erSlettet && overlapper(annen) && !harSammeFormålOgPeriode(annen)
+
+    /** [andreReiser] er alle reisene i behandlingen, og kan inneholde denne reisen og slettede reiser. */
+    fun valider(
+        aktivitet: VilkårperiodeAktivitet?,
+        andreReiser: List<VilkårReise>,
+    ) {
         VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet = aktivitet, vilkårsperiode = this)
+        brukerfeilHvis(andreReiser.any { overlapperMed(it) }) {
+            "Reisen overlapper i tid med en annen reise. Ta kontakt med utviklerteamet hvis du mener det burde vært mulig."
+        }
     }
+
+    private fun harSammeFormålOgPeriode(annen: VilkårReise) =
+        fakta.typeReiseformål == annen.fakta.typeReiseformål && fom == annen.fom && tom == annen.tom
 
     override fun merge(other: VilkårReise): VilkårReise = this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))
 }

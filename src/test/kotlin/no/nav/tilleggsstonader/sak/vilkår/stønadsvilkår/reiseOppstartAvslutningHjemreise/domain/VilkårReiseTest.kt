@@ -2,10 +2,15 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.utils.dato.februar
+import no.nav.tilleggsstonader.libs.utils.dato.januar
+import no.nav.tilleggsstonader.libs.utils.dato.mars
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.aktivitet
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -63,9 +68,57 @@ class VilkårReiseTest {
 
         @Test
         fun `reise uten aktivitet avvises`() {
-            assertThatThrownBy { reise.valider(aktivitet = null) }
+            assertThatThrownBy { reise.valider(aktivitet = null, andreReiser = emptyList()) }
                 .isInstanceOf(ApiFeil::class.java)
                 .hasMessageContaining("Aktiviteten finnes ikke")
+        }
+    }
+
+    @Nested
+    inner class Overlapp {
+        private val hjemreise = reise(TypeReiseformål.HJEMREISE, fom = 1 februar 2026, tom = 5 februar 2026)
+
+        @Test
+        fun `reiser med ulikt formål som overlapper, også på én felles dag, overlapper`() {
+            val oppstart = reise(TypeReiseformål.OPPSTART, fom = 10 februar 2026)
+
+            assertThat(reise(TypeReiseformål.OPPSTART, fom = 1 februar 2026).overlapperMed(hjemreise)).isTrue()
+            assertThat(reise(TypeReiseformål.AVSLUTNING, fom = 10 februar 2026).overlapperMed(oppstart)).isTrue()
+        }
+
+        @Test
+        fun `reiser med samme formål som overlapper delvis, overlapper`() {
+            assertThat(reise(TypeReiseformål.HJEMREISE, fom = 3 februar 2026, tom = 8 februar 2026).overlapperMed(hjemreise))
+                .isTrue()
+        }
+
+        @Test
+        fun `reiser med samme formål og lik periode, som ikke overlapper, er slettet eller er seg selv, overlapper ikke`() {
+            val slettet =
+                reise(TypeReiseformål.OPPSTART, fom = 1 februar 2026)
+                    .copy(status = VilkårStatus.SLETTET, egenVurdering = Vilkårsresultat.SLETTET, slettetKommentar = "slettet")
+
+            assertThat(reise(TypeReiseformål.HJEMREISE, fom = 1 februar 2026, tom = 5 februar 2026).overlapperMed(hjemreise))
+                .isFalse()
+            assertThat(reise(TypeReiseformål.AVSLUTNING, fom = 6 februar 2026).overlapperMed(hjemreise)).isFalse()
+            assertThat(reise(TypeReiseformål.AVSLUTNING, fom = 1 februar 2026).overlapperMed(slettet)).isFalse()
+            assertThat(hjemreise.copy(fom = 2 februar 2026, tom = 2 februar 2026).overlapperMed(hjemreise)).isFalse()
+        }
+
+        @Test
+        fun `reise som overlapper en annen reise avvises`() {
+            val aktivitet =
+                aktivitet(
+                    behandlingId = BehandlingId.random(),
+                    fom = 1 januar 2026,
+                    tom = 31 mars 2026,
+                    resultat = ResultatVilkårperiode.OPPFYLT,
+                )
+
+            assertThatThrownBy {
+                reise(TypeReiseformål.OPPSTART, fom = 1 februar 2026).valider(aktivitet = aktivitet, andreReiser = listOf(hjemreise))
+            }.isInstanceOf(ApiFeil::class.java)
+                .hasMessageContaining("Reisen overlapper i tid med en annen reise")
         }
     }
 

@@ -179,7 +179,10 @@ class ROAHVilkårService(
                 fakta = nyttVilkår.fakta,
             )
         val paraply = eksisterendeParaply.medReise(reise)
-        reise.valider(aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId))
+        reise.valider(
+            aktivitet = vilkårperiodeService.hentAktivitet(paraply.aktivitetId, behandlingId),
+            andreReiser = paraplyvilkår.flatMap { it.reiser },
+        )
         lagreVilkår(vilkår = reise.mapTilVilkår(paraply), eksisterendeVilkår = eksisterendeVilkår)
         return LagretVilkårROAH(paraply = paraply, vilkår = reise)
     }
