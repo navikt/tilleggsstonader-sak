@@ -33,6 +33,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentRepository
+import no.nav.tilleggsstonader.sak.behandling.vent.ÅrsakSettPåVent
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.EksternFagsakId
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
@@ -46,8 +47,8 @@ import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockUnleashService
 import no.nav.tilleggsstonader.sak.klage.KlageService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMedMetadata
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMetadata
-import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.tilDto
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.FinnOppgaveRequestDto
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.tilDto
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlIdent
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlIdenter
@@ -701,26 +702,31 @@ internal class OppgaveServiceTest {
 
     @Test
     fun `skal mappe ventefelt og sattPåVentAv til OppgaveDto`() {
-        val dto = OppgaveMedMetadata(
-            oppgave = lagEksternTestOppgave(),
-            metadata = OppgaveMetadata(
-                navn = null,
-                behandlingMetadata = null,
-                venterPå = "Venter på dokumentasjon",
-                sattPåVentAv = "Z123456",
-            ),
-        ).tilDto()
+        val dto =
+            OppgaveMedMetadata(
+                oppgave = lagEksternTestOppgave(),
+                metadata =
+                    OppgaveMetadata(
+                        navn = null,
+                        behandlingMetadata = null,
+                        venterPå = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING),
+                        sattPåVentAv = "Z123456",
+                        sattPåventKommentar = "venter for annen oppgave",
+                    ),
+            ).tilDto()
 
-        assertThat(dto.venterPå).isEqualTo("Venter på dokumentasjon")
+        assertThat(dto.venterPå).containsExactly(ÅrsakSettPåVent.ANNEN_BEHANDLING)
+        assertThat(dto.sattPåventKommentar).isEqualTo("venter for annen oppgave")
         assertThat(dto.sattPåVentAv).isEqualTo("Z123456")
     }
 
     @Test
     fun `skal mappe nye felter til null når metadata ikke finnes`() {
-        val dto = OppgaveMedMetadata(
-            oppgave = lagEksternTestOppgave(),
-            metadata = null,
-        ).tilDto()
+        val dto =
+            OppgaveMedMetadata(
+                oppgave = lagEksternTestOppgave(),
+                metadata = null,
+            ).tilDto()
 
         assertThat(dto.venterPå).isNull()
         assertThat(dto.sattPåVentAv).isNull()

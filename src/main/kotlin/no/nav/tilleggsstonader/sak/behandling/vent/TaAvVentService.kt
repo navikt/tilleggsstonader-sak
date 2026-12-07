@@ -18,6 +18,7 @@ import no.nav.tilleggsstonader.sak.behandling.vent.KanTaAvVent.Nei.Årsak
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
+import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.fristBehandleSakOppgave
@@ -108,6 +109,25 @@ class TaAvVentService(
                     taAvVentDto.settBehandlingStatusTil
                 },
             )
+
+    @Transactional
+    fun taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId: FagsakId) {
+        val behandlingSomSkalTasAvVent =
+            behandlingService
+                .hentBehandlinger(fagsakId)
+                .filter { it.status == BehandlingStatus.SATT_PÅ_VENT }
+                .sortedBy { it.sporbar.opprettetTid }
+                .firstOrNull { behandling ->
+                    settPåVentRepository
+                        .findByBehandlingIdAndAktivIsTrue(behandling.id)
+                        ?.årsaker
+                        ?.contains(ÅrsakSettPåVent.ANNEN_BEHANDLING) == true
+                }
+
+        behandlingSomSkalTasAvVent?.let {
+            taAvVent(it.id, TaAvVentDto())
+        }
+    }
 
     fun kanTaAvVent(behandlingId: BehandlingId): KanTaAvVentDto {
         val behandling = behandlingService.hentBehandling(behandlingId)

@@ -115,16 +115,18 @@ class OppgaveService(
                 } else {
                     metadata?.behandlingId?.let { behandlingService.hentBehandling(BehandlingId(it)) }
                 }
-            val sattPåVent = behandling
-                ?.takeIf { it.status == BehandlingStatus.SATT_PÅ_VENT }
-                ?.let { settPåVentRepository.findByBehandlingIdAndAktivIsTrue(it.id) }
+            val sattPåVent =
+                behandling
+                    ?.takeIf { it.status == BehandlingStatus.SATT_PÅ_VENT }
+                    ?.let { settPåVentRepository.findByBehandlingIdAndAktivIsTrue(it.id) }
 
             oppgave.id to
                 OppgaveMetadata(
                     navn = personer.visningsnavnFor(oppgave),
                     behandlingMetadata = metadata,
-                    venterPå = sattPåVent?.kommentar,
+                    venterPå = sattPåVent?.årsaker,
                     sattPåVentAv = behandling?.sporbar?.opprettetAv,
+                    sattPåventKommentar = sattPåVent?.kommentar,
                 )
         }
     }

@@ -330,6 +330,19 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
+    fun `skal ta av vent behandling som venter på annen behandling`() {
+        val aktivSettPåVent = settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)!!
+        settPåVentRepository.update(aktivSettPåVent.copy(årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING)))
+
+        testWithBrukerContext(dummySaksbehandler) {
+            taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsak.id)
+        }
+
+        assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.UTREDES)
+        assertThat(settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)).isNull()
+    }
+
+    @Test
     fun `skal beholde førstegangsbehandling når en annen førstegangsbehandling er henlagt`() {
         testoppsettService.lagre(henlagtBehandling(fagsak = fagsak))
 

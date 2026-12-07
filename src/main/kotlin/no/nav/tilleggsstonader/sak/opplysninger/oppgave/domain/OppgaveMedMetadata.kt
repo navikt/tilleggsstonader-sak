@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain
 
 import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgave
+import no.nav.tilleggsstonader.sak.behandling.vent.ÅrsakSettPåVent
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveBehandlingMetadata
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.Oppgavestatus
 
@@ -12,8 +13,9 @@ data class OppgaveMedMetadata(
 data class OppgaveMetadata(
     val navn: String?,
     val behandlingMetadata: OppgaveBehandlingMetadata?,
-    val venterPå: String? = null,
-    val sattPåVentAv: String? = null,
+    val venterPå: List<ÅrsakSettPåVent>?,
+    val sattPåVentAv: String?,
+    val sattPåventKommentar: String?,
 )
 
 data class OppdatertOppgaveHendelse(
