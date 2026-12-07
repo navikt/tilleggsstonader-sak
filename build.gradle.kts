@@ -13,7 +13,7 @@ val wiremockVersion = "3.13.2"
 val mockkVersion = "1.14.12"
 val testcontainerVersion = "1.21.4"
 val springDocVersion = "3.2.1"
-val shedlockVersion = "7.11.0"
+val shedlockVersion = "7.12.0"
 
 group = "no.nav.tilleggsstonader.sak"
 version = "1.0.0"
