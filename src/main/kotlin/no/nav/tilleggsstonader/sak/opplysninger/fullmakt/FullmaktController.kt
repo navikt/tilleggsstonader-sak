@@ -38,8 +38,6 @@ class FullmaktController(
             FullmektigDto(
                 fullmektigIdent = fullmektig.ident,
                 fullmektigNavn = personService.hentVisningsnavnForPerson(personIdent = fullmektig.ident),
-                gyldigFraOgMed = fullmektig.gyldigFraOgMed,
-                gyldigTilOgMed = fullmektig.gyldigTilOgMed,
                 temaer = fullmektig.temaer,
             )
         }
