@@ -2,12 +2,24 @@ package no.nav.tilleggsstonader.sak.behandling
 
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.tilleggsstonader.libs.utils.dato.januar
+import no.nav.tilleggsstonader.libs.utils.dato.tilUkeIÅr
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsaker
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtDag
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtDagStatus
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtUke
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtUkeStatus
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.GodkjentGjennomførtKjøring
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.TypeAvvikDag
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.UkeStatus
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.UtfyltDagAutomatiskVurdering
 import no.nav.tilleggsstonader.sak.util.behandling
 import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
@@ -32,12 +44,14 @@ class BehandlingsoversiktServiceTest {
     val fagsakService = mockk<FagsakService>()
     val vedtakService = mockk<VedtakService>()
     val behandlingRepository = mockk<BehandlingRepository>()
+    val avklartKjørelisteService = mockk<AvklartKjørelisteService>()
 
     val service =
         BehandlingsoversiktService(
             fagsakService = fagsakService,
             behandlingRepository = behandlingRepository,
             vedtakService = vedtakService,
+            avklartKjørelisteService = avklartKjørelisteService,
         )
 
     val fagsak = fagsak()
@@ -95,6 +109,7 @@ class BehandlingsoversiktServiceTest {
         every { behandlingRepository.findByFagsakId(fagsakId = fagsak.id) } returns listOf(behandling)
         every { fagsakService.erLøpende(fagsak.id) } returns true
         every { vedtakService.hentVedtak(any()) } answers { vedtak }
+        every { avklartKjørelisteService.hentAvklarteUkerForBehandlinger(any()) } returns emptyList()
     }
 
     @Test
@@ -133,5 +148,64 @@ class BehandlingsoversiktServiceTest {
             assertThat(behandling.vedtaksperiode?.fom).isNull()
             assertThat(behandling.vedtaksperiode?.tom).isNull()
         }
+    }
+
+    @Test
+    fun `skal mappe ny kjorelisteuker kun for kjorelistebehandling`() {
+        val kjørelisteBehandling = behandling(fagsak).copy(type = BehandlingType.KJØRELISTE)
+        val revurdering = behandling(fagsak).copy(type = BehandlingType.REVURDERING)
+
+        every { behandlingRepository.findByFagsakId(fagsak.id) } returns listOf(kjørelisteBehandling, revurdering)
+        every {
+            avklartKjørelisteService.hentAvklarteUkerForBehandlinger(
+                match { it == listOf(kjørelisteBehandling.id) },
+            )
+        } returns
+            listOf(
+                lagAvklartKjørtUke(kjørelisteBehandling.id, 16, AvklartKjørtUkeStatus.NY),
+                lagAvklartKjørtUke(kjørelisteBehandling.id, 11, AvklartKjørtUkeStatus.NY),
+                lagAvklartKjørtUke(kjørelisteBehandling.id, 14, AvklartKjørtUkeStatus.NY),
+                lagAvklartKjørtUke(kjørelisteBehandling.id, 10, AvklartKjørtUkeStatus.ENDRET),
+            )
+
+        val oversikt = service.hentOversikt(fagsak.fagsakPersonId)
+
+        val behandlinger = oversikt.tilsynBarn!!.behandlinger
+        val kjøreliste = behandlinger.single { it.type == BehandlingType.KJØRELISTE }
+        val ikkeKjøreliste = behandlinger.single { it.type == BehandlingType.REVURDERING }
+
+        assertThat(kjøreliste.nyeKjørelisteUker).containsExactly("11", "14", "16")
+        assertThat(ikkeKjøreliste.nyeKjørelisteUker).isEmpty()
+    }
+
+    private fun lagAvklartKjørtUke(
+        behandlingId: BehandlingId,
+        ukeNummer: Int,
+        avklartKjørtUkeStatus: AvklartKjørtUkeStatus,
+    ): AvklartKjørtUke {
+        val fom = (5 januar 2026).plusWeeks((ukeNummer - 2).toLong())
+        val dag =
+            AvklartKjørtDag(
+                dato = fom,
+                godkjentGjennomførtKjøring = GodkjentGjennomførtKjøring.JA,
+                automatiskVurdering = UtfyltDagAutomatiskVurdering.OK,
+                avvik = emptyList<TypeAvvikDag>(),
+                avklartKjørtDagStatus = AvklartKjørtDagStatus.UENDRET,
+            )
+        return AvklartKjørtUke(
+            behandlingId = behandlingId,
+            kjørelisteId =
+                no.nav.tilleggsstonader.sak.privatbil.KjørelisteId
+                    .random(),
+            reiseId =
+                no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+                    .random(),
+            fom = fom,
+            tom = fom.plusDays(4),
+            uke = fom.tilUkeIÅr(),
+            status = UkeStatus.OK_AUTOMATISK,
+            dager = setOf(dag),
+            avklartKjørtUkeStatus = avklartKjørtUkeStatus,
+        )
     }
 }

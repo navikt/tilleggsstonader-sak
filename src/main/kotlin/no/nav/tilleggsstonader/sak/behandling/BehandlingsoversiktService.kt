@@ -1,15 +1,20 @@
 package no.nav.tilleggsstonader.sak.behandling
 
 import no.nav.tilleggsstonader.kontrakter.periode.avkortPerioderFør
+import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingResultat
+import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.dto.BehandlingDetaljer
 import no.nav.tilleggsstonader.sak.behandling.dto.BehandlingsoversiktDto
 import no.nav.tilleggsstonader.sak.behandling.dto.FagsakMedBehandlinger
 import no.nav.tilleggsstonader.sak.behandling.dto.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakPersonId
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
+import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtUkeStatus
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.domain.Opphør
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtak
@@ -21,6 +26,7 @@ class BehandlingsoversiktService(
     private val fagsakService: FagsakService,
     private val behandlingRepository: BehandlingRepository,
     private val vedtakService: VedtakService,
+    private val avklartKjørelisteService: AvklartKjørelisteService,
 ) {
     fun hentOversikt(fagsakPersonId: FagsakPersonId): BehandlingsoversiktDto {
         val fagsak = fagsakService.finnFagsakerForFagsakPersonId(fagsakPersonId)
@@ -45,6 +51,7 @@ class BehandlingsoversiktService(
     private fun hentFagsakMedBehandlinger(fagsak: Fagsak?): FagsakMedBehandlinger? {
         if (fagsak == null) return null
         val behandlinger = behandlingRepository.findByFagsakId(fagsakId = fagsak.id)
+        val nyeKjørelisteUkerPerBehandling = finnNyeKjørelisteUkerPerBehandling(behandlinger)
 
         return FagsakMedBehandlinger(
             fagsakId = fagsak.id,
@@ -78,9 +85,38 @@ class BehandlingsoversiktService(
                                 null
                             },
                         opphørsdato = vedtak?.takeIfType<Opphør>()?.opphørsdato,
+                        nyeKjørelisteUker =
+                            if (it.type == BehandlingType.KJØRELISTE) {
+                                nyeKjørelisteUkerPerBehandling[it.id] ?: emptyList()
+                            } else {
+                                emptyList()
+                            },
                     )
                 },
         )
+    }
+
+    private fun finnNyeKjørelisteUkerPerBehandling(behandlinger: List<Behandling>): Map<BehandlingId, List<String>> {
+        val kjørelisteBehandlingIder = behandlinger.filter { it.type == BehandlingType.KJØRELISTE }.map { it.id }
+        val avklarteUker =
+            avklartKjørelisteService
+                .hentAvklarteUkerForBehandlinger(kjørelisteBehandlingIder)
+                .filter { it.avklartKjørtUkeStatus == AvklartKjørtUkeStatus.NY }
+
+        return avklarteUker
+            .groupBy { it.behandlingId }
+            .mapValues { (_, uker) ->
+                uker
+                    .map { it.uke.toString() }
+                    .distinct()
+                    .sortedBy { it }
+                    .map { formaterUkeTilUkenummer(it) }
+            }
+    }
+
+    private fun formaterUkeTilUkenummer(uke: String): String {
+        val ukeTekst = uke.substringAfterLast("-")
+        return ukeTekst.toIntOrNull()?.toString() ?: ukeTekst
     }
 
     /**

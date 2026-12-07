@@ -55,6 +55,7 @@ data class BehandlingDetaljer(
     val henlagtBegrunnelse: String?,
     val vedtaksperiode: Vedtaksperiode?,
     val opphørsdato: LocalDate?,
+    val nyeKjørelisteUker: List<String> = emptyList(),
 )
 
 data class Vedtaksperiode(
