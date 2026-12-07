@@ -106,7 +106,7 @@ class ROAHVilkårService(
         paraply.validerKanSlettes()
         val resultat =
             slett(vilkårId = paraply.id, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
-        val slettetParaply = resultat.vilkår.mapTilMidlertidigBosted(reiser = paraply.reiser)
+        val slettetParaply = resultat.vilkår.mapTilMidlertidigBosted(reiser = emptyList()).medReiserFra(paraply)
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
             vilkår = LagretVilkårROAH(paraply = slettetParaply, vilkår = slettetParaply),

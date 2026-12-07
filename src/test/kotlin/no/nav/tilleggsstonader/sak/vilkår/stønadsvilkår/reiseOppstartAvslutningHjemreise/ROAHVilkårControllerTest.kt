@@ -36,6 +36,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.SlettVilkårRequestDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
@@ -363,6 +364,38 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
 
         assertThat(resultat.slettetPermanent).isFalse
         assertThat((resultat.vilkår as VilkårROAHReiseDto).resultat).isEqualTo(Vilkårsresultat.SLETTET)
+    }
+
+    @Test
+    fun `kopiert paraplyvilkår med slettemarkerte reiser kan slettemarkeres`() {
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
+        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
+        // Et kopiert paraplyvilkår (status UENDRET) slettemarkeres i stedet for å slettes permanent
+        vilkårRepository.update(vilkårRepository.findByIdOrThrow(paraply.id).copy(status = VilkårStatus.UENDRET))
+        val kopiertReise =
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                    status = VilkårStatus.UENDRET,
+                    parentVilkår = paraply.globalId,
+                    fom = 10 januar 2026,
+                    tom = 10 januar 2026,
+                    fakta =
+                        FaktaROAHUbestemt(
+                            reiseId = ReiseId.random(),
+                            aktivitetId = aktivitet.globalId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                        ),
+                ),
+            )
+        vilkårKall.slettVilkår(behandling.id, kopiertReise.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        val resultat = vilkårKall.slettVilkår(behandling.id, paraply.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        assertThat(resultat.slettetPermanent).isFalse
+        assertThat((resultat.vilkår as VilkårMidlertidigBostedDto).resultat).isEqualTo(Vilkårsresultat.SLETTET)
+        assertThat(vilkårRepository.findByIdOrThrow(paraply.id).status).isEqualTo(VilkårStatus.SLETTET)
     }
 
     @Test
