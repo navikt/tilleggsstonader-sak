@@ -65,6 +65,9 @@ data class VilkårMidlertidigBosted(
     fun utledResultat(reise: VilkårReise): Vilkårsresultat =
         if (reise.erSlettet || resultat == Vilkårsresultat.OPPFYLT) reise.resultat else Vilkårsresultat.IKKE_OPPFYLT
 
+    /** Reisene med resultatet utledet etter [utledResultat]. Brukes når paraplyvilkåret leses, ikke når det lagres. */
+    fun medUtledetResultatForReiser(): VilkårMidlertidigBosted = copy(reiser = reiser.map { it.copy(resultat = utledResultat(it)) })
+
     fun oppfylteReiser(): List<VilkårReise> = reiser.filter { utledResultat(it) == Vilkårsresultat.OPPFYLT }
 
     fun harAktiveReiser(): Boolean = reiser.any { !it.erSlettet }
@@ -114,7 +117,10 @@ data class VilkårMidlertidigBosted(
     }
 }
 
-/** En reise som hører til et [VilkårMidlertidigBosted]. [resultat] er reisens egen vurdering, se [VilkårMidlertidigBosted.utledResultat]. */
+/**
+ * En reise som hører til et [VilkårMidlertidigBosted]. Når reisen er lest ut gjennom paraplyvilkåret, er [resultat]
+ * utledet fra paraplyvilkåret, se [VilkårMidlertidigBosted.utledResultat]. Ellers er det reisens egen vurdering.
+ */
 data class VilkårReise(
     override val id: VilkårId = VilkårId.random(),
     override val globalId: VilkårGlobalId? = VilkårGlobalId.random(),

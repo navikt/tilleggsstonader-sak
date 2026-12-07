@@ -47,7 +47,9 @@ object VilkårROAHMapper {
 
         val paraplyvilkår =
             paraplyer.map { paraply ->
-                paraply.mapTilMidlertidigBosted(reiser = reiserPerParaply[paraply.globalId].orEmpty().map { it.mapTilReise() })
+                paraply
+                    .mapTilMidlertidigBosted(reiser = reiserPerParaply[paraply.globalId].orEmpty().map { it.mapTilReise() })
+                    .medUtledetResultatForReiser()
             }
         return paraplyvilkår.sortedBy { it.fom }
     }
