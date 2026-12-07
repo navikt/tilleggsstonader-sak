@@ -1,12 +1,42 @@
 {
   "regler": {
+    "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE": {
+      "erHovedregel": false,
+      "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
+      "svarMapping": {
+        "JA": {
+          "begrunnelseType": "VALGFRI",
+          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
+        },
+        "NEI": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+        }
+      }
+    },
+    "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD": {
+      "erHovedregel": false,
+      "regelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD",
+      "svarMapping": {
+        "JA": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+        },
+        "NEI": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE"
+        }
+      }
+    },
     "HAR_UTGIFTER_TIL_FLYTTING": {
-      "erHovedregel": true,
+      "erHovedregel": false,
       "regelId": "HAR_UTGIFTER_TIL_FLYTTING",
       "svarMapping": {
         "JA": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "SØKER_FØR_FLYTTING_ER_GJENNOMFØRT"
+          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID"
         },
         "NEI": {
           "begrunnelseType": "PÅKREVD",
@@ -47,17 +77,16 @@
       }
     },
     "SØKER_FØR_FLYTTING_ER_GJENNOMFØRT": {
-      "erHovedregel": false,
+      "erHovedregel": true,
       "regelId": "SØKER_FØR_FLYTTING_ER_GJENNOMFØRT",
       "svarMapping": {
         "JA": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID"
+          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
         },
         "NEI": {
-          "begrunnelseType": "PÅKREVD",
-          "regelId": "SLUTT_NODE",
-          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+          "begrunnelseType": "VALGFRI",
+          "regelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD"
         }
       }
     }

@@ -72,4 +72,8 @@ enum class RegelId(
     MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
     HVORDAN_SKAL_BRUKER_FLYTTE("Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv?"),
     SØKER_FØR_FLYTTING_ER_GJENNOMFØRT("Søker bruker om støtte før flyttingen er gjennomført?"),
+    HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD(
+        "Har bruker fått tilstrekkelig orientering fra Nav om muligheten til å søke om flyttestønad og fristen for å fremsette krav?",
+    ),
+    ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE("Er bruker fra et annet land og formidlet av Nav til arbeid i Norge?"),
 }

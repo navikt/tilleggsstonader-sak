@@ -116,9 +116,9 @@ class FlyttingVilkårServiceTest {
                     nyttVilkår.copy(
                         svar =
                             mapOf(
-                                RegelId.HAR_UTGIFTER_TIL_FLYTTING to SvarOgBegrunnelse(SvarId.JA),
-                                RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to
-                                    SvarOgBegrunnelse(SvarId.NEI, begrunnelse = "Har allerede flyttet"),
+                                RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to SvarOgBegrunnelse(SvarId.NEI),
+                                RegelId.HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD to
+                                    SvarOgBegrunnelse(SvarId.JA, begrunnelse = "Ble orientert i møte"),
                             ),
                     ),
             )
