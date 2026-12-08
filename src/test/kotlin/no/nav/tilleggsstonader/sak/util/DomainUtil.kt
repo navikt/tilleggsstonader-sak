@@ -860,7 +860,6 @@ fun lagreReiseOppstartAvslutningHjemreiseDto(
     reiseId: ReiseId = dummyReiseId,
     typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
     utgifterOffentligTransport: BigDecimal = 40.toBigDecimal(),
-    aktivitetId: VilkårperiodeGlobalId = dummyAktivitetId,
     svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
     fakta: FaktaROAHReiseDto =
         FaktaROAHOffentligTransportDto(
@@ -873,7 +872,6 @@ fun lagreReiseOppstartAvslutningHjemreiseDto(
     fom = fom,
     tom = tom,
     reiseId = reiseId,
-    aktivitetId = aktivitetId,
     svar = svar,
     fakta = fakta,
     parentVilkår = parentVilkår,

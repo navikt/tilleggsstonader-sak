@@ -68,13 +68,14 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
         val aktivitetMedReiser = vilkår.single()
         assertThat(aktivitetMedReiser.aktivitetId).isEqualTo(aktivitet.globalId)
         assertThat(aktivitetMedReiser.aktivitetType).isEqualTo(AktivitetType.TILTAK)
-        assertThat(aktivitetMedReiser.reiser).hasSize(1)
+        val paraply = aktivitetMedReiser.paraplyvilkår.single()
+        assertThat(paraply.reiser).hasSize(1)
 
-        val reiseVilkår = aktivitetMedReiser.reiser.single()
+        val reiseVilkår = paraply.reiser.single()
         assertThat(reiseVilkår.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
         assertThat(reiseVilkår.fakta.typeReiseformål).isEqualTo(TypeReiseformål.OPPSTART)
         assertThat(reiseVilkår.fakta).isInstanceOf(FaktaROAHOffentligTransportDto::class.java)
-        assertThat(reiseVilkår.aktivitetId).isEqualTo(aktivitet.globalId)
+        assertThat(paraply.aktivitetId).isEqualTo(aktivitet.globalId)
 
         val vedtak =
             kall.vedtak.apiRespons
@@ -150,7 +151,12 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
 
         val vilkår = kall.vilkårReiseOppstartAvslutningHjemreise.hentVilkår(behandling.id)
         assertThat(vilkår).hasSize(1)
-        val reiser = vilkår.single().reiser
+        val reiser =
+            vilkår
+                .single()
+                .paraplyvilkår
+                .single()
+                .reiser
         assertThat(reiser).hasSize(3)
 
         validerVilkår(

@@ -49,7 +49,6 @@ class LagreVilkårROAHDtoTest {
         fom = 1 januar 2026,
         tom = tom,
         reiseId = ReiseId.random(),
-        aktivitetId = VilkårperiodeGlobalId.random(),
         svar = emptyMap(),
         fakta = FaktaROAHUbestemtDto(typeReiseformål = reiseformål),
         parentVilkår = VilkårGlobalId.random(),

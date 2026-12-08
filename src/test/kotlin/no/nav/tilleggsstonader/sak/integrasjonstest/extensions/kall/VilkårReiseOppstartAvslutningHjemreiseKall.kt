@@ -3,7 +3,7 @@ package no.nav.tilleggsstonader.sak.integrasjonstest.extensions.kall
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.integrasjonstest.Testklient
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.AktivitetMedReiserDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.AktivitetMedParaplyvilkårDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
@@ -11,24 +11,23 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.SlettVilkårRequestDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.SlettVilkårResultatDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårMidlertidigBostedDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHReiseDto
 
 class VilkårReiseOppstartAvslutningHjemreiseKall(
     private val testklient: Testklient,
 ) {
-    fun hentVilkår(behandlingId: BehandlingId): List<AktivitetMedReiserDto> =
-        apiRespons.hentVilkår(behandlingId).expectOkWithBody<List<AktivitetMedReiserDto>>()
+    fun hentVilkår(behandlingId: BehandlingId): List<AktivitetMedParaplyvilkårDto> =
+        apiRespons.hentVilkår(behandlingId).expectOkWithBody<List<AktivitetMedParaplyvilkårDto>>()
 
     fun opprettVilkår(
         behandlingId: BehandlingId,
         dto: LagreVilkårROAHReiseDto,
-    ): VilkårROAHReiseDto = apiRespons.opprettVilkår(behandlingId, dto).expectOkWithBody<VilkårROAHReiseDto>()
+    ): VilkårMidlertidigBostedDto = apiRespons.opprettVilkår(behandlingId, dto).expectOkWithBody<VilkårMidlertidigBostedDto>()
 
     fun oppdaterVilkår(
         lagreVilkår: LagreVilkårROAHReiseDto,
         vilkårId: VilkårId,
         behandlingId: BehandlingId,
-    ): VilkårROAHReiseDto = apiRespons.oppdaterVilkår(lagreVilkår, vilkårId, behandlingId).expectOkWithBody()
+    ): VilkårMidlertidigBostedDto = apiRespons.oppdaterVilkår(lagreVilkår, vilkårId, behandlingId).expectOkWithBody()
 
     fun opprettParaplyvilkår(
         behandlingId: BehandlingId,

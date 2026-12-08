@@ -343,16 +343,14 @@ class OpprettStønadsvilkårDsl {
         fom: LocalDate,
         tom: LocalDate? = null,
         typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
-        hentAktivitetId: (List<VilkårperiodeDto>) -> VilkårperiodeGlobalId = { it.single().globalId },
         svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
     ) {
-        dtoer += { _, _, aktiviteter ->
+        dtoer += { _, _, _ ->
             lagreReiseOppstartAvslutningHjemreiseDto(
                 fom = fom,
                 tom = tom,
                 typeReiseformål = typeReiseformål,
                 svar = svar,
-                aktivitetId = hentAktivitetId(aktiviteter),
             )
         }
     }
