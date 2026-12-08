@@ -28,7 +28,6 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandling.dto.HenlagtDto
 import no.nav.tilleggsstonader.sak.behandling.historikk.BehandlingshistorikkService
 import no.nav.tilleggsstonader.sak.behandling.historikk.domain.StegUtfall
-import no.nav.tilleggsstonader.sak.behandling.vent.TaAvVentService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
@@ -38,12 +37,9 @@ import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrT
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
 import no.nav.tilleggsstonader.sak.statistikk.task.BehandlingsstatistikkTask
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Lazy
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDate
 
 @Service
@@ -54,7 +50,6 @@ class BehandlingService(
     private val behandlingshistorikkService: BehandlingshistorikkService,
     private val taskService: TaskService,
     private val unleashService: UnleashService,
-    @Lazy private val taAvVentService: TaAvVentService,
 ) {
     private val secureLogger = LoggerFactory.getLogger("secureLogger")
 
@@ -108,26 +103,7 @@ class BehandlingService(
             taskService.save(BehandlingsstatistikkTask.opprettPåbegyntTask(behandlingId))
         }
 
-        val oppdatertBehandling = behandlingRepository.update(behandling.copy(status = status))
-
-        if (status == FERDIGSTILT && behandling.type != BehandlingType.KJØRELISTE) {
-            val fagsakId = oppdatertBehandling.fagsakId
-            val taAvVent = {
-                taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
-            }
-
-            if (TransactionSynchronizationManager.isSynchronizationActive()) {
-                TransactionSynchronizationManager.registerSynchronization(
-                    object : TransactionSynchronization {
-                        override fun afterCommit() = taAvVent()
-                    },
-                )
-            } else {
-                taAvVent()
-            }
-        }
-
-        return oppdatertBehandling
+        return behandlingRepository.update(behandling.copy(status = status))
     }
 
     /**
