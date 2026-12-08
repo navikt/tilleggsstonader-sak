@@ -21,6 +21,7 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.I
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.InnvilgelseReiseOppstartAvslutningHjemreiseTsrRequest
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.VedtakReiseOppstartAvslutningHjemreiseRequest
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.tilDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -40,6 +41,7 @@ class ReiseOppstartAvslutningHjemreiseVedtakController(
     private val stegService: StegService,
     private val beregnYtelseSteg: ReiseOppstartAvslutningHjemreiseBeregnYtelseSteg,
     private val beregningsplanUtleder: BeregningsplanUtleder,
+    private val roahVilkårService: ROAHVilkårService,
 ) {
     @GetMapping("{behandlingId}")
     fun hentVedtak(
@@ -69,6 +71,7 @@ class ReiseOppstartAvslutningHjemreiseVedtakController(
         vedtaksperioder: List<Vedtaksperiode>,
     ): BeregningsresultatReiseOppstartAvslutningHjemreiseDto {
         tilgangService.settBehandlingsdetaljerForRequest(behandlingId)
+        tilgangService.validerLesetilgangTilBehandling(behandlingId)
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         val plan =
             beregningsplanUtleder.utledForInnvilgelse(
@@ -82,7 +85,10 @@ class ReiseOppstartAvslutningHjemreiseVedtakController(
                 typeVedtak = TypeVedtak.INNVILGELSE,
                 beregningsplan = plan,
             )
-        return beregningsresultat.tilDto(beregningsplan = plan)
+        return beregningsresultat.tilDto(
+            beregningsplan = plan,
+            vilkår = roahVilkårService.hentVilkårForBehandling(behandling.id),
+        )
     }
 
     @PostMapping("{behandlingId}/tso/innvilgelse")

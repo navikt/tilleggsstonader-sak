@@ -23,15 +23,7 @@ import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHOffentligTransport
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHPrivatBil
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.*
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
@@ -72,12 +64,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     fun `beregner offentlig transport riktig for flere vilkår`() {
         val aktivitetId1 = VilkårperiodeGlobalId.random()
         val aktivitetId2 = VilkårperiodeGlobalId.random()
+        val parentId1 = VilkårGlobalId.random()
+        val parentId2 = VilkårGlobalId.random()
         every { vilkårService.hentOppfylteReiseOppstartAvslutningHjemreiseVilkår(behandling.id) } returns
             listOf(
                 vilkår(
                     behandlingId = behandling.id,
                     type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
-                    parentVilkår = VilkårGlobalId.random(),
+                    parentVilkår = parentId1,
                     resultat = Vilkårsresultat.OPPFYLT,
                     status = VilkårStatus.NY,
                     fom = 1 januar 2025,
@@ -95,7 +89,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 vilkår(
                     behandlingId = behandling.id,
                     type = VilkårType.ROAH_HJEMREISE,
-                    parentVilkår = VilkårGlobalId.random(),
+                    parentVilkår = parentId2,
                     resultat = Vilkårsresultat.OPPFYLT,
                     status = VilkårStatus.NY,
                     fom = 16 januar 2025,
@@ -110,23 +104,49 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                             begrunnelse = null,
                         ),
                 ),
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_HJEMREISE,
+                    parentVilkår = parentId2,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                    status = VilkårStatus.NY,
+                    fom = 20 januar 2025,
+                    tom = 31 januar 2025,
+                    fakta =
+                        FaktaROAHOffentligTransport(
+                            reiseId = ReiseId.random(),
+                            typeReiseformål = TypeReiseformål.HJEMREISE,
+                            nødvendigUtgift = nødvendigUtgift,
+                            utgifterOffentligTransport = 300.toBigDecimal(),
+                            aktivitetId = VilkårperiodeGlobalId.random(),
+                            begrunnelse = null,
+                        ),
+                ),
             )
 
-        val result =
+        val resultat =
             beregningService.beregn(
                 behandling,
                 vedtaksperioder,
                 TypeVedtak.INNVILGELSE,
                 beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
             )
-        val offentligTransport = result.reiser
-        assertThat(offentligTransport).hasSize(2)
-        assertThat(offentligTransport.map { it.beløp }).containsExactly(500.toBigDecimal(), 200.toBigDecimal())
-        assertThat(offentligTransport.map { it.grunnlag.typeReiseformål })
-            .containsExactly(TypeReiseformål.OPPSTART, TypeReiseformål.HJEMREISE)
-        assertThat((offentligTransport[0].grunnlag as BeregningsgrunnlagOffentligTransport).utgifter)
-            .isEqualTo(500.toBigDecimal())
-        verify(exactly = 0) { satsPrivatBilProvider.finnRelevantKilometerSatsForPeriode(any()) }
+
+        assertThat(resultat.perioder).hasSize(2)
+
+        val periodeMidlertidigBosted1 = resultat.perioder.single { it.globalId == parentId1 }
+        assertThat(periodeMidlertidigBosted1.reiser).hasSize(1)
+
+        with(periodeMidlertidigBosted1.reiser.single()) {
+            assertThat(beløp).isEqualTo(500.toBigDecimal())
+            assertThat(grunnlag.fom).isEqualTo(1 januar 2025)
+            assertThat(grunnlag.transportmiddel).isEqualTo(Transportmiddel.OFFENTLIG_TRANSPORT)
+            assertThat(grunnlag.typeReiseformål).isEqualTo(TypeReiseformål.OPPSTART)
+
+        }
+
+        val periodeMidlertidigBosted2 = resultat.perioder.single { it.globalId == parentId2 }
+        assertThat(periodeMidlertidigBosted2.reiser).hasSize(2)
     }
 
     @Test
@@ -182,7 +202,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
             )
 
-        assertThat(result.reiser.map { it.reiseId to it.beløp })
+        assertThat(result.perioder.flatMap { it.reiser }.map { it.reiseId to it.beløp })
             .containsExactlyInAnyOrder(reiseId1 to 500.toBigDecimal(), reiseId2 to 200.toBigDecimal())
     }
 
@@ -220,7 +240,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 TypeVedtak.INNVILGELSE,
                 beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
             )
-        val privatBil = result.reiser
+        val privatBil = result.perioder.flatMap { it.reiser }
         assertThat(privatBil).hasSize(1)
         assertThat(privatBil.first().beløp).isEqualTo(59.toBigDecimal())
         assertThat(privatBil.first().grunnlag.typeReiseformål).isEqualTo(TypeReiseformål.AVSLUTNING)
@@ -304,7 +324,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             listOf(reisevilkår(1 januar 2025, 31 januar 2025, privatBilFakta(kostnader)))
         every { satsPrivatBilProvider.finnRelevantKilometerSatsForPeriode(any()) } returns
             SatsPrivatBil(1 januar 2025, 31 januar 2025, BigDecimal("2.94"), bekreftet = bekreftet)
-        beregn().reiser.single()
+        beregn().perioder.single().reiser.single()
     }
 
     private fun beregn() =
@@ -364,7 +384,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 TypeVedtak.INNVILGELSE,
                 beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
             )
-        assertThat(result.reiser).hasSize(1)
+        assertThat(result.perioder.flatMap { it.reiser }).hasSize(1)
     }
 
     @Test

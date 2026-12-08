@@ -6,11 +6,17 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class BeregningsresultatROAH(
+    val perioder: List<PeriodeMidlertidigBosted>,
+)
+
+data class PeriodeMidlertidigBosted(
+    val globalId: VilkårGlobalId,
     val reiser: List<BeregningsresultatReiseROAH>,
 )
 

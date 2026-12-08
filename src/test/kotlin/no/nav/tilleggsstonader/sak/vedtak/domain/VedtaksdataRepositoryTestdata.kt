@@ -25,9 +25,11 @@ import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.BeregningsresultatPa
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.UtgiftBarn
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagOffentligTransportForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsresultatReiseTilSamling
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
@@ -307,26 +309,32 @@ object VedtaksdataRepositoryTestdata {
 
     private val oppstartBeregningsresultat =
         BeregningsresultatROAH(
-            reiser =
+            perioder =
                 listOf(
-                    BeregningsresultatReiseROAH(
-                        reiseId = reiseId,
-                        grunnlag =
-                            OppstartBeregningsgrunnlagOffentligTransport(
-                                fom = 20 august 2026,
-                                tom = 20 august 2026,
-                                typeReiseformål = TypeReiseformål.OPPSTART,
-                                utgifter = BigDecimal("245365"),
-                                vedtaksperioder =
-                                    listOf(
-                                        OppstartVedtaksperiodeGrunnlag(
-                                            id = samlingPeriodeId,
+                    PeriodeMidlertidigBosted(
+                        globalId = VilkårGlobalId.fromString("f3313c3b-a682-4f69-847b-62eb27d8ac2b"),
+                        reiser =
+                            listOf(
+                                BeregningsresultatReiseROAH(
+                                    reiseId = reiseId,
+                                    grunnlag =
+                                        OppstartBeregningsgrunnlagOffentligTransport(
                                             fom = 20 august 2026,
-                                            tom = 22 august 2026,
+                                            tom = 20 august 2026,
+                                            typeReiseformål = TypeReiseformål.OPPSTART,
+                                            utgifter = BigDecimal("245365"),
+                                            vedtaksperioder =
+                                                listOf(
+                                                    OppstartVedtaksperiodeGrunnlag(
+                                                        id = samlingPeriodeId,
+                                                        fom = 20 august 2026,
+                                                        tom = 22 august 2026,
+                                                    ),
+                                                ),
                                         ),
-                                    ),
+                                    beløp = BigDecimal("245365"),
+                                ),
                             ),
-                        beløp = BigDecimal("245365"),
                     ),
                 ),
         )

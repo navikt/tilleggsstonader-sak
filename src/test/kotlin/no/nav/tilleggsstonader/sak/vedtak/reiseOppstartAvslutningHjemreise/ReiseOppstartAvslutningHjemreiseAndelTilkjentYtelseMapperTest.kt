@@ -6,6 +6,7 @@ import no.nav.tilleggsstonader.libs.feil.Feil
 import no.nav.tilleggsstonader.libs.test.assertions.catchThrowableOfType
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
+import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.Satstype
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.TypeAndel
 import no.nav.tilleggsstonader.sak.util.dummyReiseId
@@ -14,10 +15,20 @@ import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.GeneriskVilkårperiode
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetFaktaOgVurdering
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
     @Test
@@ -186,6 +197,8 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         val reisedato = 5 januar 2026 // mandag
         val aktivitet =
             VilkårperiodeTestUtil.aktivitet(tiltaksvariant = TypeAktivitet.GRUPPEAMO)
+        val vilkårReise = vilkårReise(reisedato, aktivitet)
+
         val saksbehandling =
             saksbehandling(
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR),
@@ -208,10 +221,31 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = emptyList(),
-                reisevilkår = emptyList(),
-                aktiviteter = emptyList(),
+                reisevilkår = listOf(vilkårReise),
+                aktiviteter = listOf(aktivitet),
             )
 
         assertThat(andel.type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)
     }
+
+    private fun vilkårReise(reisedato: LocalDate, aktivitet: GeneriskVilkårperiode<AktivitetFaktaOgVurdering>) =
+        VilkårReise(
+            id = VilkårId.random(),
+            globalId = VilkårGlobalId.random(),
+            behandlingId = aktivitet.behandlingId,
+            aktivitetId = aktivitet.globalId,
+            reiseId = dummyReiseId,
+            fom = reisedato,
+            tom = reisedato,
+            resultat = Vilkårsresultat.OPPFYLT,
+            status = VilkårStatus.NY,
+            delvilkårsett = emptyList(),
+            fakta = FaktaOffentligTransport(
+                TypeReiseformål.OPPSTART,
+                nødvendigUtgift = NødvendigUtgift(erUtgiftenNødvendig = SvarJaNei.JA, begrunnelse = null),
+                utgifterOffentligTransport = 100.toBigDecimal(),
+                begrunnelse = "Begrunnelse",
+            ),
+            parentVilkår = VilkårGlobalId.random(),
+        )
 }

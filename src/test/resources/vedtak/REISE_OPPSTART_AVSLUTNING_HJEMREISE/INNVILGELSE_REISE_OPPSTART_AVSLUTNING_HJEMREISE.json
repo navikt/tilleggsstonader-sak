@@ -4,23 +4,26 @@
     "omfang": "ALLE_PERIODER"
   },
   "beregningsresultat": {
-    "reiser": [ {
-      "beløp": 245365,
-      "grunnlag": {
-        "fom": "2026-08-20",
-        "tom": "2026-08-20",
-        "transportmiddel": "OFFENTLIG_TRANSPORT",
-        "typeReiseformål": "OPPSTART",
-        "utgifter": 245365,
-        "vedtaksperioder": [ {
-          "fom": "2026-08-20",
-          "id": "29dc9897-4d0c-442a-a101-95295ac10111",
-          "tom": "2026-08-22"
+      "perioder": [ {
+        "globalId": "f3313c3b-a682-4f69-847b-62eb27d8ac2b",
+        "reiser": [ {
+          "beløp": 245365,
+          "grunnlag": {
+            "fom": "2026-08-20",
+            "tom": "2026-08-20",
+            "transportmiddel": "OFFENTLIG_TRANSPORT",
+            "typeReiseformål": "OPPSTART",
+            "utgifter": 245365,
+            "vedtaksperioder": [ {
+              "fom": "2026-08-20",
+              "id": "29dc9897-4d0c-442a-a101-95295ac10111",
+              "tom": "2026-08-22"
+            } ]
+          },
+          "reiseId": "01a01909-7c2e-72dc-a318-f8c08154a603"
         } ]
-      },
-      "reiseId": "01a01909-7c2e-72dc-a318-f8c08154a603"
-    } ]
-  },
+      } ]
+    },
   "type": "INNVILGELSE_REISE_OPPSTART_AVSLUTNING_HJEMREISE",
   "vedtaksperioder": [ {
     "aktivitet": "TILTAK",

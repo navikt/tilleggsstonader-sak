@@ -30,7 +30,7 @@ class OpprettAndelerReiseOppstartAvslutningHjemreiseService(
             .filterIsInstance<VilkårReise>()
 
         val andeler =
-            beregningsresultat.reiser.map {
+            beregningsresultat.perioder.flatMap { it.reiser }.map {
                 it.mapTilAndelTilkjentYtelse(
                     saksbehandling = saksbehandling,
                     vedtaksperioder = vedtaksperioder,

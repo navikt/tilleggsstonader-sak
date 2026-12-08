@@ -71,7 +71,15 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         validerFinnesReise(utgifterTilBeregning)
 
         return BeregningsresultatROAH(
-            reiser = utgifterTilBeregning.map { it.beregnReise(vedtaksperioder) },
+            perioder =
+                utgifterTilBeregning
+                    .groupBy { it.parentVilkår }
+                    .map { (parentId, utgifter) ->
+                        PeriodeMidlertidigBosted(
+                            globalId = parentId,
+                            reiser = utgifter.map { it.beregnReise(vedtaksperioder) },
+                        )
+                    },
         )
     }
 

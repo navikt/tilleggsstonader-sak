@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vedtak
 
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.mars
@@ -14,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakPrivatBi
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.dto.InnvilgelseDagligReiseResponse
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.dto.OpphørDagligReiseResponse
 import no.nav.tilleggsstonader.sak.vedtak.domain.GeneriskVedtak
+import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseReiseOppstartAvslutningHjemreise
 import no.nav.tilleggsstonader.sak.vedtak.domain.OpphørDagligReise
 import no.nav.tilleggsstonader.sak.vedtak.domain.OpphørFlytting
 import no.nav.tilleggsstonader.sak.vedtak.domain.ÅrsakAvslag
@@ -29,8 +31,11 @@ import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.PassAvBarnTestUtil.opphørV
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.AvslagPassAvBarnDto
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.InnvilgelsePassAvBarnResponse
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.OpphørPassAvBarnResponse
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.InnvilgelseReiseOppstartAvslutningHjemreiseResponse
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.DagligReiseVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -39,7 +44,38 @@ import java.time.LocalDate
 class VedtakDtoMapperTest {
     val vedtakService: VedtakService = mockk()
     val dagligReiseVilkårService: DagligReiseVilkårService = mockk(relaxed = true)
-    val vedtakDtoMapper = VedtakDtoMapper(vedtakService, dagligReiseVilkårService)
+    val roahVilkårService: ROAHVilkårService = mockk(relaxed = true)
+    val vedtakDtoMapper = VedtakDtoMapper(vedtakService, dagligReiseVilkårService, roahVilkårService)
+
+    @Test
+    fun `henter ROAH-vilkår med vedtakets behandlingId`() {
+        val behandlingId = BehandlingId.random()
+        val forrigeBehandlingId = BehandlingId.random()
+        val vedtak =
+            GeneriskVedtak(
+                behandlingId = behandlingId,
+                data =
+                    InnvilgelseReiseOppstartAvslutningHjemreise(
+                        beregningsresultat = BeregningsresultatROAH(perioder = emptyList()),
+                        vedtaksperioder = emptyList(),
+                        beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
+                    ),
+                gitVersjon = Applikasjonsversjon.versjon,
+                tidligsteEndring = null,
+            )
+        every { roahVilkårService.hentVilkårForBehandling(behandlingId) } returns emptyList()
+        every { vedtakService.hentVedtaksperioder(forrigeBehandlingId) } returns emptyList()
+
+        val dto =
+            vedtakDtoMapper.toDto(
+                vedtak = vedtak,
+                forrigeIverksatteBehandlingId = forrigeBehandlingId,
+            )
+
+        assertThat(dto).isInstanceOf(InnvilgelseReiseOppstartAvslutningHjemreiseResponse::class.java)
+        verify(exactly = 1) { roahVilkårService.hentVilkårForBehandling(behandlingId) }
+        verify(exactly = 0) { roahVilkårService.hentVilkårForBehandling(forrigeBehandlingId) }
+    }
 
     @Nested
     inner class PassAvBarn {
