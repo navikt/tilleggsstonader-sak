@@ -11,36 +11,39 @@ import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.Satstype
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.TypeAndel
 import no.nav.tilleggsstonader.sak.util.datoEllerNesteMandagHvisLørdagEllerSøndag
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
-fun BeregningsresultatReiseROAH.mapTilAndelTilkjentYtelse(
+fun PeriodeMidlertidigBosted.mapTilAndelerTilkjentYtelse(
     saksbehandling: Saksbehandling,
     vedtaksperioder: List<Vedtaksperiode>,
-    reisevilkår: List<VilkårReise>,
+    paraplyvilkår: List<VilkårMidlertidigBosted>,
     aktiviteter: List<Vilkårperiode>,
-): AndelTilkjentYtelse {
+): List<AndelTilkjentYtelse> {
     val tiltaksvariant =
         finnTiltaksvariant(
             stønadstype = saksbehandling.stønadstype,
-            reiseId = reiseId,
-            reisevilkår = reisevilkår,
+            globalId = globalId,
+            paraplyvilkår = paraplyvilkår,
             aktiviteter = aktiviteter,
         )
 
-    return lagAndelForROAH(
-        saksbehandling = saksbehandling,
-        reiseFom = grunnlag.fom,
-        beløp = beløp,
-        reiseId = reiseId,
-        vedtaksperioder = vedtaksperioder,
-        tiltaksvariant = tiltaksvariant,
-    )
+    return this.reiser.map { reise ->
+        lagAndelForROAH(
+            saksbehandling = saksbehandling,
+            reiseFom = reise.grunnlag.fom,
+            beløp = reise.beløp,
+            reiseId = reise.reiseId,
+            vedtaksperioder = vedtaksperioder,
+            tiltaksvariant = tiltaksvariant,
+        )
+    }
 }
 
 private fun lagAndelForROAH(
@@ -110,15 +113,16 @@ private fun finnTypeAndelReiseOppstart(
  */
 private fun finnTiltaksvariant(
     stønadstype: Stønadstype,
-    reiseId: ReiseId,
-    reisevilkår: List<VilkårReise>,
+    globalId: VilkårGlobalId,
+    paraplyvilkår: List<VilkårMidlertidigBosted>,
     aktiviteter: List<Vilkårperiode>,
 ): TypeAktivitet? {
     if (stønadstype === Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) {
         return null
     }
 
-    val tilhørendeVilkår = reisevilkår.find { it.reiseId == reiseId } ?: feil("Fant ingen vilkår med reiseId=$reiseId")
+    val tilhørendeVilkår =
+        paraplyvilkår.find { it.globalId == globalId } ?: feil("Fant ingen vilkår med globalId=$globalId")
     val tilhørendeAktivitet =
         aktiviteter.find { it.globalId == tilhørendeVilkår.aktivitetId }
             ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=${tilhørendeVilkår.aktivitetId}")

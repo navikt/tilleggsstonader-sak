@@ -81,12 +81,11 @@ data class EkstrakostnaderDto(
     val piggdekkavgift: BigDecimal? = null,
 )
 
-fun BeregningsresultatROAH.tilDto(
-    beregningsplan: Beregningsplan,
-) = BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
-    perioder = this.perioder.map { it.tilDto() },
-    beregningsplan = beregningsplan,
-)
+fun BeregningsresultatROAH.tilDto(beregningsplan: Beregningsplan) =
+    BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
+        perioder = this.perioder.map { it.tilDto() },
+        beregningsplan = beregningsplan,
+    )
 
 private fun PeriodeMidlertidigBosted.tilDto(): PerioderMidlertidigBostedDto =
     PerioderMidlertidigBostedDto(

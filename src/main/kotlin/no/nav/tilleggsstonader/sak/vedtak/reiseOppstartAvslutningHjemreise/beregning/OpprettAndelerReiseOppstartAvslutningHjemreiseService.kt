@@ -4,10 +4,8 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.TilkjentYtelseService
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørReiseOppstartAvslutningHjemreise
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.mapTilAndelTilkjentYtelse
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.mapTilAndelerTilkjentYtelse
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
 
@@ -16,7 +14,7 @@ class OpprettAndelerReiseOppstartAvslutningHjemreiseService(
     private val tilkjentYtelseService: TilkjentYtelseService,
     private val vedtakService: VedtakService,
     private val vilkårperiodeService: VilkårperiodeService,
-    private val vilkårService: VilkårService,
+    private val roahVilkårService: ROAHVilkårService,
 ) {
     fun lagreAndelerForBehandling(saksbehandling: Saksbehandling) {
         val vedtak =
@@ -24,19 +22,16 @@ class OpprettAndelerReiseOppstartAvslutningHjemreiseService(
         val beregningsresultat = vedtak.data.beregningsresultat
         val vedtaksperioder = vedtak.data.vedtaksperioder
         val aktiviteter = vilkårperiodeService.hentVilkårperioder(saksbehandling.id).aktiviteter
-        val reisevilkår =
-            vilkårService
-                .hentOppfylteReiseOppstartAvslutningHjemreiseVilkår(saksbehandling.id)
-                .map { it.mapTilVilkårROAH() }
-                .filterIsInstance<VilkårReise>()
+        val oppfylteParaplyvilkår =
+            roahVilkårService.hentOppfylteParaplyvilkår(saksbehandling.id)
 
         val andeler =
-            beregningsresultat.perioder.flatMap { it.reiser }.map {
-                it.mapTilAndelTilkjentYtelse(
+            beregningsresultat.perioder.flatMap {
+                it.mapTilAndelerTilkjentYtelse(
                     saksbehandling = saksbehandling,
                     vedtaksperioder = vedtaksperioder,
                     aktiviteter = aktiviteter,
-                    reisevilkår = reisevilkår,
+                    paraplyvilkår = oppfylteParaplyvilkår,
                 )
             }
 
