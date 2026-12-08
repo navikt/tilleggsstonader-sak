@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.behandling
 
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.periode.avkortPerioderFør
 import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
@@ -51,7 +52,14 @@ class BehandlingsoversiktService(
     private fun hentFagsakMedBehandlinger(fagsak: Fagsak?): FagsakMedBehandlinger? {
         if (fagsak == null) return null
         val behandlinger = behandlingRepository.findByFagsakId(fagsakId = fagsak.id)
-        val nyeKjørelisteUkerPerBehandling = finnNyeKjørelisteUkerPerBehandling(behandlinger)
+        val ukenummerNyeKjørelisterPerBehandling =
+            if (fagsak.stønadstype === Stønadstype.DAGLIG_REISE_TSO ||
+                fagsak.stønadstype === Stønadstype.DAGLIG_REISE_TSR
+            ) {
+                finnNyeKjørelisteUkerPerBehandling(behandlinger)
+            } else {
+                emptyMap<BehandlingId, List<String>>()
+            }
 
         return FagsakMedBehandlinger(
             fagsakId = fagsak.id,
@@ -85,9 +93,9 @@ class BehandlingsoversiktService(
                                 null
                             },
                         opphørsdato = vedtak?.takeIfType<Opphør>()?.opphørsdato,
-                        nyeKjørelisteUker =
+                        ukenummerNyeKjørelister =
                             if (it.type == BehandlingType.KJØRELISTE) {
-                                nyeKjørelisteUkerPerBehandling[it.id] ?: emptyList()
+                                ukenummerNyeKjørelisterPerBehandling[it.id] ?: emptyList()
                             } else {
                                 emptyList()
                             },
@@ -107,16 +115,11 @@ class BehandlingsoversiktService(
             .groupBy { it.behandlingId }
             .mapValues { (_, uker) ->
                 uker
-                    .map { it.uke.toString() }
+                    .map { it.uke }
                     .distinct()
-                    .sortedBy { it }
-                    .map { formaterUkeTilUkenummer(it) }
+                    .sorted()
+                    .map { it.ukenummer.toString() }
             }
-    }
-
-    private fun formaterUkeTilUkenummer(uke: String): String {
-        val ukeTekst = uke.substringAfterLast("-")
-        return ukeTekst.toIntOrNull()?.toString() ?: ukeTekst
     }
 
     /**

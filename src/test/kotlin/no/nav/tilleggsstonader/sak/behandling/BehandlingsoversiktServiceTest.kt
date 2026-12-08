@@ -174,8 +174,8 @@ class BehandlingsoversiktServiceTest {
         val kjøreliste = behandlinger.single { it.type == BehandlingType.KJØRELISTE }
         val ikkeKjøreliste = behandlinger.single { it.type == BehandlingType.REVURDERING }
 
-        assertThat(kjøreliste.nyeKjørelisteUker).containsExactly("11", "14", "16")
-        assertThat(ikkeKjøreliste.nyeKjørelisteUker).isEmpty()
+        assertThat(kjøreliste.ukenummerNyeKjørelister).containsExactly("11", "14", "16")
+        assertThat(ikkeKjøreliste.ukenummerNyeKjørelister).isEmpty()
     }
 
     private fun lagAvklartKjørtUke(
