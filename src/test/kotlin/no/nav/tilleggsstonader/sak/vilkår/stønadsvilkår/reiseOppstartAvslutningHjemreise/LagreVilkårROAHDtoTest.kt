@@ -27,13 +27,10 @@ class LagreVilkårROAHDtoTest {
     }
 
     @Test
-    fun `reise krever tom for hjemreise, og tom lik fom ellers`() {
+    fun `reise krever tom for hjemreise, og får tom lik fom ellers`() {
         assertThatThrownBy { reise(TypeReiseformål.HJEMREISE, tom = null).tilDomene() }
             .isInstanceOf(ApiFeil::class.java)
             .hasMessageContaining("tom må settes for hjemreise")
-        assertThatThrownBy { reise(TypeReiseformål.OPPSTART, tom = 1 mars 2026).tilDomene() }
-            .isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Tom kan ikke settes")
         assertThat(reise(TypeReiseformål.OPPSTART, tom = null).tilDomene().tom).isEqualTo(1 januar 2026)
     }
 

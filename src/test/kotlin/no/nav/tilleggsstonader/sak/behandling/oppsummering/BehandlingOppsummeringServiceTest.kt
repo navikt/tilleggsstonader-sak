@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.behandling.oppsummering
 
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
@@ -21,6 +22,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.aktivitet
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
@@ -93,9 +95,13 @@ class BehandlingOppsummeringServiceTest : CleanDatabaseIntegrationTest() {
 
         @Test
         fun `skal oppsummere reiser som barn av paraplyvilkåret`() {
-            val behandling = testoppsettService.opprettBehandlingMedFagsak(behandling = behandling())
+            val behandling =
+                testoppsettService.opprettBehandlingMedFagsak(
+                    behandling = behandling(),
+                    stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                )
             val parentVilkår = VilkårGlobalId.random()
-            val typeReiseformål = TypeReiseformål.entries.first()
+            val typeReiseformål = TypeReiseformål.HJEMREISE
 
             vilkårRepository.insertAll(
                 listOf(
@@ -111,11 +117,13 @@ class BehandlingOppsummeringServiceTest : CleanDatabaseIntegrationTest() {
                                 aktivitetId = VilkårperiodeGlobalId.random(),
                                 fraAdresse = "Adresse fra",
                                 tilAdresse = "Adresse til",
+                                antallHjemreiserOrdinærKvote = 6,
+                                begrunnelseAntallHjemreiser = "Begrunnelse",
                             ),
                     ),
                     vilkår(
                         behandlingId = behandling.id,
-                        type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                        type = VilkårType.ROAH_HJEMREISE,
                         fom = 1 januar 2025,
                         tom = 15 januar 2025,
                     ).copy(
@@ -130,7 +138,7 @@ class BehandlingOppsummeringServiceTest : CleanDatabaseIntegrationTest() {
                     ),
                     vilkår(
                         behandlingId = behandling.id,
-                        type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                        type = VilkårType.ROAH_HJEMREISE,
                         fom = 16 januar 2025,
                         tom = 31 januar 2025,
                     ).copy(
@@ -158,6 +166,64 @@ class BehandlingOppsummeringServiceTest : CleanDatabaseIntegrationTest() {
             assertThat(oppsummerteReiser).hasSize(2)
             assertThat(oppsummerteReiser.map { it.fom }).containsExactly(1 januar 2025, 16 januar 2025)
             assertThat(oppsummerteReiser.map { it.typeReiseformål }).containsOnly(typeReiseformål)
+        }
+
+        @Test
+        fun `reise under paraplyvilkår som ikke er oppfylt, oppsummeres som ikke oppfylt`() {
+            val behandling =
+                testoppsettService.opprettBehandlingMedFagsak(
+                    behandling = behandling(),
+                    stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                )
+            val parentVilkår = VilkårGlobalId.random()
+
+            vilkårRepository.insertAll(
+                listOf(
+                    vilkår(
+                        behandlingId = behandling.id,
+                        type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+                        resultat = Vilkårsresultat.IKKE_OPPFYLT,
+                        fom = 1 januar 2025,
+                        tom = 31 januar 2025,
+                    ).copy(
+                        globalId = parentVilkår,
+                        fakta =
+                            FaktaROAHMidlertidigBosted(
+                                aktivitetId = VilkårperiodeGlobalId.random(),
+                                fraAdresse = "Adresse fra",
+                                tilAdresse = "Adresse til",
+                            ),
+                    ),
+                    vilkår(
+                        behandlingId = behandling.id,
+                        type = VilkårType.ROAH_HJEMREISE,
+                        resultat = Vilkårsresultat.OPPFYLT,
+                        fom = 10 januar 2025,
+                        tom = 12 januar 2025,
+                    ).copy(
+                        globalId = VilkårGlobalId.random(),
+                        parentVilkår = parentVilkår,
+                        fakta =
+                            FaktaROAHUbestemt(
+                                reiseId = ReiseId.random(),
+                                aktivitetId = VilkårperiodeGlobalId.random(),
+                                typeReiseformål = TypeReiseformål.HJEMREISE,
+                            ),
+                    ),
+                ),
+            )
+
+            val oppsummertReise =
+                behandlingOppsummeringService
+                    .hentBehandlingOppsummering(behandling.id)
+                    .vilkår
+                    .single()
+                    .vilkår
+                    .single()
+                    .undervilkår
+                    .single()
+
+            assertThat(oppsummertReise.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
         }
     }
 
@@ -254,6 +320,36 @@ class BehandlingOppsummeringServiceTest : CleanDatabaseIntegrationTest() {
             assertThat(oppsummering.finnesDataÅOppsummere()).isTrue()
             assertThat(oppsummering.aktiviteter).hasSize(1)
             assertThat(oppsummering.aktiviteter[0].fom).isEqualTo(LocalDate.of(2024, 8, 1))
+        }
+
+        @Test
+        fun `paraplyvilkår skal fjernes helt fra oppsummeringen om det er før tidligsteEndring`() {
+            val behandling =
+                testoppsettService.opprettBehandlingMedFagsak(
+                    behandling = behandling(),
+                    stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                )
+            vedtakRepository.insert(innvilgetVedtak(behandlingId = behandling.id, tidligsteEndring = LocalDate.of(2025, 1, 1)))
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+                    resultat = Vilkårsresultat.IKKE_OPPFYLT,
+                    fom = LocalDate.of(2024, 10, 1),
+                    tom = LocalDate.of(2024, 11, 30),
+                ).copy(
+                    fakta =
+                        FaktaROAHMidlertidigBosted(
+                            aktivitetId = VilkårperiodeGlobalId.random(),
+                            fraAdresse = "Adresse fra",
+                            tilAdresse = "Adresse til",
+                        ),
+                ),
+            )
+
+            val oppsummering = behandlingOppsummeringService.hentBehandlingOppsummering(behandling.id)
+
+            assertThat(oppsummering.vilkår).isEmpty()
         }
 
         @Test
