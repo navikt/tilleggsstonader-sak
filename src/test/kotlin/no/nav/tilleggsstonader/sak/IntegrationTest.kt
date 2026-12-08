@@ -35,9 +35,10 @@ import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import org.springframework.test.web.servlet.client.RestTestClient
 
+// classes = [App::class] kan fjernes etter https://github.com/spring-projects/spring-boot/issues/52905 er løst
+@ContextConfiguration(initializers = [DbContainerInitializer::class], classes = [App::class])
 @ExtendWith(SpringExtension::class)
-@ContextConfiguration(initializers = [DbContainerInitializer::class])
-@SpringBootTest(classes = [App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles(
     "integrasjonstest",
     "mock-arbeidsfordeling",
