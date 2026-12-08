@@ -5,6 +5,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.mars
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
@@ -95,14 +96,19 @@ class VilkårReiseTest {
         @Test
         fun `reiser med samme formål og lik periode, som ikke overlapper, er slettet eller er seg selv, overlapper ikke`() {
             val slettet =
-                reise(TypeReiseformål.OPPSTART, fom = 1 februar 2026)
-                    .copy(status = VilkårStatus.SLETTET, egenVurdering = Vilkårsresultat.SLETTET, slettetKommentar = "slettet")
+                reise(
+                    TypeReiseformål.OPPSTART,
+                    fom = 1 februar 2026,
+                    status = VilkårStatus.SLETTET,
+                    egenVurdering = Vilkårsresultat.SLETTET,
+                    slettetKommentar = "slettet",
+                )
 
             assertThat(reise(TypeReiseformål.HJEMREISE, fom = 1 februar 2026, tom = 5 februar 2026).overlapperMed(hjemreise))
                 .isFalse()
             assertThat(reise(TypeReiseformål.AVSLUTNING, fom = 6 februar 2026).overlapperMed(hjemreise)).isFalse()
             assertThat(reise(TypeReiseformål.AVSLUTNING, fom = 1 februar 2026).overlapperMed(slettet)).isFalse()
-            assertThat(hjemreise.copy(fom = 2 februar 2026, tom = 2 februar 2026).overlapperMed(hjemreise)).isFalse()
+            assertThat(reise(TypeReiseformål.HJEMREISE, fom = 2 februar 2026, id = hjemreise.id).overlapperMed(hjemreise)).isFalse()
         }
 
         @Test
@@ -127,14 +133,20 @@ class VilkårReiseTest {
         fom: LocalDate = 10 februar 2026,
         tom: LocalDate = fom,
         fakta: FaktaReiseROAH = FaktaUbestemtType(typeReiseformål = typeReiseformål),
+        id: VilkårId = VilkårId.random(),
+        status: VilkårStatus = VilkårStatus.NY,
+        egenVurdering: Vilkårsresultat = Vilkårsresultat.OPPFYLT,
+        slettetKommentar: String? = null,
     ) = VilkårReise(
+        id = id,
         reiseId = ReiseId.random(),
         fom = fom,
         tom = tom,
-        egenVurdering = Vilkårsresultat.OPPFYLT,
+        egenVurdering = egenVurdering,
         paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
-        status = VilkårStatus.NY,
+        status = status,
         delvilkårsett = emptyList(),
         fakta = fakta,
+        slettetKommentar = slettetKommentar,
     )
 }

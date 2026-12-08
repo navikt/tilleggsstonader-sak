@@ -23,8 +23,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.hentVilkårsre
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.ROAH_VILKÅRSTYPER
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.finnParaplyvilkårFor
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.AktivitetMedParaplyvilkår
@@ -50,6 +48,11 @@ class ROAHVilkårService(
     /** Paraplyvilkårene i behandlingen med reisene sine. Leser lagret resultat, siden domenet utleder resultatet til reisene. */
     fun hentParaplyvilkår(behandlingId: BehandlingId): List<VilkårMidlertidigBosted> =
         vilkårRepository.findByBehandlingId(behandlingId).tilParaplyvilkår()
+
+    private fun hentParaplyvilkårMedId(
+        behandlingId: BehandlingId,
+        vilkårId: VilkårId,
+    ): VilkårMidlertidigBosted = hentParaplyvilkår(behandlingId).single { it.id == vilkårId }
 
     fun hentVilkårGruppertPåAktivitet(behandlingId: BehandlingId): List<AktivitetMedParaplyvilkår> {
         val aktiviteter = vilkårperiodeService.hentVilkårperioder(behandlingId).aktiviteter
@@ -106,7 +109,15 @@ class ROAHVilkårService(
         paraply.validerKanSlettes()
         val resultat =
             slett(vilkårId = paraply.id, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
-        val slettetParaply = resultat.vilkår.mapTilMidlertidigBosted(reiser = emptyList()).medReiserFra(paraply)
+        // TODO: Egen oppgave i favro
+        // Et paraplyvilkår som er slettet permanent, finnes ikke lenger og kan ikke leses på nytt. Frontend trenger
+        // likevel vilkåret i svaret, så da svarer vi med paraplyvilkåret slik det var før slettingen.
+        val slettetParaply =
+            if (resultat.slettetPermanent) {
+                paraply
+            } else {
+                hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
+            }
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
             vilkår = LagretVilkårROAH(paraply = slettetParaply, vilkår = slettetParaply),
@@ -120,9 +131,22 @@ class ROAHVilkårService(
     ): SlettetVilkårROAH {
         val resultat =
             slett(vilkårId = reiseId, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
+        // TODO: Egen oppgave i favro
+        // En reise som er slettet permanent, finnes ikke lenger og kan ikke leses på nytt. Frontend trenger likevel
+        // reisen i svaret, så da svarer vi med paraplyvilkåret og reisen slik de var før slettingen.
+        val paraplyEtterSletting =
+            if (resultat.slettetPermanent) {
+                paraply
+            } else {
+                hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
+            }
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
-            vilkår = LagretVilkårROAH(paraply = paraply, vilkår = resultat.vilkår.mapTilReise(paraplyvilkåretsResultat = paraply.resultat)),
+            vilkår =
+                LagretVilkårROAH(
+                    paraply = paraplyEtterSletting,
+                    vilkår = paraplyEtterSletting.reiser.single { it.id == reiseId },
+                ),
         )
     }
 

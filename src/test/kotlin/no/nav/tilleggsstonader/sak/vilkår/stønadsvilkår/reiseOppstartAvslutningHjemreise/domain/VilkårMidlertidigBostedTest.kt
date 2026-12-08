@@ -149,7 +149,7 @@ class VilkårMidlertidigBostedTest {
         @Test
         fun `eksisterende reise erstattes`() {
             val reise = reise(10 februar 2026)
-            val endret = reise.copy(fom = 12 februar 2026, tom = 12 februar 2026)
+            val endret = reise(12 februar 2026, id = reise.id)
 
             val oppdatert = paraply.medReise(reise).medReise(endret)
 
@@ -252,12 +252,12 @@ class VilkårMidlertidigBostedTest {
         }
 
         @Test
-        fun `reise med et annet resultat for paraplyvilkåret enn paraplyvilkåret gir feil`() {
+        fun `reise som ikke har fått resultatet sitt fra paraplyvilkåret gir feil`() {
             val paraply = paraply(reiser = listOf(reise(10 februar 2026)))
 
             assertThatThrownBy { paraply.copy(resultat = Vilkårsresultat.IKKE_OPPFYLT, fakta = fakta(antall = null, begrunnelse = null)) }
                 .isInstanceOf(Feil::class.java)
-                .hasMessageContaining("Reisene har en utdatert kopi av resultatet til paraplyvilkåret")
+                .hasMessageContaining("Reisene har ikke fått resultatet sitt fra paraplyvilkåret")
         }
 
         @ParameterizedTest
@@ -299,14 +299,16 @@ class VilkårMidlertidigBostedTest {
         status = VilkårStatus.NY,
         delvilkårsett = emptyList(),
         fakta = fakta,
-        reiser = reiser.map { it.copy(paraplyvilkåretsResultat = resultat) },
+        reiser = reiser.map { it.medParaplyvilkåretsResultat(paraplyvilkåretsResultat = resultat) },
     )
 
     private fun reise(
         dato: LocalDate,
         resultat: Vilkårsresultat = Vilkårsresultat.OPPFYLT,
         status: VilkårStatus = VilkårStatus.NY,
+        id: VilkårId = VilkårId.random(),
     ) = VilkårReise(
+        id = id,
         reiseId = ReiseId.random(),
         fom = dato,
         tom = dato,

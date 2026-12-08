@@ -58,16 +58,15 @@ class VilkårROAHMapperTest {
     }
 
     @Test
-    fun `reisen beholder sin egen vurdering og får paraplyvilkårets resultat`() {
+    fun `reisen får resultatet fra paraplyvilkåret, og lagrer sin egen vurdering`() {
         val paraply = paraply().copy(resultat = Vilkårsresultat.IKKE_OPPFYLT)
         val reise = reise(parentVilkår = paraply.globalId!!).copy(resultat = Vilkårsresultat.OPPFYLT)
 
         val paraplyvilkår = listOf(paraply, reise).tilParaplyvilkår().single()
         val mappetReise = paraplyvilkår.reiser.single()
 
-        assertThat(mappetReise.egenVurdering).isEqualTo(Vilkårsresultat.OPPFYLT)
-        assertThat(mappetReise.paraplyvilkåretsResultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
         assertThat(mappetReise.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        assertThat(mappetReise.resultatSomSkalLagres()).isEqualTo(Vilkårsresultat.OPPFYLT)
     }
 
     private fun paraply(): Vilkår =

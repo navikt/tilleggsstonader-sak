@@ -63,7 +63,7 @@ object VilkårROAHMapper {
     fun List<VilkårMidlertidigBosted>.finnParaplyvilkårFor(vilkårId: VilkårId): VilkårMidlertidigBosted =
         single { it.id == vilkårId || it.reiser.any { reise -> reise.id == vilkårId } }
 
-    fun Vilkår.mapTilReise(paraplyvilkåretsResultat: Vilkårsresultat): VilkårReise {
+    private fun Vilkår.mapTilReise(paraplyvilkåretsResultat: Vilkårsresultat): VilkårReise {
         val fakta = this.fakta as? ROAHReiseVilkårFakta ?: feil("Vilkår $id er ikke et reisevilkår")
         return VilkårReise(
             id = id,
@@ -79,7 +79,7 @@ object VilkårROAHMapper {
         )
     }
 
-    fun Vilkår.mapTilMidlertidigBosted(reiser: List<VilkårReise>): VilkårMidlertidigBosted {
+    private fun Vilkår.mapTilMidlertidigBosted(reiser: List<VilkårReise>): VilkårMidlertidigBosted {
         val fakta = this.fakta as? FaktaROAHMidlertidigBosted ?: feil("Vilkår $id er ikke et paraplyvilkår")
         return VilkårMidlertidigBosted(
             id = id,
@@ -109,7 +109,7 @@ object VilkårROAHMapper {
     fun VilkårReise.mapTilVilkår(paraply: VilkårMidlertidigBosted) =
         tilVilkår(
             behandlingId = paraply.behandlingId,
-            resultat = this.egenVurdering,
+            resultat = this.resultatSomSkalLagres(),
             type = this.fakta.vilkårType,
             fakta = this.fakta.mapTilVilkårFakta(reiseId = this.reiseId, aktivitetId = paraply.aktivitetId),
             parentVilkår = paraply.globalId,

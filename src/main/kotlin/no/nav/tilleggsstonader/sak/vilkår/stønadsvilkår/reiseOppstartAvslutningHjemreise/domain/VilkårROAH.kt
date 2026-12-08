@@ -59,14 +59,14 @@ data class VilkårMidlertidigBosted(
         brukerfeilHvisIkke(alleReiserErInnenforPerioden()) {
             "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen."
         }
-        feilHvis(reiser.any { it.paraplyvilkåretsResultat != resultat }) {
-            "Reisene har en utdatert kopi av resultatet til paraplyvilkåret"
+        feilHvis(reiser.any { !it.harResultatFra(paraplyvilkåretsResultat = resultat) }) {
+            "Reisene har ikke fått resultatet sitt fra paraplyvilkåret"
         }
     }
 
-    /** Tar over reisene til [eksisterende] og oppdaterer kopien deres av resultatet til dette paraplyvilkåret. */
+    /** Tar over reisene til [eksisterende], med resultatet utledet fra dette paraplyvilkåret. */
     fun medReiserFra(eksisterende: VilkårMidlertidigBosted?): VilkårMidlertidigBosted =
-        copy(reiser = eksisterende?.reiser.orEmpty().map { it.copy(paraplyvilkåretsResultat = resultat) })
+        copy(reiser = eksisterende?.reiser.orEmpty().map { it.medParaplyvilkåretsResultat(paraplyvilkåretsResultat = resultat) })
 
     fun oppfylteReiser(): List<VilkårReise> = reiser.filter { it.resultat == Vilkårsresultat.OPPFYLT }
 
@@ -80,7 +80,7 @@ data class VilkårMidlertidigBosted(
     /** Legger til reisen, eller erstatter den hvis den finnes fra før. [init] sjekker at den er innenfor perioden. */
     fun medReise(reise: VilkårReise): VilkårMidlertidigBosted {
         feilHvis(erSlettet) { "Paraplyvilkåret er slettet" }
-        return copy(reiser = reiser.filter { it.id != reise.id } + reise)
+        return copy(reiser = reiser.filter { it.id != reise.id } + reise.medParaplyvilkåretsResultat(paraplyvilkåretsResultat = resultat))
     }
 
     /**
@@ -118,27 +118,50 @@ data class VilkårMidlertidigBosted(
 }
 
 /**
- * En reise som hører til et [VilkårMidlertidigBosted]. [egenVurdering] er resultatet av reisens egne delvilkår.
- * [paraplyvilkåretsResultat] er en kopi av resultatet til paraplyvilkåret, ikke reisens eget resultat.
- * [VilkårMidlertidigBosted] sjekker at kopien er oppdatert.
+ * En reise som hører til et [VilkårMidlertidigBosted]. [resultat] er utledet fra reisens egen vurdering og
+ * resultatet til paraplyvilkåret, se [utledResultat].
  */
-data class VilkårReise(
-    override val id: VilkårId = VilkårId.random(),
-    override val globalId: VilkårGlobalId? = VilkårGlobalId.random(),
+@ConsistentCopyVisibility
+data class VilkårReise private constructor(
+    override val id: VilkårId,
+    override val globalId: VilkårGlobalId?,
     val reiseId: ReiseId,
     override val fom: LocalDate,
     override val tom: LocalDate,
-    val egenVurdering: Vilkårsresultat,
-    val paraplyvilkåretsResultat: Vilkårsresultat,
+    private val lagretResultat: Vilkårsresultat,
+    override val resultat: Vilkårsresultat,
     override val status: VilkårStatus?,
     override val delvilkårsett: List<Delvilkår>,
     val fakta: FaktaReiseROAH,
-    override val slettetKommentar: String? = null,
+    override val slettetKommentar: String?,
 ) : VilkårROAH,
     Mergeable<LocalDate, VilkårReise> {
-    /** En reise er bare oppfylt når paraplyvilkåret er oppfylt, uansett egen vurdering. En slettet reise forblir slettet. */
-    override val resultat: Vilkårsresultat
-        get() = if (erSlettet || paraplyvilkåretsResultat == Vilkårsresultat.OPPFYLT) egenVurdering else Vilkårsresultat.IKKE_OPPFYLT
+    /** Den eneste offentlige måten å lage en reise på. [egenVurdering] er resultatet av reisens egne delvilkår. */
+    constructor(
+        id: VilkårId = VilkårId.random(),
+        globalId: VilkårGlobalId? = VilkårGlobalId.random(),
+        reiseId: ReiseId,
+        fom: LocalDate,
+        tom: LocalDate,
+        egenVurdering: Vilkårsresultat,
+        status: VilkårStatus?,
+        delvilkårsett: List<Delvilkår>,
+        fakta: FaktaReiseROAH,
+        slettetKommentar: String? = null,
+        paraplyvilkåretsResultat: Vilkårsresultat,
+    ) : this(
+        id = id,
+        globalId = globalId,
+        reiseId = reiseId,
+        fom = fom,
+        tom = tom,
+        lagretResultat = egenVurdering,
+        resultat = utledResultat(egenVurdering, paraplyvilkåretsResultat, status),
+        status = status,
+        delvilkårsett = delvilkårsett,
+        fakta = fakta,
+        slettetKommentar = slettetKommentar,
+    )
 
     init {
         validatePeriode()
@@ -179,5 +202,30 @@ data class VilkårReise(
     private fun harSammeFormålOgPeriode(annen: VilkårReise) =
         fakta.typeReiseformål == annen.fakta.typeReiseformål && fom == annen.fom && tom == annen.tom
 
+    /** Den samme reisen under et paraplyvilkår med [paraplyvilkåretsResultat]. */
+    fun medParaplyvilkåretsResultat(paraplyvilkåretsResultat: Vilkårsresultat): VilkårReise =
+        copy(resultat = utledResultat(lagretResultat, paraplyvilkåretsResultat, status))
+
+    /** Brukes av paraplyvilkåret for å sjekke at reisen har fått resultatet sitt fra det. */
+    fun harResultatFra(paraplyvilkåretsResultat: Vilkårsresultat): Boolean =
+        resultat == utledResultat(lagretResultat, paraplyvilkåretsResultat, status)
+
+    /** Reisens egen vurdering, uten hensyn til paraplyvilkåret. Det er denne som lagres. */
+    fun resultatSomSkalLagres(): Vilkårsresultat = lagretResultat
+
     override fun merge(other: VilkårReise): VilkårReise = this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))
+
+    companion object {
+        /** Reisen er bare oppfylt når paraplyvilkåret er oppfylt, uansett egen vurdering. En slettet reise forblir slettet. */
+        private fun utledResultat(
+            egenVurdering: Vilkårsresultat,
+            paraplyvilkåretsResultat: Vilkårsresultat,
+            status: VilkårStatus?,
+        ): Vilkårsresultat =
+            if (status == VilkårStatus.SLETTET || paraplyvilkåretsResultat == Vilkårsresultat.OPPFYLT) {
+                egenVurdering
+            } else {
+                Vilkårsresultat.IKKE_OPPFYLT
+            }
+    }
 }
