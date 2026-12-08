@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.flytting.beregning
 
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
@@ -50,6 +51,10 @@ class FlyttingBeregningService(
         )
 
         val oppfylteVilkår = flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id)
+
+        brukerfeilHvis(typeVedtak == TypeVedtak.INNVILGELSE && oppfylteVilkår.isEmpty()) {
+            "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke lagt inn noen oppfylte stønadsvilkår for flytting"
+        }
         val relevanteVilkår =
             oppfylteVilkår
                 .filter { vilkår -> vedtaksperioder.any { it.inneholder(vilkår.flyttedato) } }
@@ -81,7 +86,6 @@ class FlyttingBeregningService(
                     feil("Ustøttet beregningsomfang for flytting: $omfang")
                 }
             }.sortedBy { it.fom }
-
         return BeregningsresultatFlytting(
             resultater = resultater,
         )

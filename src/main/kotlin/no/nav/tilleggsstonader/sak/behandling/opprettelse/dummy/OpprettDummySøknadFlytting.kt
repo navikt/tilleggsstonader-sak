@@ -13,6 +13,7 @@ import no.nav.tilleggsstonader.kontrakter.søknad.SelectFelt
 import no.nav.tilleggsstonader.kontrakter.søknad.SøknadsskjemaFlytting
 import no.nav.tilleggsstonader.kontrakter.søknad.VerdiFelt
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.HovedytelseAvsnitt
+import no.nav.tilleggsstonader.kontrakter.søknad.flytting.ArbeidssøkerAvsnitt
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.FlyttebyråAvsnitt
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.FlyttebyråTilbud
 import no.nav.tilleggsstonader.kontrakter.søknad.flytting.Flyttemåte
@@ -36,6 +37,7 @@ class OpprettDummySøknadFlytting(
     fun opprettDummy(
         fagsak: Fagsak,
         behandling: Behandling,
+        erArbeidssøker: Boolean,
     ) {
         val skjemaFlytting =
             SøknadsskjemaFlytting(
@@ -44,6 +46,16 @@ class OpprettDummySøknadFlytting(
                         hovedytelse = EnumFlereValgFelt("", listOf(VerdiFelt(Hovedytelse.AAP, "AAP")), emptyList()),
                         arbeidOgOpphold = null,
                     ),
+                arbeidssøker =
+                    if (erArbeidssøker) {
+                        ArbeidssøkerAvsnitt(
+                            erRegistrertSomArbeidssøker = EnumFelt(label = "", JaNei.JA, svarTekst = "Ja", emptyList()),
+                        )
+                    } else {
+                        ArbeidssøkerAvsnitt(
+                            erRegistrertSomArbeidssøker = EnumFelt(label = "", JaNei.NEI, svarTekst = "Nei", emptyList()),
+                        )
+                    },
                 flyttingDetaljer =
                     FlyttingDetaljerAvsnitt(
                         årsak = EnumFelt("Hvorfor skal du flytte?", Flytteårsak.NY_JOBB, "Jeg har fått ny jobb", emptyList()),

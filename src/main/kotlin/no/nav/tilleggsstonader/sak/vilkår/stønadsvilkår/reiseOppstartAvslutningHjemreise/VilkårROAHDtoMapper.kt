@@ -107,5 +107,7 @@ object VilkårROAHDtoMapper {
         FaktaMidlertidigBostedDto(
             fraAdresse = this.fraAdresse,
             tilAdresse = this.tilAdresse,
+            antallHjemreiserOrdinærKvote = this.antallHjemreiserOrdinærKvote,
+            begrunnelseAntallHjemreiser = this.begrunnelseAntallHjemreiser,
         )
 }

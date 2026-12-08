@@ -139,6 +139,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinge
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAAPLæremidler
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAktivitetspenger
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAktivitetspengerFlyttingTso
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAktivitetspengerLæremidler
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAldersVilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingDekketAvAnnetRegelverk
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingHarRettTilUtstyrsstipend
@@ -572,7 +573,8 @@ private fun mapMålgruppePassAvBarn(
             AktivitetspengerPassAvBarn(
                 vurderinger =
                     VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -647,8 +649,9 @@ private fun mapMålgruppeLæremidler(
         MålgruppeType.AKTIVITETSPENGER ->
             AktivitetspengerLæremidler(
                 vurderinger =
-                    VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                    VurderingAktivitetspengerLæremidler(
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -720,7 +723,8 @@ private fun mapMålgruppeBoutgfiter(
             AktivitetspengerBoutgifter(
                 vurderinger =
                     VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -795,7 +799,8 @@ private fun mapMålgruppeDagligReiseTso(
             AktivitetspengerDagligReiseTso(
                 vurderinger =
                     VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -891,7 +896,8 @@ private fun mapMålgruppeReiseTilSamlingTso(
             AktivitetspengerReiseTilSamlingTso(
                 vurderinger =
                     VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -1017,7 +1023,8 @@ private fun mapMålgruppeReiseOppstartAvslutningHjemreiseTso(
             AktivitetspengerReiseOppstartAvslutningHjemreiseTso(
                 vurderinger =
                     VurderingAktivitetspenger(
-                        VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 
@@ -1143,6 +1150,7 @@ private fun mapMålgruppeFlyttingTso(
                     VurderingAktivitetspengerFlyttingTso(
                         lønnet = VurderingLønnet(faktaOgVurderinger.svarLønnet),
                         dekketAvAnnetRegelverk = VurderingDekketAvAnnetRegelverk(faktaOgVurderinger.svarUtgifterDekketAvAnnetRegelverk),
+                        aldersvilkår = lagVurderingAldersvilkår(målgruppe, fødselFaktaGrunnlag),
                     ),
             )
 

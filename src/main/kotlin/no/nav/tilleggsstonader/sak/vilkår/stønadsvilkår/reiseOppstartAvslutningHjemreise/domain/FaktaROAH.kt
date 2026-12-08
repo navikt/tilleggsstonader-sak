@@ -121,10 +121,15 @@ data class FaktaPrivatBil(
 data class FaktaMidlertidigBosted(
     val fraAdresse: String,
     val tilAdresse: String,
+    val antallHjemreiserOrdinærKvote: Int? = null,
+    val begrunnelseAntallHjemreiser: String? = null,
 ) {
     init {
         brukerfeilHvis(fraAdresse.isBlank()) { "Fra adresse må fylles ut" }
         brukerfeilHvis(tilAdresse.isBlank()) { "Til adresse må fylles ut" }
+        brukerfeilHvis(antallHjemreiserOrdinærKvote != null && antallHjemreiserOrdinærKvote < 0) {
+            "Antall hjemreiser kan ikke være negativt"
+        }
     }
 
     fun mapTilVilkårFakta(aktivitetId: VilkårperiodeGlobalId) =
@@ -132,5 +137,7 @@ data class FaktaMidlertidigBosted(
             aktivitetId = aktivitetId,
             fraAdresse = fraAdresse,
             tilAdresse = tilAdresse,
+            antallHjemreiserOrdinærKvote = antallHjemreiserOrdinærKvote,
+            begrunnelseAntallHjemreiser = begrunnelseAntallHjemreiser,
         )
 }

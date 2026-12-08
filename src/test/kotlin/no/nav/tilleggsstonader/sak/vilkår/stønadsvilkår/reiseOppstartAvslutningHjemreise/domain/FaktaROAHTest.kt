@@ -84,4 +84,18 @@ class FaktaROAHTest {
         assertThrows<ApiFeil> { FaktaMidlertidigBosted(fraAdresse = "Fra", tilAdresse = "") }
             .also { assertThat(it.message).contains("Til adresse må fylles ut") }
     }
+
+    private val midlertidigBostedMedKvote =
+        FaktaMidlertidigBosted(
+            fraAdresse = "Fra",
+            tilAdresse = "Til",
+            antallHjemreiserOrdinærKvote = 6,
+            begrunnelseAntallHjemreiser = "Begrunnelse",
+        )
+
+    @Test
+    fun `negativt antall hjemreiser avvises`() {
+        assertThrows<ApiFeil> { midlertidigBostedMedKvote.copy(antallHjemreiserOrdinærKvote = -1) }
+            .also { assertThat(it.message).contains("Antall hjemreiser kan ikke være negativt") }
+    }
 }
