@@ -44,7 +44,6 @@ import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.Beregningsgrunnlag a
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.BeregningsresultatForMåned as PassAvBarnBeregningsresultatForMåned
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.VedtaksperiodeGrunnlag as PassAvBarnVedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport as OppstartBeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag as OppstartVedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsresultatOffentligTransport as SamlingBeregningsresultatOffentligTransport
 
 object VedtaksdataRepositoryTestdata {
@@ -313,6 +312,10 @@ object VedtaksdataRepositoryTestdata {
                 listOf(
                     PeriodeMidlertidigBosted(
                         globalId = VilkårGlobalId.fromString("f3313c3b-a682-4f69-847b-62eb27d8ac2b"),
+                        adresseOriginaltBosted = "Opprinnelig bosted",
+                        adresseMidlertidigBosted = "Midlertidig bosted",
+                        fom = 20 august 2026,
+                        tom = 22 august 2026,
                         reiser =
                             listOf(
                                 BeregningsresultatReiseROAH(
@@ -325,10 +328,11 @@ object VedtaksdataRepositoryTestdata {
                                             utgifter = BigDecimal("245365"),
                                             vedtaksperioder =
                                                 listOf(
-                                                    OppstartVedtaksperiodeGrunnlag(
-                                                        id = samlingPeriodeId,
+                                                    VedtaksperiodeBeregning(
                                                         fom = 20 august 2026,
                                                         tom = 22 august 2026,
+                                                        målgruppe = FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE,
+                                                        aktivitet = AktivitetType.TILTAK,
                                                     ),
                                                 ),
                                         ),

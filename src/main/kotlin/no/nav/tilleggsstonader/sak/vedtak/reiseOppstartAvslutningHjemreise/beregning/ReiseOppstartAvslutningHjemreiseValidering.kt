@@ -3,8 +3,10 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.bere
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.kontrakter.felles.mergeSammenhengende
 import no.nav.tilleggsstonader.kontrakter.felles.overlapperEllerPåfølgesAv
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.sak.util.formatertPeriodeNorskFormat
+import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
@@ -19,13 +21,26 @@ object ReiseOppstartAvslutningHjemreiseValidering {
                 p1.overlapperEllerPåfølgesAv(p2)
             }
 
+    fun validerFinnesUtgifter(
+        oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
+        vedtakstype: TypeVedtak,
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ) {
+        // Tillat opphør av hele saken
+        if (vedtakstype == TypeVedtak.OPPHØR && oppfylteReiserInnenforVedtaksperiode.isEmpty() && vedtaksperioder.isEmpty()) return
+
+        brukerfeilHvis(oppfylteReiserInnenforVedtaksperiode.isEmpty()) {
+            "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+        }
+    }
+
     fun validerUtgiftHeleVedtaksperioden(
-        vedtaksperioder: List<Vedtaksperiode>,
-        utgifter: List<VilkårReise>,
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
     ) {
         val vedtaksperioderUtenOppfylteUtgifter =
             vedtaksperioder.filter { vedtaksperiode ->
-                utgifter.slåSammenPåfølgende().none { it.inneholder(vedtaksperiode) }
+                oppfylteReiserInnenforVedtaksperiode.slåSammenPåfølgende().none { it.inneholder(vedtaksperiode) }
             }
 
         brukerfeilHvisIkke(vedtaksperioderUtenOppfylteUtgifter.isEmpty()) {
@@ -33,7 +48,7 @@ object ReiseOppstartAvslutningHjemreiseValidering {
         }
     }
 
-    fun formulerFeilmelding(perioderUtenOppfylteUtgifter: List<Vedtaksperiode>): String {
+    fun formulerFeilmelding(perioderUtenOppfylteUtgifter: List<VedtaksperiodeBeregning>): String {
         val formatertePerioder = perioderUtenOppfylteUtgifter.map { it.formatertPeriodeNorskFormat() }
         val periodetekst =
             when (perioderUtenOppfylteUtgifter.size) {
@@ -47,11 +62,11 @@ object ReiseOppstartAvslutningHjemreiseValidering {
     }
 
     fun validerUtgifterStrekkerSegUtenforVedtaksperiodene(
-        utgifter: List<VilkårReise>,
+        oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
         vedtaksperioder: List<VedtaksperiodeBeregning>,
     ) {
         val alleUtgifterErInnenforVedtaksperioder =
-            utgifter.all { utgift ->
+            oppfylteReiserInnenforVedtaksperiode.all { utgift ->
                 vedtaksperioder
                     .mergeSammenhengendeReiseOppstartAvslutningHjemreise()
                     .any { it.inneholder(utgift) }

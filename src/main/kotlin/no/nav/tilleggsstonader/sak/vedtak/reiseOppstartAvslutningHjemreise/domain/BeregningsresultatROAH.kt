@@ -3,8 +3,7 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.doma
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
-import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
-import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
@@ -17,6 +16,10 @@ data class BeregningsresultatROAH(
 
 data class PeriodeMidlertidigBosted(
     val globalId: VilkårGlobalId,
+    val adresseOriginaltBosted: String,
+    val adresseMidlertidigBosted: String,
+    val fom: LocalDate,
+    val tom: LocalDate,
     val reiser: List<BeregningsresultatReiseROAH>,
 )
 
@@ -40,14 +43,14 @@ sealed interface BeregningsgrunnlagROAH {
     val tom: LocalDate
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
-    val vedtaksperioder: List<VedtaksperiodeGrunnlag>
+    val vedtaksperioder: List<VedtaksperiodeBeregning>
 }
 
 data class BeregningsgrunnlagOffentligTransport(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val utgifter: BigDecimal,
 ) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
@@ -57,7 +60,7 @@ data class BeregningsgrunnlagPrivatBil(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: Ekstrakostnader,
@@ -74,20 +77,6 @@ data class Ekstrakostnader(
     @get:JsonIgnore
     val totalsum: BigDecimal
         get() = listOfNotNull(bompenger, fergekostnad, parkering, piggdekkavgift).fold(BigDecimal.ZERO, BigDecimal::add)
-}
-
-data class VedtaksperiodeGrunnlag(
-    val id: VedtaksperiodeId,
-    val fom: LocalDate,
-    val tom: LocalDate,
-) {
-    constructor(
-        vedtaksperiode: Vedtaksperiode,
-    ) : this(
-        id = vedtaksperiode.id,
-        fom = vedtaksperiode.fom,
-        tom = vedtaksperiode.tom,
-    )
 }
 
 enum class Transportmiddel {

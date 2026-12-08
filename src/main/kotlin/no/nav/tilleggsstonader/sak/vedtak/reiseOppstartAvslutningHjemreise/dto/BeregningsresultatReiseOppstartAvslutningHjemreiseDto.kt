@@ -2,8 +2,8 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
-import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagROAH
@@ -11,11 +11,8 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domai
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Transportmiddel
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -52,14 +49,14 @@ sealed interface BeregningsgrunnlagROAHDto {
     val tom: LocalDate
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
-    val vedtaksperioder: List<VedtaksperiodeGrunnlag>
+    val vedtaksperioder: List<VedtaksperiodeBeregning>
 }
 
 data class BeregningsgrunnlagOffentligTransportDto(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val utgifter: BigDecimal,
 ) : BeregningsgrunnlagROAHDto {
     override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
@@ -69,7 +66,7 @@ data class BeregningsgrunnlagPrivatBilDto(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeGrunnlag>,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: EkstrakostnaderDto,
@@ -86,24 +83,19 @@ data class EkstrakostnaderDto(
 
 fun BeregningsresultatROAH.tilDto(
     beregningsplan: Beregningsplan,
-    vilkår: List<VilkårROAH>,
 ) = BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
-    perioder = this.perioder.map { it.tilDto(vilkår) },
+    perioder = this.perioder.map { it.tilDto() },
     beregningsplan = beregningsplan,
 )
 
-private fun PeriodeMidlertidigBosted.tilDto(vilkår: List<VilkårROAH>): PerioderMidlertidigBostedDto {
-    val relevantVilkår =
-        vilkår.filterIsInstance<VilkårMidlertidigBosted>().singleOrNull { it.globalId == this.globalId }
-            ?: feil("Fant ikke entydig bostedsvilkår for beregnet periode")
-    return PerioderMidlertidigBostedDto(
-        adresseOriginaltBosted = relevantVilkår.fakta.fraAdresse,
-        adresseMidlertidigBosted = relevantVilkår.fakta.tilAdresse,
-        fom = relevantVilkår.fom,
-        tom = relevantVilkår.tom,
+private fun PeriodeMidlertidigBosted.tilDto(): PerioderMidlertidigBostedDto =
+    PerioderMidlertidigBostedDto(
+        adresseOriginaltBosted = adresseOriginaltBosted,
+        adresseMidlertidigBosted = adresseMidlertidigBosted,
+        fom = fom,
+        tom = tom,
         reiser = this.reiser.map { it.tilDto() },
     )
-}
 
 private fun BeregningsresultatReiseROAH.tilDto() =
     BeregningsresultatReiseROAHDto(

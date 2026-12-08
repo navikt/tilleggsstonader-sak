@@ -68,8 +68,6 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.VedtakReiseTilSaml
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.tilDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.DagligReiseVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.VilkårDagligReise
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårROAH
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import no.nav.tilleggsstonader.sak.vedtak.flytting.dto.tilDto as tilFlyttingDto
@@ -78,7 +76,6 @@ import no.nav.tilleggsstonader.sak.vedtak.flytting.dto.tilDto as tilFlyttingDto
 class VedtakDtoMapper(
     private val vedtakService: VedtakService,
     private val dagligReiseVilkårService: DagligReiseVilkårService,
-    private val roahVilkårService: ROAHVilkårService,
 ) {
     fun toDto(
         vedtak: Vedtak,
@@ -131,7 +128,6 @@ class VedtakDtoMapper(
                     data = data,
                     tidligsteEndring = vedtak.tidligsteEndring,
                     forrigeIverksatteBehandlingId = forrigeIverksatteBehandlingId,
-                    vilkår = roahVilkårService.hentVilkårForBehandling(vedtak.behandlingId),
                 )
 
             is VedtakFlytting ->
@@ -328,7 +324,6 @@ class VedtakDtoMapper(
         data: VedtakReiseOppstartAvslutningHjemreise,
         tidligsteEndring: LocalDate?,
         forrigeIverksatteBehandlingId: BehandlingId?,
-        vilkår: List<VilkårROAH>,
     ): VedtakReiseOppstartAvslutningHjemreiseResponse =
         when (data) {
             is InnvilgelseReiseOppstartAvslutningHjemreise -> {
@@ -340,7 +335,6 @@ class VedtakDtoMapper(
                     beregningsresultat =
                         data.beregningsresultat.tilDto(
                             beregningsplan = data.beregningsplan,
-                            vilkår = vilkår,
                         ),
                     gjelderFraOgMed = data.vedtaksperioder.avkortPerioderFør(tidligsteEndring).minOfOrNull { it.fom },
                     gjelderTilOgMed = data.vedtaksperioder.avkortPerioderFør(tidligsteEndring).maxOfOrNull { it.tom },
