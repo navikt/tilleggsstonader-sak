@@ -110,7 +110,7 @@ class BehandlingService(
 
         val oppdatertBehandling = behandlingRepository.update(behandling.copy(status = status))
 
-        if (status == FERDIGSTILT) {
+        if (status == FERDIGSTILT && behandling.type != BehandlingType.KJØRELISTE) {
             val fagsakId = oppdatertBehandling.fagsakId
             val taAvVent = {
                 taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
