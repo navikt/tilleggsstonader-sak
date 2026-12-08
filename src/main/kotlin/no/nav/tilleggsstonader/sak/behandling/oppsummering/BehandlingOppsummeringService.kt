@@ -1,5 +1,7 @@
 package no.nav.tilleggsstonader.sak.behandling.oppsummering
 
+import no.nav.tilleggsstonader.kontrakter.felles.gjelderReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.domain.Avslag
@@ -9,6 +11,13 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtak
 import no.nav.tilleggsstonader.sak.vedtak.dto.tilDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårUtil.slåSammenSammenhengende
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeVilkårFakta
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaUbestemtType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
 import org.springframework.stereotype.Service
@@ -16,8 +25,10 @@ import java.time.LocalDate
 
 @Service
 class BehandlingOppsummeringService(
+    private val behandlingService: BehandlingService,
     private val vilkårperiodeService: VilkårperiodeService,
     private val vilkårService: VilkårService,
+    private val roahVilkårService: ROAHVilkårService,
     private val vedtakService: VedtakService,
 ) {
     fun hentBehandlingOppsummering(behandlingId: BehandlingId): BehandlingOppsummeringDto {
@@ -46,6 +57,10 @@ class BehandlingOppsummeringService(
         behandlingId: BehandlingId,
         tidligsteEndring: LocalDate?,
     ): List<Stønadsvilkår> {
+        val behandling = behandlingService.hentSaksbehandling(behandlingId)
+        if (behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
+            return oppsummerStønadsvilkårROAH(behandlingId = behandlingId, tidligsteEndring = tidligsteEndring)
+        }
         val vilkår = vilkårService.hentVilkår(behandlingId)
 
         // Tar kun med vilkår som overlapper eller er etter tidligsteEndring
@@ -75,6 +90,67 @@ class BehandlingOppsummeringService(
             )
         }
     }
+
+    /** Oppsummerer paraplyvilkårene med reisene som undervilkår. */
+    private fun oppsummerStønadsvilkårROAH(
+        behandlingId: BehandlingId,
+        tidligsteEndring: LocalDate?,
+    ): List<Stønadsvilkår> {
+        val paraplyvilkår = roahVilkårService.hentParaplyvilkår(behandlingId)
+        val relevanteVilkårIRevurdering =
+            paraplyvilkår.filter {
+                tomLikEllerEtterDatoForTidligsteEndring(
+                    tidligsteEndring = tidligsteEndring,
+                    tom = it.tom,
+                )
+            }
+        if (relevanteVilkårIRevurdering.isEmpty()) return emptyList()
+
+        return listOf(
+            Stønadsvilkår(
+                type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+                barnId = null,
+                vilkår =
+                    relevanteVilkårIRevurdering.map { paraply ->
+                        OppsummertVilkår(
+                            id = paraply.id,
+                            fom = paraply.fom,
+                            tom = paraply.tom,
+                            resultat = paraply.resultat,
+                            utgift = null,
+                            typeFakta = TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED,
+                            typeReiseformål = null,
+                            undervilkår =
+                                paraply.reiser
+                                    .filter {
+                                        tomLikEllerEtterDatoForTidligsteEndring(
+                                            tidligsteEndring = tidligsteEndring,
+                                            tom = it.tom,
+                                        )
+                                    }.sortedBy { it.fom }
+                                    .map { reise -> reise.tilOppsummertVilkår() },
+                        )
+                    },
+            ),
+        )
+    }
+
+    private fun VilkårReise.tilOppsummertVilkår() =
+        OppsummertVilkår(
+            id = id,
+            fom = fom,
+            tom = tom,
+            resultat = resultat,
+            utgift = null,
+            typeFakta =
+                when (fakta) {
+                    is FaktaOffentligTransport -> TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_OFFENTLIG_TRANSPORT
+                    is FaktaPrivatBil -> TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_PRIVAT_BIL
+                    is FaktaUbestemtType -> TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT
+                },
+            typeReiseformål = fakta.typeReiseformål,
+            undervilkår = emptyList(),
+        )
 
     private fun oppsummerVedtak(vedtak: Vedtak?): OppsummertVedtak? =
         vedtak?.data?.let { data ->

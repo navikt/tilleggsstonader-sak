@@ -3,7 +3,6 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutn
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
-import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.LagreVilkår
@@ -29,6 +28,7 @@ data class LagreVilkårROAHReiseDto(
     val fom: LocalDate,
     val tom: LocalDate?,
     val reiseId: ReiseId,
+    /** Brukes ikke. Reisen arver aktiviteten fra paraplyvilkåret. Beholdes til frontend slutter å sende den. */
     val aktivitetId: VilkårperiodeGlobalId,
     val svar: Map<RegelId, SvarOgBegrunnelseDto>,
     val fakta: FaktaROAHReiseDto,
@@ -39,19 +39,16 @@ data class LagreVilkårROAHReiseDto(
             fom = fom,
             tom = utledTom(),
             reiseId = reiseId,
-            aktivitetId = aktivitetId,
             svar = svar.mapValues { it.value.tilDomene() },
             fakta = fakta.mapTilFakta(),
             parentVilkår = parentVilkår,
         )
 
+    /** Oppstart og avslutning er én dag, så tom kan utelates. Domenet sjekker at tom er lik fom. */
     private fun utledTom(): LocalDate =
-        when (val typeReiseformål = fakta.typeReiseformål) {
+        when (fakta.typeReiseformål) {
             TypeReiseformål.HJEMREISE -> tom ?: brukerfeil("tom må settes for hjemreise")
-            TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING -> {
-                brukerfeilHvis(tom != null && tom != fom) { "Tom kan ikke settes til noe annet enn lik fom for $typeReiseformål" }
-                fom
-            }
+            TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING -> tom ?: fom
         }
 }
 
