@@ -24,10 +24,11 @@ class OpprettAndelerReiseOppstartAvslutningHjemreiseService(
         val beregningsresultat = vedtak.data.beregningsresultat
         val vedtaksperioder = vedtak.data.vedtaksperioder
         val aktiviteter = vilkårperiodeService.hentVilkårperioder(saksbehandling.id).aktiviteter
-        val reisevilkår = vilkårService
-            .hentOppfylteReiseOppstartAvslutningHjemreiseVilkår(saksbehandling.id)
-            .map { it.mapTilVilkårROAH() }
-            .filterIsInstance<VilkårReise>()
+        val reisevilkår =
+            vilkårService
+                .hentOppfylteReiseOppstartAvslutningHjemreiseVilkår(saksbehandling.id)
+                .map { it.mapTilVilkårROAH() }
+                .filterIsInstance<VilkårReise>()
 
         val andeler =
             beregningsresultat.perioder.flatMap { it.reiser }.map {
@@ -35,7 +36,7 @@ class OpprettAndelerReiseOppstartAvslutningHjemreiseService(
                     saksbehandling = saksbehandling,
                     vedtaksperioder = vedtaksperioder,
                     aktiviteter = aktiviteter,
-                    reisevilkår = reisevilkår
+                    reisevilkår = reisevilkår,
                 )
             }
 

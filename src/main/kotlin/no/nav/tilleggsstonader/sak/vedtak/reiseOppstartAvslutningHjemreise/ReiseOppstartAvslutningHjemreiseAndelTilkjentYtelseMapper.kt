@@ -25,12 +25,13 @@ fun BeregningsresultatReiseROAH.mapTilAndelTilkjentYtelse(
     reisevilkår: List<VilkårReise>,
     aktiviteter: List<Vilkårperiode>,
 ): AndelTilkjentYtelse {
-    val tiltaksvariant = finnTiltaksvariant(
-        stønadstype = saksbehandling.stønadstype,
-        reiseId = reiseId,
-        reisevilkår = reisevilkår,
-        aktiviteter = aktiviteter
-    )
+    val tiltaksvariant =
+        finnTiltaksvariant(
+            stønadstype = saksbehandling.stønadstype,
+            reiseId = reiseId,
+            reisevilkår = reisevilkår,
+            aktiviteter = aktiviteter,
+        )
 
     return lagAndelForROAH(
         saksbehandling = saksbehandling,
@@ -118,14 +119,15 @@ private fun finnTiltaksvariant(
     }
 
     val tilhørendeVilkår = reisevilkår.find { it.reiseId == reiseId } ?: feil("Fant ingen vilkår med reiseId=$reiseId")
-    val tilhørendeAktivitet = aktiviteter.find { it.globalId == tilhørendeVilkår.aktivitetId }
-        ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=${tilhørendeVilkår.aktivitetId}")
+    val tilhørendeAktivitet =
+        aktiviteter.find { it.globalId == tilhørendeVilkår.aktivitetId }
+            ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=${tilhørendeVilkår.aktivitetId}")
 
-    val tiltaksvariant = tilhørendeAktivitet.tiltaksvariant
-        ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
+    val tiltaksvariant =
+        tilhørendeAktivitet.tiltaksvariant
+            ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
 
     return tiltaksvariant
-
 }
 
 val tiltaksvariantTilTypeAndelReiseOppstartMap =

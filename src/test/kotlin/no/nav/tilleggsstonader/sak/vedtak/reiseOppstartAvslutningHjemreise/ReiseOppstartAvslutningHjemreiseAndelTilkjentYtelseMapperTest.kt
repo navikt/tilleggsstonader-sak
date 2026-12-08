@@ -228,24 +228,27 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         assertThat(andel.type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)
     }
 
-    private fun vilkårReise(reisedato: LocalDate, aktivitet: GeneriskVilkårperiode<AktivitetFaktaOgVurdering>) =
-        VilkårReise(
-            id = VilkårId.random(),
-            globalId = VilkårGlobalId.random(),
-            behandlingId = aktivitet.behandlingId,
-            aktivitetId = aktivitet.globalId,
-            reiseId = dummyReiseId,
-            fom = reisedato,
-            tom = reisedato,
-            resultat = Vilkårsresultat.OPPFYLT,
-            status = VilkårStatus.NY,
-            delvilkårsett = emptyList(),
-            fakta = FaktaOffentligTransport(
+    private fun vilkårReise(
+        reisedato: LocalDate,
+        aktivitet: GeneriskVilkårperiode<AktivitetFaktaOgVurdering>,
+    ) = VilkårReise(
+        id = VilkårId.random(),
+        globalId = VilkårGlobalId.random(),
+        behandlingId = aktivitet.behandlingId,
+        aktivitetId = aktivitet.globalId,
+        reiseId = dummyReiseId,
+        fom = reisedato,
+        tom = reisedato,
+        resultat = Vilkårsresultat.OPPFYLT,
+        status = VilkårStatus.NY,
+        delvilkårsett = emptyList(),
+        fakta =
+            FaktaOffentligTransport(
                 TypeReiseformål.OPPSTART,
                 nødvendigUtgift = NødvendigUtgift(erUtgiftenNødvendig = SvarJaNei.JA, begrunnelse = null),
                 utgifterOffentligTransport = 100.toBigDecimal(),
                 begrunnelse = "Begrunnelse",
             ),
-            parentVilkår = VilkårGlobalId.random(),
-        )
+        parentVilkår = VilkårGlobalId.random(),
+    )
 }
