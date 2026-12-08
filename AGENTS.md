@@ -27,6 +27,8 @@ Backend saksbehandlingssystem for tilleggsstønader (barnetilsyn, læremidler, b
 ./gradlew build -PskipLint
 ```
 
+For å sjekke testresultatet, bruk `scripts/testsammendrag.sh [--tests ...]`. Det sletter gamle resultater, kjører testene og skriver ut antall og feil.
+
 ## Arkitektur
 
 ### Domeneoversikt
