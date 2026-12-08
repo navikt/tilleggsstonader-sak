@@ -15,8 +15,16 @@ import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.*
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.*
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.GeneriskVilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetFaktaOgVurdering
@@ -73,17 +81,19 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 ),
             )
 
-        val beregningsresultat = periodeMidlertidigBostedMedReise(
-            fom = reisedato,
-            reiser = listOf(
-                beregningsresultatOffentligTransport(
-                    reiseId = dummyReiseId,
-                    typeReiseformål = TypeReiseformål.OPPSTART,
-                    utgift = 40.toBigDecimal(),
-                    fom = reisedato
-                )
+        val beregningsresultat =
+            periodeMidlertidigBostedMedReise(
+                fom = reisedato,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = reisedato,
+                        ),
+                    ),
             )
-        )
 
         val andeler =
             beregningsresultat.mapTilAndelerTilkjentYtelse(
@@ -120,17 +130,19 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                     målgruppe = FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE,
                 ),
             )
-        val beregningsresultat = periodeMidlertidigBostedMedReise(
-            fom = lørdag,
-            reiser = listOf(
-                beregningsresultatOffentligTransport(
-                    reiseId = dummyReiseId,
-                    typeReiseformål = TypeReiseformål.OPPSTART,
-                    utgift = 40.toBigDecimal(),
-                    fom = lørdag
-                )
+        val beregningsresultat =
+            periodeMidlertidigBostedMedReise(
+                fom = lørdag,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = lørdag,
+                        ),
+                    ),
             )
-        )
 
         val andeler =
             beregningsresultat.mapTilAndelerTilkjentYtelse(
@@ -164,19 +176,21 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                     målgruppe = FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE,
                 ),
             )
-        val beregningsresultat = periodeMidlertidigBostedMedReise(
-            fom = startdato,
-            tom = sluttdato,
-            reiser = listOf(
-                beregningsresultatOffentligTransport(
-                    reiseId = dummyReiseId,
-                    typeReiseformål = TypeReiseformål.OPPSTART,
-                    utgift = 40.toBigDecimal(),
-                    fom = startdato,
-                    tom = sluttdato,
-                )
+        val beregningsresultat =
+            periodeMidlertidigBostedMedReise(
+                fom = startdato,
+                tom = sluttdato,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = startdato,
+                            tom = sluttdato,
+                        ),
+                    ),
             )
-        )
 
         val andeler =
             beregningsresultat.mapTilAndelerTilkjentYtelse(
@@ -206,18 +220,20 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             saksbehandling(
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR),
             )
-        val beregningsresultat = periodeMidlertidigBostedMedReise(
-            globalId = globalId,
-            fom = reisedato,
-            reiser = listOf(
-                beregningsresultatOffentligTransport(
-                    reiseId = dummyReiseId,
-                    typeReiseformål = TypeReiseformål.OPPSTART,
-                    utgift = 40.toBigDecimal(),
-                    fom = reisedato
-                )
+        val beregningsresultat =
+            periodeMidlertidigBostedMedReise(
+                globalId = globalId,
+                fom = reisedato,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = reisedato,
+                        ),
+                    ),
             )
-        )
 
         val andeler =
             beregningsresultat.mapTilAndelerTilkjentYtelse(
@@ -245,18 +261,20 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         resultat = Vilkårsresultat.OPPFYLT,
         status = VilkårStatus.NY,
         delvilkårsett = emptyList(),
-        fakta = FaktaMidlertidigBosted(
-            fraAdresse = "Adresse fra",
-            tilAdresse = "Adresse til",
-            antallHjemreiserOrdinærKvote = 4,
-            begrunnelseAntallHjemreiser = "Begrunnelse"
-        ),
-        reiser = listOf(
-            vilkårReise(
-                fom = fom,
-                tom = tom,
-            )
-        )
+        fakta =
+            FaktaMidlertidigBosted(
+                fraAdresse = "Adresse fra",
+                tilAdresse = "Adresse til",
+                antallHjemreiserOrdinærKvote = 4,
+                begrunnelseAntallHjemreiser = "Begrunnelse",
+            ),
+        reiser =
+            listOf(
+                vilkårReise(
+                    fom = fom,
+                    tom = tom,
+                ),
+            ),
     )
 
     private fun vilkårReise(
@@ -269,27 +287,28 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         egenVurdering = Vilkårsresultat.OPPFYLT,
         status = VilkårStatus.NY,
         delvilkårsett = emptyList(),
-        fakta = FaktaOffentligTransport(
-            TypeReiseformål.OPPSTART,
-            nødvendigUtgift = NødvendigUtgift(erUtgiftenNødvendig = SvarJaNei.JA, begrunnelse = null),
-            utgifterOffentligTransport = 100.toBigDecimal(),
-            begrunnelse = "Begrunnelse",
-        ),
-        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT
+        fakta =
+            FaktaOffentligTransport(
+                TypeReiseformål.OPPSTART,
+                nødvendigUtgift = NødvendigUtgift(erUtgiftenNødvendig = SvarJaNei.JA, begrunnelse = null),
+                utgifterOffentligTransport = 100.toBigDecimal(),
+                begrunnelse = "Begrunnelse",
+            ),
+        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
     )
 
     private fun periodeMidlertidigBostedMedReise(
         globalId: VilkårGlobalId = VilkårGlobalId.random(),
         fom: LocalDate,
         tom: LocalDate = fom,
-        reiser: List<BeregningsresultatReiseROAH>
+        reiser: List<BeregningsresultatReiseROAH>,
     ) = PeriodeMidlertidigBosted(
         globalId = globalId,
         adresseOriginaltBosted = "adresse",
         adresseMidlertidigBosted = "adresse",
         fom = fom,
         tom = tom,
-        reiser = reiser
+        reiser = reiser,
     )
 
     private fun beregningsresultatOffentligTransport(
@@ -300,13 +319,14 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         tom: LocalDate = fom,
     ) = BeregningsresultatReiseROAH(
         reiseId = reiseId,
-        grunnlag = BeregningsgrunnlagOffentligTransport(
-            typeReiseformål = typeReiseformål,
-            utgifter = utgift,
-            fom = fom,
-            tom = tom,
-            vedtaksperioder = emptyList(),
-        ),
-        beløp = utgift
+        grunnlag =
+            BeregningsgrunnlagOffentligTransport(
+                typeReiseformål = typeReiseformål,
+                utgifter = utgift,
+                fom = fom,
+                tom = tom,
+                vedtaksperioder = emptyList(),
+            ),
+        beløp = utgift,
     )
 }

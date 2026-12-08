@@ -12,7 +12,12 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.bereg
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesUtgifter
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgiftHeleVedtaksperioden
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.*
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Ekstrakostnader
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
@@ -46,12 +51,15 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
         val oppfylteParaplyvilkår = roahVilkårService.hentOppfylteParaplyvilkår(behandling.id)
 
-        val vilkårTilBeregning = oppfylteParaplyvilkår.map { vilkår ->
-            vilkår.copy(
-                reiser = vilkår.oppfylteReiser()
-                    .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioderBeregning)
-            )
-        }
+        val vilkårTilBeregning =
+            oppfylteParaplyvilkår.map { vilkår ->
+                vilkår.copy(
+                    reiser =
+                        vilkår
+                            .oppfylteReiser()
+                            .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioderBeregning),
+                )
+            }
 
         validerVilkår(
             vilkårTilBeregning = vilkårTilBeregning,
@@ -60,7 +68,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         )
 
         return BeregningsresultatROAH(
-            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning) }
+            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning) },
         )
     }
 
@@ -99,7 +107,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
                     utgifter = fakta.utgifterOffentligTransport,
                     vedtaksperioder =
                         vedtaksperioder
-                            .filter { it.overlapper(reise) }
+                            .filter { it.overlapper(reise) },
                 ),
             beløp = fakta.utgifterOffentligTransport,
         )
@@ -163,12 +171,12 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         validerFinnesUtgifter(
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
             vedtakstype = vedtakstype,
-            vedtaksperioder = vedtaksperioder
+            vedtaksperioder = vedtaksperioder,
         )
 
         validerUtgiftHeleVedtaksperioden(
             vedtaksperioder = vedtaksperioder,
-            oppfylteReiserInnenforVedtaksperiode = reisevilkår
+            oppfylteReiserInnenforVedtaksperiode = reisevilkår,
         )
 
         validerUtgifterStrekkerSegUtenforVedtaksperiodene(
@@ -176,7 +184,4 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             vedtaksperioder = vedtaksperioder,
         )
     }
-
-
-
 }

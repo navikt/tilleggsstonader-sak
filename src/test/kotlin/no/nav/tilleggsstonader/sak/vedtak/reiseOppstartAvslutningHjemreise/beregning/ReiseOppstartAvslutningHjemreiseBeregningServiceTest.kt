@@ -16,9 +16,19 @@ import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.*
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.*
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaReiseROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -65,48 +75,48 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         val paraplyId2 = VilkårGlobalId.random()
 
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        globalId = paraplyId1,
-                        aktivitetId = aktivitetId1,
-                        fom = 1 januar 2025,
-                        tom = 15 januar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 januar 2025,
-                                    tom = 15 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 500.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    globalId = paraplyId1,
+                    aktivitetId = aktivitetId1,
+                    fom = 1 januar 2025,
+                    tom = 15 januar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 januar 2025,
+                                tom = 15 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 500.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                    paraply(
-                        globalId = paraplyId2,
-                        aktivitetId = aktivitetId2,
-                        fom = 16 januar 2025,
-                        tom = 31 januar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 16 januar 2025,
-                                    tom = 31 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 200.toBigDecimal(),
-                                        ),
-                                ),
+                        ),
+                ),
+                paraply(
+                    globalId = paraplyId2,
+                    aktivitetId = aktivitetId2,
+                    fom = 16 januar 2025,
+                    tom = 31 januar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 16 januar 2025,
+                                tom = 31 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 200.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                        ),
+                ),
+            )
 
         val result =
             beregningService.beregn(
@@ -139,38 +149,38 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         val reiseId1 = ReiseId.random()
         val reiseId2 = ReiseId.random()
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        aktivitetId = aktivitetId,
-                        fom = 1 januar 2025,
-                        tom = 31 januar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = reiseId1,
-                                    fom = 1 januar 2025,
-                                    tom = 20 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 500.toBigDecimal(),
-                                        ),
-                                ),
-                                reise(
-                                    reiseId = reiseId2,
-                                    fom = 10 januar 2025,
-                                    tom = 31 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 200.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    aktivitetId = aktivitetId,
+                    fom = 1 januar 2025,
+                    tom = 31 januar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = reiseId1,
+                                fom = 1 januar 2025,
+                                tom = 20 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 500.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                            reise(
+                                reiseId = reiseId2,
+                                fom = 10 januar 2025,
+                                tom = 31 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 200.toBigDecimal(),
+                                    ),
+                            ),
+                        ),
+                ),
+            )
 
         val result =
             beregningService.beregn(
@@ -188,27 +198,27 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     fun `beregner privat bil riktig for ett vilkår`() {
         val aktivitetId = VilkårperiodeGlobalId.random()
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        aktivitetId = aktivitetId,
-                        fom = 1 januar 2025,
-                        tom = 31 januar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 januar 2025,
-                                    tom = 31 januar 2025,
-                                    fakta =
-                                        FaktaPrivatBil(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            reiseavstand = 20.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    aktivitetId = aktivitetId,
+                    fom = 1 januar 2025,
+                    tom = 31 januar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 januar 2025,
+                                tom = 31 januar 2025,
+                                fakta =
+                                    FaktaPrivatBil(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        reiseavstand = 20.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                        ),
+                ),
+            )
         every {
             satsPrivatBilProvider.finnRelevantKilometerSatsForPeriode(any())
         } returns SatsPrivatBil(1 januar 2025, tom = 31 januar 2025, beløp = 2.94.toBigDecimal())
@@ -224,7 +234,12 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         assertThat(resultat.perioder).hasSize(1)
         assertThat(resultat.perioder.single().reiser).hasSize(1)
 
-        with(resultat.perioder.single().reiser.single()) {
+        with(
+            resultat.perioder
+                .single()
+                .reiser
+                .single(),
+        ) {
             assertThat(beløp).isEqualTo(59.toBigDecimal())
             assertThat(reiseId).isEqualTo(dummyReiseId)
         }
@@ -233,46 +248,46 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     @Test
     fun `filtrerer bort vilkår som ikke overlapper vedtaksperiodene`() {
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        aktivitetId = VilkårperiodeGlobalId.random(),
-                        fom = 1 januar 2025,
-                        tom = 31 januar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 januar 2025,
-                                    tom = 31 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 300.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    aktivitetId = VilkårperiodeGlobalId.random(),
+                    fom = 1 januar 2025,
+                    tom = 31 januar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 januar 2025,
+                                tom = 31 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 300.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                    paraply(
-                        aktivitetId = VilkårperiodeGlobalId.random(),
-                        fom = 1 februar 2025,
-                        tom = 28 februar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 februar 2025,
-                                    tom = 28 februar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 200.toBigDecimal(),
-                                        ),
-                                ),
+                        ),
+                ),
+                paraply(
+                    aktivitetId = VilkårperiodeGlobalId.random(),
+                    fom = 1 februar 2025,
+                    tom = 28 februar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 februar 2025,
+                                tom = 28 februar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 200.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                        ),
+                ),
+            )
 
         val result =
             beregningService.beregn(
@@ -288,27 +303,27 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     @Test
     fun `kaster brukerfeil hvis reisen strekker seg utenfor vedtaksperioden`() {
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        aktivitetId = VilkårperiodeGlobalId.random(),
-                        fom = 1 januar 2025,
-                        tom = 5 februar 2025,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 januar 2025,
-                                    tom = 5 februar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 300.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    aktivitetId = VilkårperiodeGlobalId.random(),
+                    fom = 1 januar 2025,
+                    tom = 5 februar 2025,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 januar 2025,
+                                tom = 5 februar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 300.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                        ),
+                ),
+            )
 
         val feil =
             catchThrowableOfType<ApiFeil> {
@@ -350,28 +365,28 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
 
     private fun assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat: Vilkårsresultat) {
         every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-                listOf(
-                    paraply(
-                        aktivitetId = VilkårperiodeGlobalId.random(),
-                        fom = 1 januar 2025,
-                        tom = 31 januar 2025,
-                        resultat = resultat,
-                        reiser =
-                            listOf(
-                                reise(
-                                    reiseId = dummyReiseId,
-                                    fom = 1 januar 2025,
-                                    tom = 31 januar 2025,
-                                    fakta =
-                                        FaktaOffentligTransport(
-                                            typeReiseformål = TypeReiseformål.HJEMREISE,
-                                            nødvendigUtgift = nødvendigUtgift,
-                                            utgifterOffentligTransport = 300.toBigDecimal(),
-                                        ),
-                                ),
+            listOf(
+                paraply(
+                    aktivitetId = VilkårperiodeGlobalId.random(),
+                    fom = 1 januar 2025,
+                    tom = 31 januar 2025,
+                    resultat = resultat,
+                    reiser =
+                        listOf(
+                            reise(
+                                reiseId = dummyReiseId,
+                                fom = 1 januar 2025,
+                                tom = 31 januar 2025,
+                                fakta =
+                                    FaktaOffentligTransport(
+                                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                                        nødvendigUtgift = nødvendigUtgift,
+                                        utgifterOffentligTransport = 300.toBigDecimal(),
+                                    ),
                             ),
-                    ),
-                )
+                        ),
+                ),
+            )
 
         val feil =
             catchThrowableOfType<ApiFeil> {
