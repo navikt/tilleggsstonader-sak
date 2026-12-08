@@ -62,7 +62,14 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
 
         assertThat(paraply.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
         assertThat(paraply.status).isEqualTo(VilkårStatus.NY)
-        assertThat(paraply.fakta).isEqualTo(FaktaMidlertidigBostedDto(fraAdresse = "Adresse 1", tilAdresse = "Adresse 2"))
+        assertThat(paraply.fakta).isEqualTo(
+            FaktaMidlertidigBostedDto(
+                fraAdresse = "Adresse 1",
+                tilAdresse = "Adresse 2",
+                antallHjemreiserOrdinærKvote = 6,
+                begrunnelseAntallHjemreiser = "Begrunnelse",
+            ),
+        )
 
         val oppdatert =
             vilkårKall.oppdaterParaplyvilkår(
@@ -72,7 +79,14 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
             )
 
         assertThat(oppdatert.id).isEqualTo(paraply.id)
-        assertThat(oppdatert.fakta).isEqualTo(FaktaMidlertidigBostedDto(fraAdresse = "Adresse 3", tilAdresse = "Adresse 2"))
+        assertThat(oppdatert.fakta).isEqualTo(
+            FaktaMidlertidigBostedDto(
+                fraAdresse = "Adresse 3",
+                tilAdresse = "Adresse 2",
+                antallHjemreiserOrdinærKvote = 6,
+                begrunnelseAntallHjemreiser = "Begrunnelse",
+            ),
+        )
     }
 
     @Test
@@ -437,6 +451,8 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
             FaktaMidlertidigBostedDto(
                 fraAdresse = fraAdresse,
                 tilAdresse = "Adresse 2",
+                antallHjemreiserOrdinærKvote = 6,
+                begrunnelseAntallHjemreiser = "Begrunnelse",
             ),
     )
 

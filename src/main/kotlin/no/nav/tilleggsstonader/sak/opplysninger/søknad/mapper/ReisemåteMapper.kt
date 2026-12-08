@@ -18,6 +18,7 @@ object ReisemåteMapper {
                 reisemåte.unntakFraOffentligTransport?.let { unntak ->
                     UnntakFraOffentligTransport(
                         årsaker = unntak.årsaker?.verdier?.map { it.verdi },
+                        beskrivelseAvNødvendigUtstyr = unntak.beskrivelseAvNødvendigUtstyr?.verdi,
                         leveringOgHentingIBarnehage =
                             unntak.leveringOgHentingIBarnehage?.let {
                                 LeveringOgHentingIBarnehage(

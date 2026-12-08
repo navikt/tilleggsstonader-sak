@@ -25,6 +25,7 @@ import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.JournalførVedtaksbrevTask
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveDomain
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
@@ -104,7 +105,7 @@ class BeslutteVedtakStegTest {
         mockBrukerContext(innloggetBeslutter)
         taskSlot = mutableListOf()
         every { fagsakService.hentAktivIdent(any()) } returns fagsak.hentAktivIdent()
-        every { fagsakService.fagsakMedOppdatertPersonIdent(any()) } returns fagsak
+        every { fagsakService.fagsakMedOppdatertPersonIdent(any() as FagsakId) } returns fagsak
         every { taskService.save(capture(taskSlot)) } returns Task("", "", Properties())
         every { oppgaveService.hentOppgaveDomainSomIkkeErFerdigstilt(any(), any()) } returns oppgave
         // every { iverksettingDtoMapper.tilDto(any(), any()) } returns mockk()

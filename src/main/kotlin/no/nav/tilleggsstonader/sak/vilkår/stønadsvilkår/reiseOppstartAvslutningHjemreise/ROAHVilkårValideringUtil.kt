@@ -8,10 +8,13 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValid
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.mapTilVilkårROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeAktivitet
 
 /** Validering av vilkår for reise oppstart, avslutning og hjemreise (ROAH). Uten oppslag, slik at den kan enhetstestes. */
@@ -38,6 +41,7 @@ object ROAHVilkårValideringUtil {
         validerIkkeOverlappendeParaplyvilkår(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         if (nyttVilkår is LagreVilkårROAHReise) {
             validerReiseMotParaply(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
+            validerIkkeOverlappendeReiser(nyttVilkår, eksisterendeVilkår, vilkårIBehandling)
         }
         if (eksisterendeVilkår != null) {
             validerKanOppdatereVilkår(eksisterendeVilkår, nyttVilkår)
@@ -65,6 +69,30 @@ object ROAHVilkårValideringUtil {
             "Perioden hvor bruker bor borte overlapper med en annen periode hvor bruker bor borte på samme aktivitet"
         }
     }
+
+    /**
+     * Reiser i behandlingen kan ikke overlappe i tid. Unntaket er reiser med samme formål og nøyaktig lik fom og tom.
+     * Slettede reiser og reisen som oppdateres ignoreres.
+     */
+    internal fun validerIkkeOverlappendeReiser(
+        nyReise: LagreVilkårROAHReise,
+        eksisterendeVilkår: Vilkår?,
+        vilkårIBehandling: List<Vilkår>,
+    ) {
+        val overlapper =
+            vilkårIBehandling
+                .filter { it.type == VilkårType.ROAH_OPPSTART_AVSLUTNING || it.type == VilkårType.ROAH_HJEMREISE }
+                .filter { it.id != eksisterendeVilkår?.id && it.status != VilkårStatus.SLETTET }
+                .map { it.mapTilVilkårROAH() }
+                .filterIsInstance<VilkårReise>()
+                .any { it.overlapper(nyReise) && !it.erLikReise(nyReise) }
+        brukerfeilHvis(overlapper) {
+            "Reisen overlapper i tid med en annen reise. Ta kontakt med utviklerteamet hvis du mener det burde vært mulig."
+        }
+    }
+
+    private fun VilkårReise.erLikReise(nyReise: LagreVilkårROAHReise) =
+        fakta.typeReiseformål == nyReise.fakta.typeReiseformål && fom == nyReise.fom && tom == nyReise.tom
 
     private fun validerReiseMotParaply(
         nyttVilkår: LagreVilkårROAHReise,
@@ -140,6 +168,20 @@ object ROAHVilkårValideringUtil {
         brukerfeilHvis(antallUtenfor > 0) {
             "Perioden hvor bruker bor borte kan ikke endres fordi $antallUtenfor reise(r) ville havnet utenfor. " +
                 "Endre eller slett reisen først."
+        }
+    }
+
+    /** Antall hjemreiser innenfor ordinær kvote og begrunnelsen må være vurdert når paraplyvilkåret er oppfylt. */
+    internal fun validerAntallHjemreiser(
+        fakta: FaktaMidlertidigBosted,
+        resultat: Vilkårsresultat,
+    ) {
+        if (resultat != Vilkårsresultat.OPPFYLT) return
+        brukerfeilHvis(fakta.antallHjemreiserOrdinærKvote == null) {
+            "Antall hjemreiser innenfor ordinær kvote må fylles ut"
+        }
+        brukerfeilHvis(fakta.begrunnelseAntallHjemreiser.isNullOrBlank()) {
+            "Begrunnelse for antall hjemreiser må fylles ut"
         }
     }
 

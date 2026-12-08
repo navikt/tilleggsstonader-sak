@@ -200,7 +200,13 @@ fun IntegrationTest.gjennomførVilkårSteg(
                                         tom = aktivitet.tom,
                                         aktivitetId = aktivitet.globalId,
                                         svar = ROAHTestUtil.oppfylteSvarMidlertidigBostedDto(),
-                                        fakta = FaktaMidlertidigBostedDto(fraAdresse = "Adresse 1", tilAdresse = "Adresse 2"),
+                                        fakta =
+                                            FaktaMidlertidigBostedDto(
+                                                fraAdresse = "Adresse 1",
+                                                tilAdresse = "Adresse 2",
+                                                antallHjemreiserOrdinærKvote = 6,
+                                                begrunnelseAntallHjemreiser = "Begrunnelse",
+                                            ),
                                     ),
                                 ).globalId!!
                         }

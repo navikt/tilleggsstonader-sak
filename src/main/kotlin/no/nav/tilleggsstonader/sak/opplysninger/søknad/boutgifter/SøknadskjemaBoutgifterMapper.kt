@@ -144,17 +144,21 @@ class SøknadskjemaBoutgifterMapper(
                 }
             }
 
+    // Feltene til OppholdUtenforNorgeKontrakt skal egentlig være non-nullable, men kan komme som tom json-objekt fra fyll-ut
+    // erTomt() filtrerer vekk disse. Forventer at hvis objektet ikke er tomt, er alle felter satt.
     private fun mapOpphold(opphold: OppholdUtenforNorgeKontrakt?): List<OppholdUtenforNorge> =
-        opphold?.let {
-            listOf(
-                OppholdUtenforNorge(
-                    land = it.land.value,
-                    årsak = mapÅrsakOppholdUtenforNorge(it.arsakOppholdUtenforNorge),
-                    fom = it.periode.fom,
-                    tom = it.periode.tom,
-                ),
-            )
-        } ?: emptyList()
+        opphold
+            ?.takeUnless { it.erTomt() }
+            ?.let {
+                listOf(
+                    OppholdUtenforNorge(
+                        land = it.land!!.value,
+                        årsak = mapÅrsakOppholdUtenforNorge(it.arsakOppholdUtenforNorge!!),
+                        fom = it.periode!!.fom,
+                        tom = it.periode!!.tom,
+                    ),
+                )
+            } ?: emptyList()
 
     private fun mapAktivitet(aktiviteter: Aktiviteter): AktivitetAvsnitt {
         val aktivitet = aktiviteter.aktiviteterOgMaalgruppe.aktivitet

@@ -35,7 +35,12 @@ class PdlClientTest {
         fun initClass() {
             wiremockServerItem = WireMockServer(wireMockConfig().dynamicPort())
             wiremockServerItem.start()
-            pdlClient = PdlClient(URI.create(wiremockServerItem.baseUrl()), restTemplate, restTemplate)
+            pdlClient =
+                PdlClientImpl(
+                    pdlUrl = URI.create(wiremockServerItem.baseUrl()),
+                    restTemplate = restTemplate,
+                    restTemplateTokenX = restTemplate,
+                )
         }
 
         @AfterAll

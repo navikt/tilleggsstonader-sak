@@ -62,6 +62,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinge
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAAP
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAAPLæremidler
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAktivitetspenger
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAktivitetspengerLæremidler
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingAldersVilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingDekketAvAnnetRegelverk
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingHarRettTilUtstyrsstipend
@@ -178,7 +179,11 @@ object VilkårperiodeTestUtil {
 
             MålgruppeType.AKTIVITETSPENGER ->
                 AktivitetspengerPassAvBarn(
-                    vurderinger = VurderingAktivitetspenger(dekketAvAnnetRegelverk = dekketAvAnnetRegelverk),
+                    vurderinger =
+                        VurderingAktivitetspenger(
+                            dekketAvAnnetRegelverk = dekketAvAnnetRegelverk,
+                            aldersvilkår = aldersvilkår,
+                        ),
                 )
 
             MålgruppeType.DAGPENGER -> DagpengerDagligReiseTsr()
@@ -242,7 +247,11 @@ object VilkårperiodeTestUtil {
 
             MålgruppeType.AKTIVITETSPENGER ->
                 AktivitetspengerLæremidler(
-                    vurderinger = VurderingAktivitetspenger(dekketAvAnnetRegelverk = dekketAvAnnetRegelverk),
+                    vurderinger =
+                        VurderingAktivitetspengerLæremidler(
+                            dekketAvAnnetRegelverk = dekketAvAnnetRegelverk,
+                            aldersvilkår = aldersvilkår,
+                        ),
                 )
 
             MålgruppeType.DAGPENGER -> DagpengerDagligReiseTsr()
