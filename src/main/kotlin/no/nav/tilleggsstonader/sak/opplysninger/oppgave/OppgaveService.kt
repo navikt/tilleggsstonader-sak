@@ -125,7 +125,7 @@ class OppgaveService(
                     navn = personer.visningsnavnFor(oppgave),
                     behandlingMetadata = metadata,
                     venterPå = sattPåVent?.årsaker,
-                    sattPåVentAv = behandling?.sporbar?.opprettetAv,
+                    sattPåVentAv = sattPåVent?.sporbar?.opprettetAv,
                     sattPåventKommentar = sattPåVent?.kommentar,
                 )
         }
