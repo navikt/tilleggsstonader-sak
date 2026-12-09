@@ -335,7 +335,7 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
         settPåVentRepository.update(aktivSettPåVent.copy(årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING)))
 
         testWithBrukerContext(dummySaksbehandler) {
-            taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsak.id)
+            taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(behandling.id)
         }
 
         assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.UTREDES)

@@ -5,6 +5,7 @@ import no.nav.tilleggsstonader.kontrakter.felles.behandlendeEnhet
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.OppdaterPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentResponse
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
@@ -14,6 +15,7 @@ import no.nav.tilleggsstonader.sak.behandling.historikk.domain.StegUtfall
 import no.nav.tilleggsstonader.sak.behandling.vent.SettBehandlingPåVentOppgaveMetadata.OppdaterOppgave
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.statistikk.task.BehandlingsstatistikkTask
 import org.springframework.stereotype.Service
@@ -29,6 +31,24 @@ class SettPåVentService(
     private val settPåVentRepository: SettPåVentRepository,
     private val fagsakservice: FagsakService,
 ) {
+    fun finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId: FagsakId): Behandling? =
+        behandlingService
+            .hentBehandlinger(fagsakId)
+            .filter { it.status == BehandlingStatus.SATT_PÅ_VENT }
+            .sortedWith(compareBy<Behandling> { it.sporbar.opprettetTid }.thenBy { it.id.toString() })
+            .firstOrNull {
+                settPåVentRepository.findByBehandlingIdAndAktivIsTrue(it.id)?.årsaker ==
+                    listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING)
+            }
+
+    fun opprettTaAvVentTaskHvisBehandlingVenterPåAnnenBehandling(
+        fagsakId: FagsakId,
+        utløsendeBehandlingId: BehandlingId,
+    ) {
+        val ventendeBehandling = finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId) ?: return
+        taskService.save(TaAvVentBehandlingTask.opprettTask(ventendeBehandling.id, utløsendeBehandlingId))
+    }
+
     fun hentStatusSettPåVent(behandlingId: BehandlingId): StatusPåVentDto {
         val settPåVent =
             finnAktivSattPåVent(behandlingId)
@@ -129,6 +149,13 @@ class SettPåVentService(
         val settPåVent =
             finnAktivSattPåVent(behandlingId)
                 ?: error("Finner ikke settPåVent for behandling=$behandlingId")
+
+        brukerfeilHvis(
+            (ÅrsakSettPåVent.ANNEN_BEHANDLING in dto.årsaker || ÅrsakSettPåVent.ANNEN_BEHANDLING in settPåVent.årsaker) &&
+                dto.årsaker != settPåVent.årsaker,
+        ) {
+            "Årsaken annen behandling kan bare endres automatisk."
+        }
 
         if (harEndretÅrsaker(settPåVent, dto) || harEndretKommentar(settPåVent, dto)) {
             opprettHistorikkInnslag(

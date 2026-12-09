@@ -4,7 +4,6 @@ import no.nav.familie.prosessering.AsyncTaskStep
 import no.nav.familie.prosessering.TaskStepBeskrivelse
 import no.nav.familie.prosessering.domene.Task
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
-import no.nav.tilleggsstonader.sak.behandling.vent.TaAvVentService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import org.springframework.stereotype.Service
 import java.util.Properties
@@ -20,12 +19,10 @@ import java.util.Properties
 class FerdigstillBehandlingTask(
     private val stegService: StegService,
     private val ferdigstillBehandlingSteg: FerdigstillBehandlingSteg,
-    private val taAvVentService: TaAvVentService,
 ) : AsyncTaskStep {
     override fun doTask(task: Task) {
         val behandlingId = BehandlingId.fromString(task.payload)
-        val ferdigstiltBehandling = stegService.håndterSteg(behandlingId, ferdigstillBehandlingSteg)
-        taAvVentService.taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(ferdigstiltBehandling.fagsakId)
+        stegService.håndterSteg(behandlingId, ferdigstillBehandlingSteg)
     }
 
     companion object {

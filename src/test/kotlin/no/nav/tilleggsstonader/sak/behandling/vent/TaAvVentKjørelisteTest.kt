@@ -48,6 +48,8 @@ class TaAvVentKjørelisteTest {
             oppgaveService = oppgaveService,
             fagsakService = fagsakService,
             stegService = stegService,
+            settPåVentService = mockk(relaxed = true),
+            advisoryLockService = mockk(relaxed = true),
         )
 
     @ParameterizedTest

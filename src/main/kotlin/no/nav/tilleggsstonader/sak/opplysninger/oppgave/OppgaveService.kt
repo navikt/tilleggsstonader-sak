@@ -24,8 +24,6 @@ import no.nav.tilleggsstonader.libs.spring.cache.getCachedOrLoad
 import no.nav.tilleggsstonader.libs.spring.cache.getValue
 import no.nav.tilleggsstonader.libs.unleash.UnleashService
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
-import no.nav.tilleggsstonader.sak.behandling.BehandlingService
-import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentRepository
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
@@ -62,7 +60,6 @@ class OppgaveService(
     private val klageService: KlageService,
     private val ytelseService: YtelseService,
     private val unleashService: UnleashService,
-    private val behandlingService: BehandlingService,
     private val settPåVentRepository: SettPåVentRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -107,18 +104,27 @@ class OppgaveService(
     private fun finnOppgaveMetadata(oppgaver: List<Oppgave>): Map<Long, OppgaveMetadata> {
         val personer = personService.hentPersonKortBolk(oppgaver.mapNotNull { it.ident }.distinct())
         val behandlingMetadata = finnOppgaveBehandlingMetadata(oppgaver)
+        val behandlingIder =
+            oppgaver
+                .filterNot { Behandlingstype.erKlage(it.behandlingstype) }
+                .mapNotNull { behandlingMetadata[it.id]?.behandlingId?.let(::BehandlingId) }
+                .distinct()
+        val aktiveVenteposter =
+            if (behandlingIder.isEmpty()) {
+                emptyList()
+            } else {
+                settPåVentRepository.finnAktivePåVentForBehandlingIder(behandlingIder)
+            }
+        val venteposterPerBehandling = aktiveVenteposter.associateBy { it.behandlingId }
+
         return oppgaver.associate { oppgave ->
             val metadata = behandlingMetadata[oppgave.id]
-            val behandling =
+            val sattPåVent =
                 if (Behandlingstype.erKlage(oppgave.behandlingstype)) {
                     null
                 } else {
-                    metadata?.behandlingId?.let { behandlingService.hentBehandling(BehandlingId(it)) }
+                    metadata?.behandlingId?.let { venteposterPerBehandling[BehandlingId(it)] }
                 }
-            val sattPåVent =
-                behandling
-                    ?.takeIf { it.status == BehandlingStatus.SATT_PÅ_VENT }
-                    ?.let { settPåVentRepository.findByBehandlingIdAndAktivIsTrue(it.id) }
 
             oppgave.id to
                 OppgaveMetadata(

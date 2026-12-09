@@ -19,7 +19,7 @@ import no.nav.tilleggsstonader.sak.behandlingsflyt.StegService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
+import no.nav.tilleggsstonader.sak.infrastruktur.database.AdvisoryLockService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.fristBehandleSakOppgave
 import org.slf4j.LoggerFactory
@@ -36,6 +36,8 @@ class TaAvVentService(
     private val oppgaveService: OppgaveService,
     private val fagsakService: FagsakService,
     private val stegService: StegService,
+    private val settPåVentService: SettPåVentService,
+    private val advisoryLockService: AdvisoryLockService,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -111,21 +113,14 @@ class TaAvVentService(
             )
 
     @Transactional
-    fun taAvVentEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId: FagsakId) {
-        val behandlingSomSkalTasAvVent =
-            behandlingService
-                .hentBehandlinger(fagsakId)
-                .filter { it.status == BehandlingStatus.SATT_PÅ_VENT }
-                .sortedBy { it.sporbar.opprettetTid }
-                .firstOrNull { behandling ->
-                    settPåVentRepository
-                        .findByBehandlingIdAndAktivIsTrue(behandling.id)
-                        ?.årsaker
-                        ?.contains(ÅrsakSettPåVent.ANNEN_BEHANDLING) == true
-                }
-
-        behandlingSomSkalTasAvVent?.let {
-            taAvVent(it.id, TaAvVentDto())
+    fun taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId: BehandlingId) {
+        val fagsakId = behandlingService.hentBehandling(behandlingId).fagsakId
+        advisoryLockService.lockForTransaction(fagsakId) {
+            val eldste = settPåVentService.finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
+            if (eldste?.id != behandlingId || behandlingService.hentBehandlinger(fagsakId).any { it.erAktiv() }) {
+                return@lockForTransaction
+            }
+            taAvVent(behandlingId, TaAvVentDto(skalTilordnesRessurs = false))
         }
     }
 
