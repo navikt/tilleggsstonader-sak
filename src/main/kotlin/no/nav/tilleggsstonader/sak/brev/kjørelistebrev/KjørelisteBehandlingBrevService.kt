@@ -3,29 +3,33 @@ package no.nav.tilleggsstonader.sak.brev.kjørelistebrev
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
+import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingMetode
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
-import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
-import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.BehandlerRolle
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
 import no.nav.tilleggsstonader.sak.interntVedtak.HtmlifyClient
 import no.nav.tilleggsstonader.sak.journalføring.FamilieDokumentClient
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
-import no.nav.tilleggsstonader.sak.tilgang.TilgangService
+import no.nav.tilleggsstonader.sak.opplysninger.tilordnetSaksbehandler.TilordnetSaksbehandlerClient
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.PrivatBilOppsummertBeregningDto
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.finnSatserBruktIBeregning
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.oppsummerBeregningPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørDagligReise
+import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
+import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.domain.TotrinnInternStatus
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 
+/**
+ * Brevet lagres ikke. Det genereres på nytt fra metadata og gjeldende data hver gang det trengs.
+ * Bare metadata (begrunnelse) lagres i [KjørelisteBehandlingBrevRepository].
+ */
 @Service
 class KjørelisteBehandlingBrevService(
     private val kjørelisteBehandlingBrevRepository: KjørelisteBehandlingBrevRepository,
@@ -34,27 +38,23 @@ class KjørelisteBehandlingBrevService(
     private val personService: PersonService,
     private val vedtakService: VedtakService,
     private val behandlingService: BehandlingService,
-    private val tilgangService: TilgangService,
+    private val totrinnskontrollService: TotrinnskontrollService,
     private val oppgaveService: OppgaveService,
+    private val tilordnetSaksbehandlerClient: TilordnetSaksbehandlerClient,
 ) {
-    fun hentEllerGenererBrev(behandlingId: BehandlingId): KjørelisteBehandlingBrev {
+    fun opprettMetadataHvisDetIkkeFinnes(behandlingId: BehandlingId): KjørelisteBehandlingBrevMetadata =
+        kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
+            ?: kjørelisteBehandlingBrevRepository.insert(KjørelisteBehandlingBrevMetadata(behandlingId = behandlingId))
+
+    fun genererBrev(behandlingId: BehandlingId): KjørelisteBehandlingBrev {
         val saksbehandling = behandlingService.hentSaksbehandling(behandlingId)
-        val eksisterendeBrev = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
+        val metadata = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
 
-        if (saksbehandling.status.behandlingErLåstForVidereRedigering()) {
-            brukerfeilHvis(eksisterendeBrev == null) {
-                "Finner ikke kjørelistebrev for behandlingId=$behandlingId. Det er nok fordi et brev ikke har blitt laget enda."
-            }
-            if (saksbehandling.status == BehandlingStatus.FATTER_VEDTAK &&
-                skalSetteInnloggetSomBeslutter(saksbehandling, eksisterendeBrev)
-            ) {
-                return lagreBrevMedInnloggetBeslutter(saksbehandling, eksisterendeBrev)
-            }
-
-            return eksisterendeBrev
+        brukerfeilHvis(metadata == null && saksbehandling.status.behandlingErLåstForVidereRedigering()) {
+            "Finner ikke kjørelistebrev for behandlingId=$behandlingId. Det er nok fordi et brev ikke har blitt laget enda."
         }
 
-        return lagreBrevMedInnloggetSaksbehandler(saksbehandling, eksisterendeBrev?.begrunnelse, eksisterendeBrev)
+        return generer(saksbehandling, metadata ?: KjørelisteBehandlingBrevMetadata(behandlingId = behandlingId))
     }
 
     fun oppdaterBegrunnelseOgGenererBrev(
@@ -63,117 +63,94 @@ class KjørelisteBehandlingBrevService(
     ): KjørelisteBehandlingBrev {
         val saksbehandling = behandlingService.hentSaksbehandling(behandlingId)
         saksbehandling.status.validerKanBehandlingRedigeres()
-        val eksisterendeBrev = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
-        val begrunnelse = normaliserBegrunnelseFraRequest(begrunnelseFraRequest)
-        return lagreBrevMedInnloggetSaksbehandler(saksbehandling, begrunnelse, eksisterendeBrev)
+
+        val begrunnelse = begrunnelseFraRequest.trim().takeIf { it.isNotEmpty() }
+        val eksisterende = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
+        val metadata =
+            if (eksisterende != null) {
+                kjørelisteBehandlingBrevRepository.update(eksisterende.copy(begrunnelse = begrunnelse))
+            } else {
+                kjørelisteBehandlingBrevRepository.insert(
+                    KjørelisteBehandlingBrevMetadata(behandlingId = behandlingId, begrunnelse = begrunnelse),
+                )
+            }
+
+        return generer(saksbehandling, metadata)
     }
 
-    fun lagSaksbehandlerbrev(saksbehandling: Saksbehandling): KjørelisteBehandlingBrev {
-        saksbehandling.status.validerKanBehandlingRedigeres()
-        val eksisterendeBrev = hentBrev(saksbehandling.id)
-        return lagreBrevMedInnloggetSaksbehandler(saksbehandling, eksisterendeBrev.begrunnelse, eksisterendeBrev)
-    }
-
-    fun lagEndeligBeslutterbrev(saksbehandling: Saksbehandling) {
-        feilHvis(saksbehandling.steg != StegType.BESLUTTE_VEDTAK || saksbehandling.status != BehandlingStatus.FATTER_VEDTAK) {
-            "Behandling er i feil steg=${saksbehandling.steg} status=${saksbehandling.status}"
-        }
-        feilHvis(saksbehandling.behandlingMetode != BehandlingMetode.MANUELL) {
-            "Kan ikke lage beslutterbrev for kjørelistebehandling=${saksbehandling.id} som ikke er manuell"
-        }
-
-        val brev = hentBrev(saksbehandling.id)
-
-        // Deresom beslutter i brevet allerede er satt til den innloggede brukeren trenger vi ikke å lagre det på nytt
-        if (brev.saksbehandlersignatur == null || brev.beslutterIdent == SikkerhetContext.hentSaksbehandler()) {
-            return
-        }
-
-        lagreBrevMedInnloggetBeslutter(saksbehandling, brev)
-    }
-
-    private fun normaliserBegrunnelseFraRequest(begrunnelseFraRequest: String): String? =
-        begrunnelseFraRequest.takeIf { it.isNotBlank() }?.trim()
-
-    fun hentBrev(behandlingId: BehandlingId): KjørelisteBehandlingBrev {
-        val brev = kjørelisteBehandlingBrevRepository.findByBehandlingId(behandlingId)
-
-        brukerfeilHvis(brev == null) {
-            "Finner ikke kjørelistebrev for behandlingId=$behandlingId. Det er nok fordi et brev ikke har blitt laget enda."
-        }
-
-        return brev
-    }
-
-    private fun skalSetteInnloggetSomBeslutter(
+    private fun generer(
         saksbehandling: Saksbehandling,
-        brev: KjørelisteBehandlingBrev,
-    ): Boolean {
-        if (saksbehandling.behandlingMetode != BehandlingMetode.MANUELL || brev.saksbehandlersignatur == null) {
-            return false
-        }
-
-        val innloggetSaksbehandlerIdent = SikkerhetContext.hentSaksbehandler()
-        val erBeslutter = tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER)
-
-        return erBeslutter &&
-            innloggetSaksbehandlerIdent != brev.saksbehandlerIdent &&
-            innloggetSaksbehandlerIdent != brev.beslutterIdent &&
-            eierGodkjenneVedtakOppgave(saksbehandling.id, innloggetSaksbehandlerIdent)
+        metadata: KjørelisteBehandlingBrevMetadata,
+    ): KjørelisteBehandlingBrev {
+        val html = genererHtml(saksbehandling, metadata.begrunnelse, utledSignaturer(saksbehandling))
+        return KjørelisteBehandlingBrev(pdf = familieDokumentClient.genererPdf(html), metadata = metadata)
     }
-
-    private fun eierGodkjenneVedtakOppgave(
-        behandlingId: BehandlingId,
-        innlogget: String,
-    ): Boolean =
-        oppgaveService
-            .hentOppgaveDomainSomIkkeErFerdigstilt(behandlingId, Oppgavetype.GodkjenneVedtak)
-            ?.tilordnetSaksbehandler == innlogget
-
-    private fun lagreBrevMedInnloggetSaksbehandler(
-        saksbehandling: Saksbehandling,
-        begrunnelse: String?,
-        eksisterendeBrev: KjørelisteBehandlingBrev?,
-    ): KjørelisteBehandlingBrev =
-        lagreBrev(
-            saksbehandling = saksbehandling,
-            begrunnelse = begrunnelse,
-            eksisterendeBrev = eksisterendeBrev,
-            signaturer =
-                Signaturer(
-                    saksbehandlerIdent = SikkerhetContext.hentSaksbehandlerEllerSystembruker(),
-                    saksbehandlersignatur =
-                        if (saksbehandling.behandlingMetode == BehandlingMetode.AUTOMATISK) {
-                            null
-                        } else {
-                            SikkerhetContext.hentSaksbehandlerNavn(strict = true)
-                        },
-                ),
-        )
-
-    private fun lagreBrevMedInnloggetBeslutter(
-        saksbehandling: Saksbehandling,
-        brev: KjørelisteBehandlingBrev,
-    ): KjørelisteBehandlingBrev =
-        lagreBrev(
-            saksbehandling = saksbehandling,
-            begrunnelse = brev.begrunnelse,
-            eksisterendeBrev = brev,
-            signaturer =
-                Signaturer(
-                    saksbehandlerIdent = brev.saksbehandlerIdent,
-                    saksbehandlersignatur = brev.saksbehandlersignatur,
-                    beslutterIdent = SikkerhetContext.hentSaksbehandler(),
-                    besluttersignatur = SikkerhetContext.hentSaksbehandlerNavn(strict = true),
-                ),
-        )
 
     private data class Signaturer(
-        val saksbehandlerIdent: String,
-        val saksbehandlersignatur: String?,
-        val beslutterIdent: String? = null,
+        val saksbehandlersignatur: String? = null,
         val besluttersignatur: String? = null,
     )
+
+    /**
+     * - Automatisk behandling: ingen signaturer.
+     * - Under saksbehandling: innlogget saksbehandler.
+     * - Hos beslutter: saksbehandler som sendte til beslutter, og beslutter som eier godkjenningsoppgaven.
+     *   Hvem som leser brevet påvirker ikke signaturene.
+     * - Etter godkjenning: saksbehandler og beslutter fra den godkjente totrinnskontrollen.
+     */
+    private fun utledSignaturer(saksbehandling: Saksbehandling): Signaturer {
+        if (saksbehandling.behandlingMetode != BehandlingMetode.MANUELL) {
+            return Signaturer()
+        }
+
+        if (!saksbehandling.status.behandlingErLåstForVidereRedigering()) {
+            return Signaturer(saksbehandlersignatur = SikkerhetContext.hentSaksbehandlerNavn(strict = true))
+        }
+
+        val totrinnskontroll = totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id)
+        val saksbehandlerIdent = totrinnskontroll?.saksbehandler?.takeIf { kanSignere(it) }
+
+        return when {
+            saksbehandling.status == BehandlingStatus.FATTER_VEDTAK &&
+                totrinnskontroll?.status == TotrinnInternStatus.KAN_FATTE_VEDTAK -> {
+                feilHvis(saksbehandlerIdent == null) {
+                    "Fant ikke saksbehandler for kjørelistebrev i behandling=${saksbehandling.id}"
+                }
+                val beslutterIdent =
+                    oppgaveService
+                        .hentOppgaveDomainSomIkkeErFerdigstilt(saksbehandling.id, Oppgavetype.GodkjenneVedtak)
+                        ?.tilordnetSaksbehandler
+                        ?.takeIf { kanSignere(it) && it != saksbehandlerIdent }
+                Signaturer(
+                    saksbehandlersignatur = hentNavn(saksbehandlerIdent),
+                    besluttersignatur = beslutterIdent?.let { hentNavn(it) },
+                )
+            }
+
+            totrinnskontroll?.status == TotrinnInternStatus.GODKJENT -> {
+                val beslutterIdent = totrinnskontroll.beslutter?.takeIf { kanSignere(it) }
+                feilHvis(saksbehandlerIdent == null || beslutterIdent == null) {
+                    "Mangler saksbehandler eller beslutter for godkjent kjørelistebehandling=${saksbehandling.id}"
+                }
+                Signaturer(
+                    saksbehandlersignatur = hentNavn(saksbehandlerIdent),
+                    besluttersignatur = hentNavn(beslutterIdent),
+                )
+            }
+
+            else ->
+                feil(
+                    "Kan ikke utlede signaturer for kjørelistebrev i behandling=${saksbehandling.id} " +
+                        "med status=${saksbehandling.status} og totrinnskontroll=${totrinnskontroll?.status}",
+                )
+        }
+    }
+
+    // Systembrukeren (VL) skal aldri signere brev
+    private fun kanSignere(ident: String) = ident.isNotBlank() && ident != SikkerhetContext.SYSTEM_FORKORTELSE
+
+    private fun hentNavn(navIdent: String): String =
+        tilordnetSaksbehandlerClient.hentSaksbehandlerInfo(navIdent).let { "${it.fornavn} ${it.etternavn}" }
 
     private fun genererHtml(
         saksbehandling: Saksbehandling,
@@ -191,6 +168,7 @@ class KjørelisteBehandlingBrevService(
         val oppsummertBeregning =
             oppsummerBeregningPrivatBil(beregningsresultatPrivatBil, rammevedtak)
                 .filtrerBortPerioderFraTidligereVedtak()
+
         val request =
             KjørelisteBehandlingBrevRequest(
                 navn = personService.hentVisningsnavnForPerson(saksbehandling.ident),
@@ -221,39 +199,4 @@ class KjørelisteBehandlingBrevService(
                     .map { reise -> reise.copy(perioder = reise.perioder.filter { !it.fraTidligereVedtak }) }
                     .filter { it.perioder.isNotEmpty() },
         )
-
-    private fun lagreBrev(
-        saksbehandling: Saksbehandling,
-        begrunnelse: String?,
-        eksisterendeBrev: KjørelisteBehandlingBrev?,
-        signaturer: Signaturer,
-    ): KjørelisteBehandlingBrev {
-        val html = genererHtml(saksbehandling, begrunnelse, signaturer)
-        val pdf =
-            if (eksisterendeBrev != null && eksisterendeBrev.saksbehandlerHtml == html) {
-                eksisterendeBrev.pdf.bytes
-            } else {
-                familieDokumentClient.genererPdf(html)
-            }
-
-        val brev =
-            KjørelisteBehandlingBrev(
-                behandlingId = saksbehandling.id,
-                saksbehandlerHtml = html,
-                pdf = Fil(pdf),
-                saksbehandlerIdent = signaturer.saksbehandlerIdent,
-                saksbehandlersignatur = signaturer.saksbehandlersignatur,
-                beslutterIdent = signaturer.beslutterIdent,
-                besluttersignatur = signaturer.besluttersignatur,
-                begrunnelse = begrunnelse,
-            )
-
-        if (eksisterendeBrev != null) {
-            kjørelisteBehandlingBrevRepository.update(brev)
-        } else {
-            kjørelisteBehandlingBrevRepository.insert(brev)
-        }
-
-        return brev
-    }
 }

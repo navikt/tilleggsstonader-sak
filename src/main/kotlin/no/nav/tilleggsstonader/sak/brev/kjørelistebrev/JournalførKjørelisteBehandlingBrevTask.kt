@@ -36,10 +36,10 @@ class JournalførKjørelisteBehandlingBrevTask(
             "Forventer at behandlingstype skal være ${BehandlingType.KJØRELISTE}"
         }
 
-        val brev = kjørelisteBehandlingBrevService.hentBrev(behandlingId)
+        val brev = kjørelisteBehandlingBrevService.genererBrev(behandlingId)
 
         journalførVedtaksbrevService.journalførForAlleMottakere(
-            pdfBytes = brev.pdf.bytes,
+            pdfBytes = brev.pdf,
             saksbehandling = saksbehandling,
             brevmottakere = brevmottakereService.hentEllerOpprettBrevmottakere(behandlingId),
             brevtittel = "Vedtak om utbetaling av daglige reiser med bil",

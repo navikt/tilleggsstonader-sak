@@ -13,7 +13,6 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.BehandlingSteg
 import no.nav.tilleggsstonader.sak.behandlingsflyt.FerdigstillBehandlingTask
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
-import no.nav.tilleggsstonader.sak.brev.kjørelistebrev.KjørelisteBehandlingBrevService
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.BrevService
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.JournalførVedtaksbrevTask
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
@@ -50,7 +49,6 @@ class BeslutteVedtakSteg(
     private val brevService: BrevService,
     private val iverksettService: IverksettService,
     private val fullførKjørelistebehandlingService: FullførKjørelistebehandlingService,
-    private val kjørelisteBehandlingBrevService: KjørelisteBehandlingBrevService,
 ) : BehandlingSteg<BeslutteVedtakDto> {
     override fun validerSteg(saksbehandling: Saksbehandling) {
         brukerfeilHvis(saksbehandling.steg.kommerEtter(stegType())) {
@@ -73,7 +71,6 @@ class BeslutteVedtakSteg(
         return if (data.godkjent) {
             validerIngenKjørelistePåVent(saksbehandling)
             if (erManuellKjørelistebehandling(saksbehandling)) {
-                kjørelisteBehandlingBrevService.lagEndeligBeslutterbrev(saksbehandling)
                 fullførKjørelistebehandlingService.fullførKjørelistebehandling(saksbehandling)
                 StegType.FERDIGSTILLE_BEHANDLING
             } else {
