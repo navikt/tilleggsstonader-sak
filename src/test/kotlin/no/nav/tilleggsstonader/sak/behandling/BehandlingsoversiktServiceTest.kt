@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.behandling
 
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.tilUkeIÅr
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
@@ -152,10 +153,14 @@ class BehandlingsoversiktServiceTest {
 
     @Test
     fun `skal mappe ny kjorelisteuker kun for kjorelistebehandling`() {
-        val kjørelisteBehandling = behandling(fagsak).copy(type = BehandlingType.KJØRELISTE)
-        val revurdering = behandling(fagsak).copy(type = BehandlingType.REVURDERING)
+        val dagligReiseFagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO)
+        val kjørelisteBehandling = behandling(dagligReiseFagsak).copy(type = BehandlingType.KJØRELISTE)
+        val revurdering = behandling(dagligReiseFagsak).copy(type = BehandlingType.REVURDERING)
 
-        every { behandlingRepository.findByFagsakId(fagsak.id) } returns listOf(kjørelisteBehandling, revurdering)
+        every { fagsakService.finnFagsakerForFagsakPersonId(dagligReiseFagsak.fagsakPersonId) } returns
+            Fagsaker(mapOf(dagligReiseFagsak.stønadstype to dagligReiseFagsak))
+        every { fagsakService.erLøpende(dagligReiseFagsak.id) } returns true
+        every { behandlingRepository.findByFagsakId(dagligReiseFagsak.id) } returns listOf(kjørelisteBehandling, revurdering)
         every {
             avklartKjørelisteService.hentAvklarteUkerForBehandlinger(
                 match { it == listOf(kjørelisteBehandling.id) },
@@ -168,9 +173,9 @@ class BehandlingsoversiktServiceTest {
                 lagAvklartKjørtUke(kjørelisteBehandling.id, 10, AvklartKjørtUkeStatus.ENDRET),
             )
 
-        val oversikt = service.hentOversikt(fagsak.fagsakPersonId)
+        val oversikt = service.hentOversikt(dagligReiseFagsak.fagsakPersonId)
 
-        val behandlinger = oversikt.tilsynBarn!!.behandlinger
+        val behandlinger = oversikt.dagligReiseTso!!.behandlinger
         val kjøreliste = behandlinger.single { it.type == BehandlingType.KJØRELISTE }
         val ikkeKjøreliste = behandlinger.single { it.type == BehandlingType.REVURDERING }
 
