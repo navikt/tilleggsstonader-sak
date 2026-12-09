@@ -29,7 +29,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagreVilkårROAHReise
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagretVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.SlettetVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
@@ -67,7 +66,7 @@ class ROAHVilkårService(
     fun opprettNyttVilkår(
         nyttVilkår: LagreVilkårROAH,
         behandlingId: BehandlingId,
-    ): LagretVilkårROAH {
+    ): VilkårMidlertidigBosted {
         validerKanEndreVilkår(behandlingId = behandlingId)
 
         return lagre(nyttVilkår = nyttVilkår, behandlingId = behandlingId, eksisterendeVilkår = null)
@@ -78,7 +77,7 @@ class ROAHVilkårService(
         nyttVilkår: LagreVilkårROAH,
         behandlingId: BehandlingId,
         vilkårId: VilkårId,
-    ): LagretVilkårROAH {
+    ): VilkårMidlertidigBosted {
         validerKanEndreVilkår(behandlingId = behandlingId)
         val eksisterendeVilkår = hentVilkårForBehandling(vilkårId, behandlingId)
         validerKanOppdatereVilkår(eksisterendeVilkår, nyttVilkår)
@@ -109,18 +108,12 @@ class ROAHVilkårService(
         paraply.validerKanSlettes()
         val resultat =
             slett(vilkårId = paraply.id, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
-        // TODO: Egen oppgave i favro
-        // Et paraplyvilkår som er slettet permanent, finnes ikke lenger og kan ikke leses på nytt. Frontend trenger
-        // likevel vilkåret i svaret, så da svarer vi med paraplyvilkåret slik det var før slettingen.
         val slettetParaply =
-            if (resultat.slettetPermanent) {
-                paraply
-            } else {
-                hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
-            }
+            if (resultat.slettetPermanent) null else hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
-            vilkår = LagretVilkårROAH(paraply = slettetParaply, vilkår = slettetParaply),
+            vilkårId = paraply.id,
+            paraplyvilkår = slettetParaply,
         )
     }
 
@@ -131,22 +124,11 @@ class ROAHVilkårService(
     ): SlettetVilkårROAH {
         val resultat =
             slett(vilkårId = reiseId, behandlingId = paraply.behandlingId, slettetKommentar = slettetKommentar)
-        // TODO: Egen oppgave i favro
-        // En reise som er slettet permanent, finnes ikke lenger og kan ikke leses på nytt. Frontend trenger likevel
-        // reisen i svaret, så da svarer vi med paraplyvilkåret og reisen slik de var før slettingen.
-        val paraplyEtterSletting =
-            if (resultat.slettetPermanent) {
-                paraply
-            } else {
-                hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
-            }
+        val paraplyEtterSletting = hentParaplyvilkårMedId(behandlingId = paraply.behandlingId, vilkårId = paraply.id)
         return SlettetVilkårROAH(
             slettetPermanent = resultat.slettetPermanent,
-            vilkår =
-                LagretVilkårROAH(
-                    paraply = paraplyEtterSletting,
-                    vilkår = paraplyEtterSletting.reiser.single { it.id == reiseId },
-                ),
+            vilkårId = reiseId,
+            paraplyvilkår = paraplyEtterSletting,
         )
     }
 
@@ -162,7 +144,7 @@ class ROAHVilkårService(
         nyttVilkår: LagreVilkårROAH,
         behandlingId: BehandlingId,
         eksisterendeVilkår: Vilkår?,
-    ): LagretVilkårROAH =
+    ): VilkårMidlertidigBosted =
         when (nyttVilkår) {
             is LagreVilkårROAHReise ->
                 lagreReise(
@@ -183,7 +165,7 @@ class ROAHVilkårService(
         nyttVilkår: LagreVilkårROAHReise,
         behandlingId: BehandlingId,
         eksisterendeVilkår: Vilkår?,
-    ): LagretVilkårROAH {
+    ): VilkårMidlertidigBosted {
         val paraplyvilkår = hentParaplyvilkår(behandlingId)
         val delvilkårsett = byggDelvilkårsett(nyttVilkår = nyttVilkår)
         val eksisterendeParaply =
@@ -208,14 +190,14 @@ class ROAHVilkårService(
             andreReiser = paraplyvilkår.flatMap { it.reiser },
         )
         lagreVilkår(vilkår = reise.mapTilVilkår(paraply), eksisterendeVilkår = eksisterendeVilkår)
-        return LagretVilkårROAH(paraply = paraply, vilkår = reise)
+        return hentParaplyvilkårMedId(behandlingId = behandlingId, vilkårId = paraply.id)
     }
 
     private fun lagreParaplyvilkår(
         nyttVilkår: LagreVilkårMidlertidigBosted,
         behandlingId: BehandlingId,
         eksisterendeVilkår: Vilkår?,
-    ): LagretVilkårROAH {
+    ): VilkårMidlertidigBosted {
         val paraplyvilkår = hentParaplyvilkår(behandlingId)
         val delvilkårsett = byggDelvilkårsett(nyttVilkår = nyttVilkår)
         val eksisterendeParaply = eksisterendeVilkår?.let { paraplyvilkår.single { it.id == eksisterendeVilkår.id } }
@@ -238,7 +220,7 @@ class ROAHVilkårService(
             eksisterende = eksisterendeParaply,
         )
         lagreVilkår(vilkår = paraply.mapTilVilkår(), eksisterendeVilkår = eksisterendeVilkår)
-        return LagretVilkårROAH(paraply = paraply, vilkår = paraply)
+        return hentParaplyvilkårMedId(behandlingId = behandlingId, vilkårId = paraply.id)
     }
 
     private fun byggDelvilkårsett(nyttVilkår: LagreVilkårROAH) =

@@ -189,9 +189,9 @@ fun IntegrationTest.gjennomførVilkårSteg(
                     kall.vilkårReiseTilSamling.opprettVilkår(behandlingId, it as LagreVilkårReiseTilSamlingDto)
                 } else if (stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
                     val reise = it as LagreVilkårROAHReiseDto
+                    val aktivitet = aktiviteterForVilkår.single { a -> reise.fom in a.fom..a.tom }
                     val paraplyId =
-                        paraplyPerAktivitet.getOrPut(reise.aktivitetId) {
-                            val aktivitet = aktiviteterForVilkår.single { a -> a.globalId == reise.aktivitetId }
+                        paraplyPerAktivitet.getOrPut(aktivitet.globalId) {
                             kall.vilkårReiseOppstartAvslutningHjemreise
                                 .opprettParaplyvilkår(
                                     behandlingId,

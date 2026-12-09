@@ -9,37 +9,28 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaReiseROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaUbestemtType
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.LagretVilkårROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.AktivitetMedReiserDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.AktivitetMedParaplyvilkårDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHOffentligTransportDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHPrivatBilDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHUbestemtDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårMidlertidigBostedDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.VilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 
 object VilkårROAHDtoMapper {
     fun AktivitetMedParaplyvilkår.tilDto() =
-        AktivitetMedReiserDto(
+        AktivitetMedParaplyvilkårDto(
             aktivitetId = aktivitet.globalId,
             aktivitetType = aktivitet.type as AktivitetType,
             tiltaksvariant = aktivitet.tiltaksvariant,
             fom = aktivitet.fom,
             tom = aktivitet.tom,
-            reiser = this.paraplyvilkår.flatMap { paraply -> paraply.reiser.map { it.tilDto(paraply) } }.sortedBy { it.fom },
             paraplyvilkår = this.paraplyvilkår.map { it.tilDto() },
         )
-
-    fun LagretVilkårROAH.tilDto(): VilkårROAHDto =
-        when (val vilkår = this.vilkår) {
-            is VilkårReise -> vilkår.tilDto(paraply)
-            is VilkårMidlertidigBosted -> vilkår.tilDto()
-        }
 
     fun VilkårMidlertidigBosted.tilDto() =
         VilkårMidlertidigBostedDto(
@@ -52,23 +43,22 @@ object VilkårROAHDtoMapper {
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
             fakta = this.fakta.tilDto(),
+            reiser = this.reiser.map { it.tilDto() }.sortedBy { it.fom },
             slettetKommentar = this.slettetKommentar,
         )
 
-    fun VilkårReise.tilDto(paraply: VilkårMidlertidigBosted) =
+    fun VilkårReise.tilDto() =
         VilkårROAHReiseDto(
             id = this.id,
             globalId = this.globalId,
             fom = this.fom,
             tom = this.tom,
             reiseId = this.reiseId,
-            aktivitetId = paraply.aktivitetId,
             resultat = this.resultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
             fakta = this.fakta.tilDto(),
             slettetKommentar = this.slettetKommentar,
-            parentVilkår = paraply.globalId,
         )
 
     private fun FaktaReiseROAH.tilDto(): FaktaROAHReiseDto =
