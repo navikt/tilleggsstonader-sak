@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag
 
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
+import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper.mapBarnAndreForeldreSaksinformasjon
@@ -28,6 +29,41 @@ class FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapperTest {
     val mapBarnIdTilIdent = mapOf(barnId1 to identBarn1, barnId2 to identBarn2)
 
     val behandlingId = BehandlingId.random()
+
+    @Test
+    fun `skal knytte EF-oppslag til riktig forelder og barn uten TS-sak`() {
+        val efResultat =
+            BarnetilsynEF(
+                perioder = listOf(PeriodeBarnetilsynEF(fom = 1 januar 2026, tom = 31 januar 2026)),
+                hentetFom = 1 januar 2023,
+                hentetTom = 1 januar 2027,
+            )
+        val tomtResultat = efResultat.copy(perioder = emptyList())
+
+        val resultat =
+            mapBarnAndreForeldreSaksinformasjon(
+                behandlingId = behandlingId,
+                barnAnnenForelder = mapOf(identBarn1 to listOf("forelder1"), identBarn2 to listOf("forelder2")),
+                behandlingsinformasjonAnnenForelder = emptyList(),
+                barnetilsynEF = mapOf("forelder1" to efResultat, "forelder2" to tomtResultat),
+            ).associateBy { it.data.identBarn }
+
+        val forelder1 =
+            resultat
+                .getValue(identBarn1)
+                .data.andreForeldre
+                .single()
+        val forelder2 =
+            resultat
+                .getValue(identBarn2)
+                .data.andreForeldre
+                .single()
+        assertThat(forelder1.barnetilsynEF).isEqualTo(efResultat)
+        assertThat(forelder2.barnetilsynEF).isEqualTo(tomtResultat)
+        assertThat(forelder1.vedtaksperioderBarn).isEmpty()
+        assertThat(forelder2.vedtaksperioderBarn).isEmpty()
+        assertThat(forelder1.harBehandlingUnderArbeid).isFalse()
+    }
 
     @Test
     fun `skal mappe behandlingsinformasjon til FaktaGrunnlag og slå sammen vedtaksperioder hvis de er påfølgende`() {

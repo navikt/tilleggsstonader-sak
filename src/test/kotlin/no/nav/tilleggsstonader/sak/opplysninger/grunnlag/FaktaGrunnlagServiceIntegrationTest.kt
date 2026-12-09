@@ -1,7 +1,14 @@
 package no.nav.tilleggsstonader.sak.opplysninger.grunnlag
 
 import io.mockk.every
+import io.mockk.verify
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.kontrakter.ytelse.EnsligForsørgerStønadstype
+import no.nav.tilleggsstonader.kontrakter.ytelse.TypeYtelsePeriode
+import no.nav.tilleggsstonader.kontrakter.ytelse.YtelsePeriode
+import no.nav.tilleggsstonader.kontrakter.ytelse.YtelsePerioderRequest
+import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingResultat
@@ -10,7 +17,9 @@ import no.nav.tilleggsstonader.sak.infrastruktur.mocks.PdlClientMockConfig
 import no.nav.tilleggsstonader.sak.infrastruktur.mocks.PdlClientMockConfig.Companion.familierelasjonerBarn
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.FaktaGrunnlagBarnAndreForeldreSaksinformasjon
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.GeneriskFaktaGrunnlagTestUtil.faktaGrunnlagBarnAnnenForelder
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.PeriodeBarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PdlClient
+import no.nav.tilleggsstonader.sak.opplysninger.ytelse.YtelsePerioderUtil
 import no.nav.tilleggsstonader.sak.util.PdlTestdataHelper.pdlBarn
 import no.nav.tilleggsstonader.sak.util.behandling
 import no.nav.tilleggsstonader.sak.util.behandlingBarn
@@ -29,7 +38,9 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.web.client.ResourceAccessException
 import java.time.LocalDate
 
 class FaktaGrunnlagServiceIntegrationTest : CleanDatabaseIntegrationTest() {
@@ -68,6 +79,19 @@ class FaktaGrunnlagServiceIntegrationTest : CleanDatabaseIntegrationTest() {
         val resultat = faktaGrunnlagService.opprettGrunnlagHvisDetIkkeEksisterer(behandlingId = behandling.id)
 
         assertThat(resultat).isEqualTo(FaktaGrunnlagOpprettResultat.IkkeOpprettet)
+        verify(exactly = 0) { ytelseClient.hentYtelser(any()) }
+    }
+
+    @Test
+    fun `skal ikke hente EF for andre stønadstyper`() {
+        val fagsakLæremidler = fagsak(stønadstype = Stønadstype.LÆREMIDLER, identer = fagsakpersoner(PdlClientMockConfig.SØKER_FNR))
+        val behandlingLæremidler = behandling(fagsakLæremidler)
+        testoppsettService.lagreFagsak(fagsakLæremidler)
+        testoppsettService.lagre(behandlingLæremidler, opprettGrunnlagsdata = false)
+
+        faktaGrunnlagService.opprettGrunnlagHvisDetIkkeEksisterer(behandlingId = behandlingLæremidler.id)
+
+        verify(exactly = 0) { ytelseClient.hentYtelser(any()) }
     }
 
     @Nested
@@ -151,6 +175,66 @@ class FaktaGrunnlagServiceIntegrationTest : CleanDatabaseIntegrationTest() {
 
             assertThat(grunnlagAndreForeldre.data.identBarn).isEqualTo(PdlClientMockConfig.BARN_FNR)
             assertThat(grunnlagAndreForeldre.data.andreForeldre).isEmpty()
+            verify(exactly = 0) { ytelseClient.hentYtelser(any()) }
+        }
+
+        @Test
+        fun `skal lagre EF-barnetilsyn uten TS-fagsak og hente en gang for samme forelder til flere barn`() {
+            val efPeriode = PeriodeBarnetilsynEF(fom = 1 januar 2026, tom = null)
+            barnService.opprettBarn(listOf(behandlingBarn(behandlingId = behandling.id, personIdent = PdlClientMockConfig.BARN2_FNR)))
+            every { pdlClient.hentBarn(any()) } returns
+                mapOf(
+                    PdlClientMockConfig.BARN_FNR to pdlBarn(forelderBarnRelasjon = familierelasjonerBarn()),
+                    PdlClientMockConfig.BARN2_FNR to pdlBarn(forelderBarnRelasjon = familierelasjonerBarn()),
+                )
+            every { ytelseClient.hentYtelser(any()) } returns
+                YtelsePerioderUtil.ytelsePerioderDto(
+                    perioder =
+                        listOf(
+                            YtelsePeriode.EnsligForsørger(
+                                fom = efPeriode.fom,
+                                tom = efPeriode.tom,
+                                ensligForsørgerStønadstype = EnsligForsørgerStønadstype.BARNETILSYN,
+                                erNyttRegelverk2026 = false,
+                            ),
+                        ),
+                    kildeResultat = listOf(YtelsePerioderUtil.kildeResultatEnsligForsørger()),
+                )
+
+            faktaGrunnlagService.opprettGrunnlagHvisDetIkkeEksisterer(behandlingId = behandling.id)
+
+            val grunnlag = faktaGrunnlagService.hentGrunnlagsdata(behandlingId = behandling.id).saksinformasjonAndreForeldre
+            assertThat(grunnlag).hasSize(2)
+            grunnlag.forEach {
+                val annenForelder = it.data.andreForeldre.single()
+                assertThat(annenForelder.vedtaksperioderBarn).isEmpty()
+                assertThat(annenForelder.barnetilsynEF?.perioder).containsExactly(efPeriode)
+                assertThat(annenForelder.barnetilsynEF?.hentetFom).isEqualTo(LocalDate.now().minusYears(3))
+                assertThat(annenForelder.barnetilsynEF?.hentetTom).isEqualTo(LocalDate.now().plusYears(1))
+            }
+            verify(exactly = 1) {
+                ytelseClient.hentYtelser(
+                    YtelsePerioderRequest(
+                        ident = PdlClientMockConfig.ANNEN_FORELDER_FNR,
+                        fom = LocalDate.now().minusYears(3),
+                        tom = LocalDate.now().plusYears(1),
+                        typer = listOf(TypeYtelsePeriode.ENSLIG_FORSØRGER),
+                    ),
+                )
+            }
+        }
+
+        @Test
+        fun `skal propagere EF-oppslagsfeil ved opprettelse av faktagrunnlaget`() {
+            val feil = ResourceAccessException("upstream-data")
+            every { ytelseClient.hentYtelser(any()) } throws feil
+
+            val propagertFeil =
+                assertThrows<ResourceAccessException> {
+                    faktaGrunnlagService.opprettGrunnlagHvisDetIkkeEksisterer(behandlingId = behandling.id)
+                }
+
+            assertThat(propagertFeil).isSameAs(feil)
         }
 
         private fun hentGrunnlag() = faktaGrunnlagService.hentFaktaGrunnlagBarnAndreForeldre(behandling.id)

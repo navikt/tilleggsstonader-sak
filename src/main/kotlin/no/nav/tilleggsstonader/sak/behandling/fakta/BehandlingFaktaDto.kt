@@ -21,6 +21,7 @@ import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.TypeBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.ÅrsakBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.roah.ROAHTypeReise
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.BarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.LeveringOgHentingIBarnehage
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.OffentligTransport
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.PrivatTransport
@@ -394,6 +395,8 @@ data class SaksinformasjonAndreForeldre(
     val hentetTidspunkt: LocalDateTime,
     val harBehandlingUnderArbeid: Boolean,
     val vedtaksperioderBarn: List<Datoperiode>,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val barnetilsynEF: BarnetilsynEF? = null,
 )
 
 data class SøknadsgrunnlagBarn(

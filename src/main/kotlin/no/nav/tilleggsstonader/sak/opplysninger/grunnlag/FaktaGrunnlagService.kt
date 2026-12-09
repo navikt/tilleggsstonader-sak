@@ -25,11 +25,13 @@ import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.TypeFakta
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.Familierelasjonsrolle
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlBarn
+import no.nav.tilleggsstonader.sak.opplysninger.ytelse.YtelseService
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørPassAvBarn
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @Service
 class FaktaGrunnlagService(
@@ -41,6 +43,7 @@ class FaktaGrunnlagService(
     private val vedtakService: VedtakService,
     private val arenaService: ArenaService,
     private val advisoryLockService: AdvisoryLockService,
+    private val ytelseService: YtelseService,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -150,12 +153,23 @@ class FaktaGrunnlagService(
         val barnAnnenForelder = finnAnnenForelderTilBarn(barnIdenter, behandling)
 
         val behandlingsinformasjonAnnenForelder = finnBehandlingsinformasjonAnnenForelder(barnAnnenForelder)
+        val oppslagsdato = LocalDate.now()
+        val barnetilsynEF =
+            barnAnnenForelder.values.flatten().toSet().associateWith { ident ->
+                ytelseService.hentBarnetilsynEF(
+                    ident = ident,
+                    behandlingId = behandling.id,
+                    fom = oppslagsdato.minusYears(3),
+                    tom = oppslagsdato.plusYears(1),
+                )
+            }
 
         faktaGrunnlagRepository.insertAll(
             FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper.mapBarnAndreForeldreSaksinformasjon(
-                behandling.id,
-                barnAnnenForelder,
-                behandlingsinformasjonAnnenForelder,
+                behandlingId = behandling.id,
+                barnAnnenForelder = barnAnnenForelder,
+                behandlingsinformasjonAnnenForelder = behandlingsinformasjonAnnenForelder,
+                barnetilsynEF = barnetilsynEF,
             ),
         )
     }
