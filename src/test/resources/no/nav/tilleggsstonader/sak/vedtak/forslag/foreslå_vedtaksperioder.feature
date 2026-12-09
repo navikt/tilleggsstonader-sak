@@ -35,7 +35,7 @@ Egenskap: Beregning av vedtaksperioder
 
       Når forslag til vedtaksperioder lages
 
-      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og utgiftsperiodene
+      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og perioder for stønadsvilkår
 
     Scenario: Det finnes ikke noen vilkår oppfylte
       Gitt følgende vilkårsperioder med aktiviteter for vedtaksforslag
@@ -52,7 +52,7 @@ Egenskap: Beregning av vedtaksperioder
 
       Når forslag til vedtaksperioder lages
 
-      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og utgiftsperiodene
+      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og perioder for stønadsvilkår
 
     Scenario: Vilkåret er kortere enn vedtaksperioden
       Gitt følgende vilkårsperioder med aktiviteter for vedtaksforslag
@@ -128,7 +128,7 @@ Egenskap: Beregning av vedtaksperioder
 
       Når forslag til vedtaksperioder lages
 
-      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og utgiftsperiodene
+      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og perioder for stønadsvilkår
 
     Scenario: Vilkårsperiodene er ikke sortert
       Gitt følgende vilkårsperioder med aktiviteter for vedtaksforslag
