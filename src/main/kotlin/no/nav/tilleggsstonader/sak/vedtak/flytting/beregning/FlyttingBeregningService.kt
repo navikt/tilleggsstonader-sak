@@ -63,7 +63,7 @@ class FlyttingBeregningService(
             when (omfang) {
                 Beregningsomfang.ALLE_PERIODER -> {
                     if (oppfylteVilkår.isNotEmpty() && relevanteVilkår.isEmpty()) {
-                        brukerfeil("Det er ikke lagt inn noen oppfylte utgiftsperioder")
+                        brukerfeil("Det er ikke lagt inn noen oppfylte stønadsvilkår for flytting")
                     }
                     relevanteVilkår.map { beregnVilkår(it, finnTilhørendeVedtaksperiode(it, vedtaksperioder)) }
                 }

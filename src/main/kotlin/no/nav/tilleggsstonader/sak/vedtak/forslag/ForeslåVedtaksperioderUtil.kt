@@ -32,7 +32,7 @@ object ForeslåVedtaksperioderUtil {
                 vilkår = vilkår.forenklet(),
             )
         brukerfeilHvis(forslag.isEmpty()) {
-            "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og utgiftsperiodene"
+            "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og perioder for stønadsvilkår"
         }
         return forslag
     }
@@ -44,7 +44,7 @@ object ForeslåVedtaksperioderUtil {
                 aktiviteter = vilkårperioder.aktiviteter.forenklet { it.type as AktivitetType },
             )
         brukerfeilHvis(forslag.isEmpty()) {
-            "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og utgiftsperiodene"
+            "Fant ingen gyldig overlapp mellom aktivitet og målgruppe"
         }
         return forslag
     }
@@ -62,6 +62,7 @@ object ForeslåVedtaksperioderUtil {
                 "Foreløpig klarer vi bare å foreslå perioder når det ikke er overlapp mellom ulike målgrupper. Her må du i stedet legge inn periodene manuelt."
             }
         }
+
         val forslag =
             målgrupper
                 .flatMap { målgruppe ->
@@ -78,9 +79,11 @@ object ForeslåVedtaksperioderUtil {
                     }
                 }.mergeSammenhengende()
                 .map { it.copy(id = VedtaksperiodeId.random()) }
+
         brukerfeilHvis(forslag.isEmpty()) {
-            "Fant ingen gyldig overlapp mellom målgruppe og utgiftsperiodene"
+            "Fant ingen gyldig overlapp mellom målgruppe og perioder for stønadsvilkår. Sjekk om du har noen oppfylte stønadsvilkår"
         }
+
         return forslag
     }
 

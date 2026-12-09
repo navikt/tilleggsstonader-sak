@@ -4,7 +4,7 @@ import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.util.vedtaksperiodeForBeregning
 import no.nav.tilleggsstonader.sak.util.vilkårReiseTilSamling
-import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
+import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.filtrerBortReiserSomIkkeOverlapperVedtaksperioder
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.domain.VilkårReiseTilSamling
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -28,7 +28,7 @@ class ReiseTilSamlingValideringTest {
     inner class ValiderUtgiftHeleVedtaksperioden {
         @Test
         fun `Er fornøyd hvis vi mangler både utgifter og vedtaksperioder`() {
-            ReiseTilSamlingValidering.validerUtgiftHeleVedtaksperioden(
+            ReiseTilSamlingValidering.validerReiserHeleVedtaksperioden(
                 vedtaksperioder = emptyList(),
                 utgifter = ingenUtgifter,
             )
@@ -43,7 +43,7 @@ class ReiseTilSamlingValideringTest {
                     fom = førsteJanuar,
                     tom = andreJanuar,
                 )
-            ReiseTilSamlingValidering.validerUtgiftHeleVedtaksperioden(
+            ReiseTilSamlingValidering.validerReiserHeleVedtaksperioden(
                 vedtaksperioder = listOf(vedtaksperiode),
                 utgifter = listOf(utgift),
             )
@@ -54,7 +54,7 @@ class ReiseTilSamlingValideringTest {
             val vedtaksperiode = vedtaksperiode(førsteJanuar, andreJanuar)
 
             assertThatThrownBy {
-                ReiseTilSamlingValidering.validerUtgiftHeleVedtaksperioden(
+                ReiseTilSamlingValidering.validerReiserHeleVedtaksperioden(
                     vedtaksperioder = listOf(vedtaksperiode),
                     utgifter = ingenUtgifter,
                 )
@@ -77,7 +77,7 @@ class ReiseTilSamlingValideringTest {
                 )
 
             assertThatThrownBy {
-                ReiseTilSamlingValidering.validerUtgiftHeleVedtaksperioden(
+                ReiseTilSamlingValidering.validerReiserHeleVedtaksperioden(
                     vedtaksperioder = listOf(vedtaksperiode),
                     utgifter = listOf(utgift),
                 )
@@ -102,7 +102,7 @@ class ReiseTilSamlingValideringTest {
                     tom = sisteJanuar,
                 )
 
-            ReiseTilSamlingValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene(
+            ReiseTilSamlingValidering.validerReiserStrekkerSegUtenforVedtaksperiodene(
                 utgifter = listOf(utgift),
                 vedtaksperioder = listOf(vedtaksperiode),
             )
@@ -124,7 +124,7 @@ class ReiseTilSamlingValideringTest {
                 )
 
             assertThatThrownBy {
-                ReiseTilSamlingValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene(
+                ReiseTilSamlingValidering.validerReiserStrekkerSegUtenforVedtaksperiodene(
                     utgifter = listOf(utgift),
                     vedtaksperioder = listOf(vedtaksperiode),
                 )
@@ -151,7 +151,7 @@ class ReiseTilSamlingValideringTest {
                     )
 
                 val resultat =
-                    listOf(utgift).filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(
+                    listOf(utgift).filtrerBortReiserSomIkkeOverlapperVedtaksperioder(
                         listOf(vedtaksperiode),
                     )
 
@@ -174,7 +174,7 @@ class ReiseTilSamlingValideringTest {
                     )
 
                 val resultat =
-                    listOf(utgift).filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(
+                    listOf(utgift).filtrerBortReiserSomIkkeOverlapperVedtaksperioder(
                         listOf(vedtaksperiode),
                     )
 
