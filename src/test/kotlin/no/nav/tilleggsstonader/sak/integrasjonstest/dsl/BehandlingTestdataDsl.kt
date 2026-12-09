@@ -5,6 +5,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.util.tilFørsteDagIMåneden
 import no.nav.tilleggsstonader.sak.util.toYearMonth
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.FaktaDelperiodePrivatBilDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.VilkårperiodeDto
 import java.math.BigDecimal
@@ -294,7 +295,7 @@ class BehandlingTestdataDsl internal constructor() {
         }
     }
 
-    fun defaultReiseTilOppstartAvslutningOgHjemreiserTSOTestdata(
+    fun defaultROAHTSOTestdata(
         fom: LocalDate = defaultFom,
         tom: LocalDate = defaultTom,
     ) {
@@ -310,7 +311,26 @@ class BehandlingTestdataDsl internal constructor() {
         }
         vilkår {
             opprett {
-                offentligTransportReiseOppstartAvslutningHjemreise(fom = fom)
+                paraplyvilkår(
+                    fom = fom,
+                    tom = tom,
+                    antallHjemreiser = 4,
+                    antallHjemreiserKommentar = "kommentar",
+                ) {
+                    offentligTransportReiseOppstartAvslutningHjemreise(
+                        fom = fom,
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                    )
+                    offentligTransportReiseOppstartAvslutningHjemreise(
+                        fom = fom.plusDays(1).coerceAtMost(tom),
+                        tom = fom.plusDays(2).coerceAtMost(tom),
+                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                    )
+                    offentligTransportReiseOppstartAvslutningHjemreise(
+                        fom = tom,
+                        typeReiseformål = TypeReiseformål.AVSLUTNING,
+                    )
+                }
             }
         }
     }

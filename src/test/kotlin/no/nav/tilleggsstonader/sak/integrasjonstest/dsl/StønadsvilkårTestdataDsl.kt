@@ -21,6 +21,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.Lagre
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.SlettVilkårRequestDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.VilkårDagligReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.BoutgifterEnBoligDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.LagreVilkår
@@ -45,6 +46,9 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.Flytti
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.PassBarnRegelTestUtil.oppfylteDelvilkårPassBarnDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ROAHTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.LagreVilkårReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.VilkårReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
@@ -294,6 +298,7 @@ class StønadsvilkårTestdataDsl {
 @BehandlingTestdataDslMarker
 class OpprettStønadsvilkårDsl {
     private val dtoer = mutableListOf<(BehandlingId, Collection<BarnId>, List<VilkårperiodeDto>) -> LagreVilkår>()
+    private val paraplyer = mutableListOf<(List<VilkårperiodeDto>) -> ROAHParaplyTestdata>()
 
     fun offentligTransport(
         fom: LocalDate,
@@ -335,22 +340,6 @@ class OpprettStønadsvilkårDsl {
                 tom = tom,
                 reiseId = reiseId,
                 reiseavstand = reiseavstand,
-            )
-        }
-    }
-
-    fun offentligTransportReiseOppstartAvslutningHjemreise(
-        fom: LocalDate,
-        tom: LocalDate? = null,
-        typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
-        svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
-    ) {
-        dtoer += { _, _, _ ->
-            lagreReiseOppstartAvslutningHjemreiseDto(
-                fom = fom,
-                tom = tom,
-                typeReiseformål = typeReiseformål,
-                svar = svar,
             )
         }
     }
@@ -445,6 +434,40 @@ class OpprettStønadsvilkårDsl {
         }
     }
 
+    fun paraplyvilkår(
+        fom: LocalDate,
+        tom: LocalDate,
+        antallHjemreiser: Int,
+        antallHjemreiserKommentar: String,
+        hentAktivitetId: (List<VilkårperiodeDto>) -> VilkårperiodeGlobalId = { it.single().globalId },
+        svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarMidlertidigBostedDto(),
+        block: OpprettROAHReiserDsl.() -> Unit,
+    ) {
+        val reiser = OpprettROAHReiserDsl().apply(block)
+        paraplyer += { aktiviteter ->
+            val aktivitetId = hentAktivitetId(aktiviteter)
+            ROAHParaplyTestdata(
+                lagreParaply =
+                    LagreVilkårMidlertidigBostedDto(
+                        fom = fom,
+                        tom = tom,
+                        aktivitetId = aktivitetId,
+                        svar = svar,
+                        fakta =
+                            FaktaMidlertidigBostedDto(
+                                fraAdresse = "Adresse 1",
+                                tilAdresse = "Adresse 2",
+                                antallHjemreiserOrdinærKvote = antallHjemreiser,
+                                begrunnelseAntallHjemreiser = antallHjemreiserKommentar,
+                            ),
+                    ),
+                reiser = reiser.build(aktivitetId),
+            )
+        }
+    }
+
+    internal fun buildParaplyer(aktiviteter: List<VilkårperiodeDto>) = paraplyer.map { it(aktiviteter) }
+
     fun add(block: (BehandlingId, Collection<BarnId>) -> LagreVilkår) {
         dtoer += { behandlingId, barnIder, _ -> block(behandlingId, barnIder) }
     }
@@ -458,4 +481,41 @@ class OpprettStønadsvilkårDsl {
         barnIder: Collection<BarnId>,
         aktiviteter: List<VilkårperiodeDto> = emptyList(),
     ) = dtoer.map { it(behandlingId, barnIder, aktiviteter) }
+}
+
+internal data class ROAHParaplyTestdata(
+    val lagreParaply: LagreVilkårMidlertidigBostedDto,
+    private val reiser: List<(VilkårGlobalId) -> LagreVilkårROAHReiseDto>,
+) {
+    fun buildReiser(parentVilkår: VilkårGlobalId) = reiser.map { it(parentVilkår) }
+}
+
+@BehandlingTestdataDslMarker
+class OpprettROAHReiserDsl {
+    private val dtoer = mutableListOf<(VilkårperiodeGlobalId, VilkårGlobalId) -> LagreVilkårROAHReiseDto>()
+
+    fun offentligTransportReiseOppstartAvslutningHjemreise(
+        fom: LocalDate,
+        tom: LocalDate? = null,
+        typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
+        svar: Map<RegelId, SvarOgBegrunnelseDto> =
+            when (typeReiseformål) {
+                TypeReiseformål.HJEMREISE -> ROAHTestUtil.oppfylteSvarHjemreiseOffentligTransportDto()
+                TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING ->
+                    ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto()
+            },
+    ) {
+        dtoer += { aktivitetId, parentVilkår ->
+            lagreReiseOppstartAvslutningHjemreiseDto(
+                fom = fom,
+                tom = tom,
+                typeReiseformål = typeReiseformål,
+                svar = svar,
+                parentVilkår = parentVilkår,
+            )
+        }
+    }
+
+    internal fun build(aktivitetId: VilkårperiodeGlobalId) =
+        dtoer.map { buildReise -> { parentVilkår: VilkårGlobalId -> buildReise(aktivitetId, parentVilkår) } }
 }
