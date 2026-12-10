@@ -11,7 +11,11 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.nødvendigUtgiftDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ROAHTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.*
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHOffentligTransportDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHReiseDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -50,11 +54,12 @@ fun lagreVilkårReiseDtoROAH(
     fom = fom,
     tom = tom,
     reiseId = reiseId,
-    svar = svar ?: when (typeReiseformål) {
-        TypeReiseformål.HJEMREISE -> ROAHTestUtil.oppfylteSvarHjemreiseOffentligTransportDto()
-        TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING ->
-            ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto()
-    },
+    svar =
+        svar ?: when (typeReiseformål) {
+            TypeReiseformål.HJEMREISE -> ROAHTestUtil.oppfylteSvarHjemreiseOffentligTransportDto()
+            TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING ->
+                ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto()
+        },
     fakta = fakta,
     parentVilkår = parentVilkår,
 )

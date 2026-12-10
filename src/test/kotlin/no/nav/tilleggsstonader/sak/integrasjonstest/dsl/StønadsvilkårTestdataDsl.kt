@@ -446,13 +446,14 @@ class OpprettStønadsvilkårDsl {
         paraplyer += { aktiviteter ->
             val aktivitetId = hentAktivitetId(aktiviteter)
             ROAHParaplyTestdata(
-                lagreParaply = lagreVilkårMidlertidigBostedDtoROAH(
-                    fom = fom,
-                    tom = tom,
-                    aktivitetId = aktivitetId,
-                    antallHjemreiser = antallHjemreiser,
-                    svar = svar,
-                ),
+                lagreParaply =
+                    lagreVilkårMidlertidigBostedDtoROAH(
+                        fom = fom,
+                        tom = tom,
+                        aktivitetId = aktivitetId,
+                        antallHjemreiser = antallHjemreiser,
+                        svar = svar,
+                    ),
                 reiser = reiser.build(aktivitetId),
             )
         }
@@ -496,6 +497,7 @@ class OpprettROAHReiserDsl {
             lagreVilkårReiseDtoROAH(
                 fom = fom,
                 tom = tom,
+                typeReiseformål = typeReiseformål,
                 svar = svar,
                 fakta = faktaROAHOffentligTransportDto(typeReiseformål = typeReiseformål),
                 parentVilkår = parentVilkår,
