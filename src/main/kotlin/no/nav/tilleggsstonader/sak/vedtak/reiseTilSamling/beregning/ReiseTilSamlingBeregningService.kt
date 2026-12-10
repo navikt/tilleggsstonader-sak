@@ -15,10 +15,10 @@ import no.nav.tilleggsstonader.sak.vedtak.VedtakRepository
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørReiseTilSamling
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtakUtil.withTypeOrThrow
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.domain.tilVedtaksperiodeBeregning
-import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
-import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.validerUtgiftHeleVedtaksperioden
-import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene
+import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.validerReiserHeleVedtaksperioden
+import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.beregning.ReiseTilSamlingValidering.validerReiserStrekkerSegUtenforVedtaksperiodene
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagDrosjeForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagOffentligTransportForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagPrivatBilForSamling
@@ -78,8 +78,8 @@ class ReiseTilSamlingBeregningService(
                 ).map { it.mapTilVilkårReiseTilSamling() }
                 .sortedBy { it.fom }
 
-        val utgifterTilBeregning =
-            oppfylteVilkårReiseTilSamling.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(
+        val reiserTilBeregning =
+            oppfylteVilkårReiseTilSamling.filtrerBortReiserSomIkkeOverlapperVedtaksperioder(
                 vedtaksperioderBeregning,
             )
 
@@ -90,43 +90,43 @@ class ReiseTilSamlingBeregningService(
                 null
             }
 
-        validerUtgifter(
-            utgifter = utgifterTilBeregning,
+        validerReiser(
+            reiser = reiserTilBeregning,
             vedtakstype = typeVedtak,
             vedtaksperioder = vedtaksperioder,
         )
-        validerUtgiftHeleVedtaksperioden(vedtaksperioder, utgifterTilBeregning)
+        validerReiserHeleVedtaksperioden(vedtaksperioder, reiserTilBeregning)
 
-        validerUtgifterStrekkerSegUtenforVedtaksperiodene(
-            utgifterTilBeregning,
+        validerReiserStrekkerSegUtenforVedtaksperiodene(
+            reiserTilBeregning,
             vedtaksperioderBeregning,
         )
         if (typeVedtak == TypeVedtak.INNVILGELSE) {
-            validerFinnesSamling(utgifterTilBeregning)
+            validerFinnesSamling(reiserTilBeregning)
         }
 
         val beregnFra = beregningsplan.beregnFra()
-        val (uendredeUtgifter, berørteUtgifter) = utgifterTilBeregning.splittPåBeregnFra(beregnFra, forrigeVedtak)
+        val (uendredeReiser, berørteReiser) = reiserTilBeregning.splittPåBeregnFra(beregnFra, forrigeVedtak)
 
         val offentligTransport =
-            gjenbrukOffentligTransport(uendredeUtgifter, forrigeVedtak) +
+            gjenbrukOffentligTransport(uendredeReiser, forrigeVedtak) +
                 beregnOffentligTransport(
-                    berørteUtgifter,
+                    berørteReiser,
                     vedtaksperioder,
                     brukersNavKontor,
                 )
 
         val privatBil =
-            gjenbrukPrivatBil(uendredeUtgifter, forrigeVedtak) +
+            gjenbrukPrivatBil(uendredeReiser, forrigeVedtak) +
                 beregnPrivatBil(
-                    berørteUtgifter,
+                    berørteReiser,
                     vedtaksperioder,
                     brukersNavKontor,
                 )
         val drosje =
-            gjenbrukDrosje(uendredeUtgifter, forrigeVedtak) +
+            gjenbrukDrosje(uendredeReiser, forrigeVedtak) +
                 beregnDrosje(
-                    berørteUtgifter,
+                    berørteReiser,
                     vedtaksperioder,
                     brukersNavKontor,
                 )
@@ -372,6 +372,13 @@ class ReiseTilSamlingBeregningService(
                 .plus(grunnlag.parkering ?: BigDecimal.ZERO)
                 .plus(grunnlag.piggdekkavgift ?: BigDecimal.ZERO)
         ).setScale(0, RoundingMode.HALF_UP)
+
+    private fun List<VilkårReiseTilSamling>.filtrerBortReiserSomIkkeOverlapperVedtaksperioder(
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ): List<VilkårReiseTilSamling> =
+        filter { vilkår ->
+            vedtaksperioder.any { it.overlapper(vilkår) }
+        }
 }
 
 private fun validerFinnesSamling(vilkår: List<VilkårReiseTilSamling>) {
@@ -380,26 +387,31 @@ private fun validerFinnesSamling(vilkår: List<VilkårReiseTilSamling>) {
     }
 }
 
-fun validerUtgifter(
-    utgifter: List<VilkårReiseTilSamling>,
+fun validerReiser(
+    reiser: List<VilkårReiseTilSamling>,
     vedtakstype: TypeVedtak,
     vedtaksperioder: List<Vedtaksperiode>,
 ) {
     // Tillat opphør av hele saken
-    if (vedtakstype == TypeVedtak.OPPHØR && utgifter.isEmpty() && vedtaksperioder.isEmpty()) return
+    if (vedtakstype == TypeVedtak.OPPHØR && reiser.isEmpty() && vedtaksperioder.isEmpty()) return
 
-    brukerfeilHvis(utgifter.isEmpty()) {
-        "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+    brukerfeilHvis(reiser.isEmpty()) {
+        "Det er ikke lagt inn noen reiser"
     }
 
-    val ikkePositivUtgift =
-        utgifter
-            .mapNotNull {
-                (it.fakta as? FaktaOffentligTransport)
-                    ?.utgifterOffentligTransport
-            }.firstOrNull { it < 0.toBigDecimal() }
+    val reiserMedNegativUtgift =
+        reiser
+            .mapNotNull { reise ->
+                val fakta = reise.fakta as? FaktaOffentligTransport
 
-    feilHvis(ikkePositivUtgift != null) {
-        "Utgiftsperioder inneholder ugyldig utgift: $ikkePositivUtgift"
+                if (fakta != null) {
+                    return@mapNotNull fakta.utgifterOffentligTransport to reise.id
+                }
+
+                return@mapNotNull null
+            }.filter { it.first < 0.toBigDecimal() }
+
+    feilHvis(reiserMedNegativUtgift.isNotEmpty()) {
+        "Reiser med id (${reiserMedNegativUtgift.map { it.second }.joinToString()}) inneholder negativ utgift"
     }
 }

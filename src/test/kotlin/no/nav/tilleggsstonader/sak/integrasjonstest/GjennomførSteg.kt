@@ -42,29 +42,15 @@ import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.OpphørReiseTilSam
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.dto.BeslutteVedtakDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.LagreVilkårDagligReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.VilkårDagligReiseDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.OpprettVilkårDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.VilkårsvurderingDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ROAHTestUtil
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.LagreVilkårReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.VilkårReiseTilSamlingDto
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.SlettVikårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.VilkårperioderDto
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.expectBody
 import java.util.UUID
-
-/**
- * `gjelderReiseOppstartAvslutningHjemreise()`-lignende hjelpefunksjon finnes ikke i det eksterne
- * kontrakter-felles-biblioteket ennå, så vi sjekker lokalt her i testkoden.
- */
-private fun Stønadstype.gjelderReiseOppstartAvslutningHjemreise(): Boolean =
-    this == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO ||
-        this == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR
 
 fun IntegrationTest.gjennomførInngangsvilkårSteg(
     testdataDsl: BehandlingTestdataDsl,
@@ -172,9 +158,6 @@ fun IntegrationTest.gjennomførVilkårSteg(
         kall.vilkårperiode
             .hentForBehandling(behandlingId)
             .vilkårperioder.aktiviteter
-    // Reiser i ROAH krever et paraplyvilkår. Testdata får ett paraplyvilkår per aktivitet som dekker hele aktivitetsperioden.
-    val paraplyPerAktivitet =
-        mutableMapOf<VilkårperiodeGlobalId, VilkårGlobalId>()
 
     testdata.vilkår.opprettScope
         .build(
@@ -187,36 +170,23 @@ fun IntegrationTest.gjennomførVilkårSteg(
             } else {
                 if (stønadstype.gjelderReiseTilSamling()) {
                     kall.vilkårReiseTilSamling.opprettVilkår(behandlingId, it as LagreVilkårReiseTilSamlingDto)
-                } else if (stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
-                    val reise = it as LagreVilkårROAHReiseDto
-                    val paraplyId =
-                        paraplyPerAktivitet.getOrPut(reise.aktivitetId) {
-                            val aktivitet = aktiviteterForVilkår.single { a -> a.globalId == reise.aktivitetId }
-                            kall.vilkårReiseOppstartAvslutningHjemreise
-                                .opprettParaplyvilkår(
-                                    behandlingId,
-                                    LagreVilkårMidlertidigBostedDto(
-                                        fom = aktivitet.fom,
-                                        tom = aktivitet.tom,
-                                        aktivitetId = aktivitet.globalId,
-                                        svar = ROAHTestUtil.oppfylteSvarMidlertidigBostedDto(),
-                                        fakta =
-                                            FaktaMidlertidigBostedDto(
-                                                fraAdresse = "Adresse 1",
-                                                tilAdresse = "Adresse 2",
-                                                antallHjemreiserOrdinærKvote = 6,
-                                                begrunnelseAntallHjemreiser = "Begrunnelse",
-                                            ),
-                                    ),
-                                ).globalId!!
-                        }
-                    kall.vilkårReiseOppstartAvslutningHjemreise.opprettVilkår(
-                        behandlingId,
-                        reise.copy(parentVilkår = paraplyId),
-                    )
                 } else {
                     kall.vilkår.opprettVilkår(it as OpprettVilkårDto)
                 }
+            }
+        }
+
+    testdata.vilkår.opprettScope
+        .buildParaplyer(aktiviteterForVilkår)
+        .forEach { paraply ->
+            val paraplyId =
+                requireNotNull(
+                    kall.vilkårReiseOppstartAvslutningHjemreise
+                        .opprettParaplyvilkår(behandlingId, paraply.lagreParaply)
+                        .globalId,
+                ) { "Opprettet paraplyvilkår mangler globalId" }
+            paraply.buildReiser(paraplyId).forEach { reise ->
+                kall.vilkårReiseOppstartAvslutningHjemreise.opprettVilkår(behandlingId, reise)
             }
         }
 

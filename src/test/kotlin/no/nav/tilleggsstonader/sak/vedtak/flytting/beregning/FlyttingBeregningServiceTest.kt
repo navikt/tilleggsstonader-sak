@@ -373,7 +373,7 @@ class FlyttingBeregningServiceTest {
             }
 
         assertThat(feil.message)
-            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
+            .contains("Det er ikke lagt inn noen oppfylte stønadsvilkår for flytting")
     }
 
     @Test
