@@ -16,25 +16,13 @@ import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.*
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaReiseROAH
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.*
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 
 class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     private val roahVilkårService = mockk<ROAHVilkårService>()
@@ -74,7 +62,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         val paraplyId1 = VilkårGlobalId.random()
         val paraplyId2 = VilkårGlobalId.random()
 
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns
             listOf(
                 paraply(
                     globalId = paraplyId1,
@@ -135,7 +123,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             assertThat(beløp).isEqualTo(500.toBigDecimal())
         }
 
-        val resultatParaply2 = result.perioder.single { it.globalId == paraplyId1 }
+        val resultatParaply2 = result.perioder.single { it.globalId == paraplyId2 }
         assertThat(resultatParaply2.reiser).hasSize(1)
         with(resultatParaply2.reiser.single()) {
             assertThat(grunnlag.fom).isEqualTo(16 januar 2025)
@@ -148,7 +136,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         val aktivitetId = VilkårperiodeGlobalId.random()
         val reiseId1 = ReiseId.random()
         val reiseId2 = ReiseId.random()
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns
             listOf(
                 paraply(
                     aktivitetId = aktivitetId,
@@ -197,7 +185,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     @Test
     fun `beregner privat bil riktig for ett vilkår`() {
         val aktivitetId = VilkårperiodeGlobalId.random()
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns
             listOf(
                 paraply(
                     aktivitetId = aktivitetId,
@@ -247,7 +235,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
 
     @Test
     fun `filtrerer bort vilkår som ikke overlapper vedtaksperiodene`() {
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns
             listOf(
                 paraply(
                     aktivitetId = VilkårperiodeGlobalId.random(),
@@ -302,7 +290,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
 
     @Test
     fun `kaster brukerfeil hvis reisen strekker seg utenfor vedtaksperioden`() {
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns
             listOf(
                 paraply(
                     aktivitetId = VilkårperiodeGlobalId.random(),
@@ -341,52 +329,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
 
     @Test
     fun `kaster brukerfeil hvis ingen oppfylte vilkår`() {
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns emptyList()
-
-        val feil =
-            catchThrowableOfType<ApiFeil> {
-                beregningService.beregn(
-                    behandling = behandling,
-                    vedtaksperioder = vedtaksperioder,
-                    typeVedtak = TypeVedtak.INNVILGELSE,
-                    beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
-                )
-            }
-
-        assertThat(feil.message)
-            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = Vilkårsresultat::class, names = ["IKKE_OPPFYLT", "SLETTET", "IKKE_TATT_STILLING_TIL"])
-    fun `beregner ikke reiser når paraplyvilkåret ikke er oppfylt`(resultat: Vilkårsresultat) {
-        assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat = resultat)
-    }
-
-    private fun assertAtIkkeOppfyltVilkårIkkeBeregnes(resultat: Vilkårsresultat) {
-        every { roahVilkårService.hentParaplyvilkår(behandling.id) } returns
-            listOf(
-                paraply(
-                    aktivitetId = VilkårperiodeGlobalId.random(),
-                    fom = 1 januar 2025,
-                    tom = 31 januar 2025,
-                    resultat = resultat,
-                    reiser =
-                        listOf(
-                            reise(
-                                reiseId = dummyReiseId,
-                                fom = 1 januar 2025,
-                                tom = 31 januar 2025,
-                                fakta =
-                                    FaktaOffentligTransport(
-                                        typeReiseformål = TypeReiseformål.HJEMREISE,
-                                        nødvendigUtgift = nødvendigUtgift,
-                                        utgifterOffentligTransport = 300.toBigDecimal(),
-                                    ),
-                            ),
-                        ),
-                ),
-            )
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandling.id) } returns emptyList()
 
         val feil =
             catchThrowableOfType<ApiFeil> {
@@ -425,7 +368,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 antallHjemreiserOrdinærKvote = if (resultat == Vilkårsresultat.OPPFYLT) 6 else null,
                 begrunnelseAntallHjemreiser = if (resultat == Vilkårsresultat.OPPFYLT) "Begrunnelse" else null,
             ),
-        reiser = reiser.map { it.medParaplyvilkåretsResultat(paraplyvilkåretsResultat = resultat) },
+        reiser = reiser,
     )
 
     private fun reise(
@@ -435,12 +378,13 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         fakta: FaktaReiseROAH,
         resultat: Vilkårsresultat = Vilkårsresultat.OPPFYLT,
         status: VilkårStatus = VilkårStatus.NY,
+        paraplyvilkåretsResultat: Vilkårsresultat = Vilkårsresultat.OPPFYLT,
     ) = VilkårReise(
         reiseId = reiseId,
         fom = fom,
         tom = tom,
         egenVurdering = resultat,
-        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
+        paraplyvilkåretsResultat = paraplyvilkåretsResultat,
         status = status,
         delvilkårsett = emptyList(),
         fakta = fakta,
