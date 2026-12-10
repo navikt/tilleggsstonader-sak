@@ -1,5 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning
 
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
@@ -25,6 +27,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -34,6 +37,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private val roahVilkårService: ROAHVilkårService,
     private val vedtaksperiodeValideringService: VedtaksperiodeValideringService,
     private val satsPrivatBilProvider: SatsPrivatBilProvider,
+    private val vilkårperiodeService: VilkårperiodeService,
 ) {
     fun beregn(
         behandling: Saksbehandling,
@@ -60,11 +64,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         )
 
         return BeregningsresultatROAH(
-            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning) },
+            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning, behandling.stønadstype) },
         )
     }
 
-    private fun VilkårMidlertidigBosted.beregnPeriode(vedtaksperioder: List<VedtaksperiodeBeregning>): PeriodeMidlertidigBosted? {
+    private fun VilkårMidlertidigBosted.beregnPeriode(
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        stønadstype: Stønadstype,
+    ): PeriodeMidlertidigBosted? {
         if (this.reiser.isEmpty()) return null
 
         return PeriodeMidlertidigBosted(
@@ -73,8 +80,20 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             adresseMidlertidigBosted = this.fakta.tilAdresse,
             fom = this.fom,
             tom = this.tom,
+            tiltaksvariant = finnTiltaksvariant(stønadstype),
             reiser = this.reiser.map { it.beregnReise(vedtaksperioder) },
         )
+    }
+
+    private fun VilkårMidlertidigBosted.finnTiltaksvariant(stønadstype: Stønadstype): TypeAktivitet? {
+        if (stønadstype == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) return null
+
+        val aktivitet =
+            vilkårperiodeService.hentAktivitet(aktivitetId, behandlingId)
+                ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=$aktivitetId")
+
+        return aktivitet.tiltaksvariant
+            ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
     }
 
     fun VilkårReise.beregnReise(vedtaksperioder: List<VedtaksperiodeBeregning>) =

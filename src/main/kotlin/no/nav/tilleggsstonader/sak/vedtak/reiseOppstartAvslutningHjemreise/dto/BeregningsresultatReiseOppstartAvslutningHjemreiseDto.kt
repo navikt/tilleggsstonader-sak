@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
@@ -26,6 +27,7 @@ data class PerioderMidlertidigBostedDto(
     val adresseMidlertidigBosted: String,
     val fom: LocalDate,
     val tom: LocalDate,
+    val tiltaksvariant: TypeAktivitet?,
     val reiser: List<BeregningsresultatReiseROAHDto>,
 )
 
@@ -93,6 +95,7 @@ private fun PeriodeMidlertidigBosted.tilDto(): PerioderMidlertidigBostedDto =
         adresseMidlertidigBosted = adresseMidlertidigBosted,
         fom = fom,
         tom = tom,
+        tiltaksvariant = tiltaksvariant,
         reiser = this.reiser.map { it.tilDto() },
     )
 

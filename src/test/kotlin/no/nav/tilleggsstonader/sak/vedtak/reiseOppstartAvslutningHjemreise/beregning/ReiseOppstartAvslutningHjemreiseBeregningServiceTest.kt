@@ -3,11 +3,16 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.bere
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
+import io.mockk.verify
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
+import no.nav.tilleggsstonader.libs.feil.Feil
 import no.nav.tilleggsstonader.libs.test.assertions.catchThrowableOfType
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.util.dummyReiseId
+import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsomfang
@@ -29,6 +34,8 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -38,15 +45,17 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
     private val roahVilkårService = mockk<ROAHVilkårService>()
     private val vedtaksperiodeValideringService = mockk<VedtaksperiodeValideringService>()
     private val satsPrivatBilProvider = mockk<SatsPrivatBilProvider>()
+    private val vilkårperiodeService = mockk<VilkårperiodeService>()
 
     private val beregningService =
         ReiseOppstartAvslutningHjemreiseBeregningService(
             roahVilkårService = roahVilkårService,
             vedtaksperiodeValideringService = vedtaksperiodeValideringService,
             satsPrivatBilProvider = satsPrivatBilProvider,
+            vilkårperiodeService = vilkårperiodeService,
         )
 
-    private val behandling = saksbehandling()
+    private val behandling = saksbehandling(fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO))
 
     private val vedtaksperioder =
         listOf(
@@ -125,6 +134,8 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             )
 
         assertThat(result.perioder).hasSize(2)
+        assertThat(result.perioder.map { it.tiltaksvariant }).containsOnlyNulls()
+        verify(exactly = 0) { vilkårperiodeService.hentAktivitet(any(), any()) }
 
         val resultatParaply1 = result.perioder.single { it.globalId == paraplyId1 }
         assertThat(resultatParaply1.reiser).hasSize(1)
@@ -353,6 +364,88 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
 
         assertThat(feil.message)
             .contains("Det finnes ingen reiser innenfor vedtaksperiodene som er oppfylt")
+    }
+
+    @Test
+    fun `lagrer tiltaksvariant fra tilknyttet aktivitet i beregningsresultatet for TSR`() {
+        val tsrBehandling = behandling.copy(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR)
+        val aktivitet =
+            VilkårperiodeTestUtil.aktivitet(
+                behandlingId = tsrBehandling.id,
+                tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+            )
+        val vilkår =
+            paraply(
+                aktivitetId = aktivitet.globalId,
+                fom = 1 januar 2025,
+                tom = 31 januar 2025,
+                reiser =
+                    listOf(
+                        reise(
+                            reiseId = dummyReiseId,
+                            fom = 1 januar 2025,
+                            tom = 31 januar 2025,
+                            fakta =
+                                FaktaOffentligTransport(
+                                    typeReiseformål = TypeReiseformål.HJEMREISE,
+                                    nødvendigUtgift = nødvendigUtgift,
+                                    utgifterOffentligTransport = 300.toBigDecimal(),
+                                ),
+                        ),
+                    ),
+            )
+        every { roahVilkårService.hentOppfylteParaplyvilkår(tsrBehandling.id) } returns listOf(vilkår)
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, tsrBehandling.id) } returns aktivitet
+
+        val resultat =
+            beregningService.beregn(
+                behandling = tsrBehandling,
+                vedtaksperioder = vedtaksperioder,
+                typeVedtak = TypeVedtak.INNVILGELSE,
+                beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
+            )
+
+        assertThat(resultat.perioder.single().tiltaksvariant).isEqualTo(TypeAktivitet.GRUPPEAMO)
+    }
+
+    @Test
+    fun `avviser beregning for TSR når tilknyttet aktivitet mangler tiltaksvariant`() {
+        val tsrBehandling = behandling.copy(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR)
+        val aktivitet = VilkårperiodeTestUtil.aktivitet(behandlingId = tsrBehandling.id, tiltaksvariant = null)
+        val vilkår =
+            paraply(
+                aktivitetId = aktivitet.globalId,
+                fom = 1 januar 2025,
+                tom = 31 januar 2025,
+                reiser =
+                    listOf(
+                        reise(
+                            reiseId = dummyReiseId,
+                            fom = 1 januar 2025,
+                            tom = 31 januar 2025,
+                            fakta =
+                                FaktaOffentligTransport(
+                                    typeReiseformål = TypeReiseformål.HJEMREISE,
+                                    nødvendigUtgift = nødvendigUtgift,
+                                    utgifterOffentligTransport = 300.toBigDecimal(),
+                                ),
+                        ),
+                    ),
+            )
+        every { roahVilkårService.hentOppfylteParaplyvilkår(tsrBehandling.id) } returns listOf(vilkår)
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, tsrBehandling.id) } returns aktivitet
+
+        val feil =
+            catchThrowableOfType<Feil> {
+                beregningService.beregn(
+                    behandling = tsrBehandling,
+                    vedtaksperioder = vedtaksperioder,
+                    typeVedtak = TypeVedtak.INNVILGELSE,
+                    beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
+                )
+            }
+
+        assertThat(feil.message).contains("mangler tiltaksvariant")
     }
 
     private fun paraply(

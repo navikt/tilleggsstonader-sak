@@ -15,20 +15,9 @@ import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.GeneriskVilkårperiode
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetFaktaOgVurdering
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
@@ -99,8 +88,6 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                paraplyvilkår = emptyList(),
-                aktiviteter = emptyList(),
             )
 
         assertThat(andeler).hasSize(1)
@@ -148,8 +135,6 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                paraplyvilkår = emptyList(),
-                aktiviteter = emptyList(),
             )
         assertThat(andeler).hasSize(1)
 
@@ -196,8 +181,6 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                paraplyvilkår = emptyList(),
-                aktiviteter = emptyList(),
             )
 
         assertThat(andeler).hasSize(1)
@@ -209,12 +192,8 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
     }
 
     @Test
-    fun `mapper offentlig transport for TSR til riktig TypeAndel basert på tiltaksvariant på aktiviteten`() {
+    fun `mapper offentlig transport for TSR til riktig TypeAndel basert på lagret tiltaksvariant`() {
         val reisedato = 5 januar 2026 // mandag
-        val aktivitet =
-            VilkårperiodeTestUtil.aktivitet(tiltaksvariant = TypeAktivitet.GRUPPEAMO)
-        val globalId = VilkårGlobalId.random()
-        val paraplyvilkår = vilkårMidlertidigBostedMedReise(globalId = globalId, fom = reisedato, aktivitet = aktivitet)
 
         val saksbehandling =
             saksbehandling(
@@ -222,8 +201,8 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             )
         val beregningsresultat =
             periodeMidlertidigBostedMedReise(
-                globalId = globalId,
                 fom = reisedato,
+                tiltaksvariant = TypeAktivitet.GRUPPEAMO,
                 reiser =
                     listOf(
                         beregningsresultatOffentligTransport(
@@ -239,68 +218,17 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = emptyList(),
-                paraplyvilkår = listOf(paraplyvilkår),
-                aktiviteter = listOf(aktivitet),
             )
 
         assertThat(andeler).hasSize(1)
         assertThat(andeler[0].type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)
     }
 
-    private fun vilkårMidlertidigBostedMedReise(
-        globalId: VilkårGlobalId = VilkårGlobalId.random(),
-        aktivitet: GeneriskVilkårperiode<AktivitetFaktaOgVurdering>,
-        fom: LocalDate,
-        tom: LocalDate = fom,
-    ) = VilkårMidlertidigBosted(
-        globalId = globalId,
-        behandlingId = aktivitet.behandlingId,
-        aktivitetId = aktivitet.globalId,
-        fom = fom,
-        tom = tom,
-        resultat = Vilkårsresultat.OPPFYLT,
-        status = VilkårStatus.NY,
-        delvilkårsett = emptyList(),
-        fakta =
-            FaktaMidlertidigBosted(
-                fraAdresse = "Adresse fra",
-                tilAdresse = "Adresse til",
-                antallHjemreiserOrdinærKvote = 4,
-                begrunnelseAntallHjemreiser = "Begrunnelse",
-            ),
-        reiser =
-            listOf(
-                vilkårReise(
-                    fom = fom,
-                    tom = tom,
-                ),
-            ),
-    )
-
-    private fun vilkårReise(
-        fom: LocalDate,
-        tom: LocalDate = fom,
-    ) = VilkårReise(
-        reiseId = dummyReiseId,
-        fom = fom,
-        tom = tom,
-        egenVurdering = Vilkårsresultat.OPPFYLT,
-        status = VilkårStatus.NY,
-        delvilkårsett = emptyList(),
-        fakta =
-            FaktaOffentligTransport(
-                TypeReiseformål.OPPSTART,
-                nødvendigUtgift = NødvendigUtgift(erUtgiftenNødvendig = SvarJaNei.JA, begrunnelse = null),
-                utgifterOffentligTransport = 100.toBigDecimal(),
-                begrunnelse = "Begrunnelse",
-            ),
-        paraplyvilkåretsResultat = Vilkårsresultat.OPPFYLT,
-    )
-
     private fun periodeMidlertidigBostedMedReise(
         globalId: VilkårGlobalId = VilkårGlobalId.random(),
         fom: LocalDate,
         tom: LocalDate = fom,
+        tiltaksvariant: TypeAktivitet? = null,
         reiser: List<BeregningsresultatReiseROAH>,
     ) = PeriodeMidlertidigBosted(
         globalId = globalId,
@@ -308,6 +236,7 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
         adresseMidlertidigBosted = "adresse",
         fom = fom,
         tom = tom,
+        tiltaksvariant = tiltaksvariant,
         reiser = reiser,
     )
 

@@ -13,9 +13,6 @@ import no.nav.tilleggsstonader.sak.util.datoEllerNesteMandagHvisLørdagEllerSøn
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -23,18 +20,8 @@ import java.time.LocalDate
 fun PeriodeMidlertidigBosted.mapTilAndelerTilkjentYtelse(
     saksbehandling: Saksbehandling,
     vedtaksperioder: List<Vedtaksperiode>,
-    paraplyvilkår: List<VilkårMidlertidigBosted>,
-    aktiviteter: List<Vilkårperiode>,
-): List<AndelTilkjentYtelse> {
-    val tiltaksvariant =
-        finnTiltaksvariant(
-            stønadstype = saksbehandling.stønadstype,
-            globalId = globalId,
-            paraplyvilkår = paraplyvilkår,
-            aktiviteter = aktiviteter,
-        )
-
-    return this.reiser.map { reise ->
+): List<AndelTilkjentYtelse> =
+    this.reiser.map { reise ->
         lagAndelForROAH(
             saksbehandling = saksbehandling,
             reiseFom = reise.grunnlag.fom,
@@ -44,7 +31,6 @@ fun PeriodeMidlertidigBosted.mapTilAndelerTilkjentYtelse(
             tiltaksvariant = tiltaksvariant,
         )
     }
-}
 
 private fun lagAndelForROAH(
     saksbehandling: Saksbehandling,
@@ -106,33 +92,6 @@ private fun finnTypeAndelReiseOppstart(
 
         else -> feil("Uforventet stønadstype ${saksbehandling.stønadstype} for reise oppstart/avslutning/hjemreise")
     }
-
-/**
- * Finner tilhørende tiltaksvariant dersom reisen gjelder TSR/tiltaksenheten
- * Returnerer null dersom det gjelder TSO/NAY
- */
-private fun finnTiltaksvariant(
-    stønadstype: Stønadstype,
-    globalId: VilkårGlobalId,
-    paraplyvilkår: List<VilkårMidlertidigBosted>,
-    aktiviteter: List<Vilkårperiode>,
-): TypeAktivitet? {
-    if (stønadstype === Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) {
-        return null
-    }
-
-    val tilhørendeVilkår =
-        paraplyvilkår.find { it.globalId == globalId } ?: feil("Fant ingen vilkår med globalId=$globalId")
-    val tilhørendeAktivitet =
-        aktiviteter.find { it.globalId == tilhørendeVilkår.aktivitetId }
-            ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=${tilhørendeVilkår.aktivitetId}")
-
-    val tiltaksvariant =
-        tilhørendeAktivitet.tiltaksvariant
-            ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
-
-    return tiltaksvariant
-}
 
 val tiltaksvariantTilTypeAndelReiseOppstartMap =
     mapOf(

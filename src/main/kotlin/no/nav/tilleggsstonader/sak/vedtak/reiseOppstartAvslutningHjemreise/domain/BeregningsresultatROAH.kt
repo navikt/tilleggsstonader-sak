@@ -3,6 +3,7 @@ package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.doma
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
@@ -20,6 +21,7 @@ data class PeriodeMidlertidigBosted(
     val adresseMidlertidigBosted: String,
     val fom: LocalDate,
     val tom: LocalDate,
+    val tiltaksvariant: TypeAktivitet?,
     val reiser: List<BeregningsresultatReiseROAH>,
 )
 

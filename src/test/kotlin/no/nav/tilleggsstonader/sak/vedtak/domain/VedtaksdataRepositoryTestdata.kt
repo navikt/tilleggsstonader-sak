@@ -316,6 +316,7 @@ object VedtaksdataRepositoryTestdata {
                         adresseMidlertidigBosted = "Midlertidig bosted",
                         fom = 20 august 2026,
                         tom = 22 august 2026,
+                        tiltaksvariant = null,
                         reiser =
                             listOf(
                                 BeregningsresultatReiseROAH(
