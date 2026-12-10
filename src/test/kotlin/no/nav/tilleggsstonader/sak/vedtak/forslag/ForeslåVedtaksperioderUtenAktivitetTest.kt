@@ -71,7 +71,9 @@ class ForeslåVedtaksperioderUtenAktivitetTest {
 
         assertThatThrownBy { ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(vilkårperioder, vilkår) }
             .isInstanceOf(ApiFeil::class.java)
-            .hasMessage("Fant ingen gyldig overlapp mellom målgruppe og utgiftsperiodene")
+            .hasMessage(
+                "Fant ingen gyldig overlapp mellom målgruppe og perioder for stønadsvilkår. Sjekk om du har noen oppfylte stønadsvilkår",
+            )
     }
 
     @Test

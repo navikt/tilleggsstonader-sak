@@ -356,6 +356,6 @@ class ReiseTilSamlingBeregningsTest {
             }
 
         assertThat(feil.message)
-            .contains("Det er ikke lagt inn noen oppfylte utgiftsperioder")
+            .contains("Det er ikke lagt inn noen reiser")
     }
 }
