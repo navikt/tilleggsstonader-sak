@@ -32,7 +32,7 @@ object ForeslåVedtaksperioderUtil {
                 vilkår = vilkår.forenklet(),
             )
         brukerfeilHvis(forslag.isEmpty()) {
-            "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og perioder for stønadsvilkår"
+            "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og stønadsvilkår"
         }
         return forslag
     }
