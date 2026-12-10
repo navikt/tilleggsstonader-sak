@@ -854,29 +854,6 @@ fun lagrePrivatBilReiseTilSamlingDto(
     fakta = fakta,
 )
 
-fun lagreReiseOppstartAvslutningHjemreiseDto(
-    fom: LocalDate = 1 januar 2025,
-    tom: LocalDate? = null,
-    reiseId: ReiseId = dummyReiseId,
-    typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
-    utgifterOffentligTransport: BigDecimal = 40.toBigDecimal(),
-    svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
-    fakta: FaktaROAHReiseDto =
-        FaktaROAHOffentligTransportDto(
-            typeReiseformål = typeReiseformål,
-            nødvendigUtgift = NødvendigUtgiftDto(erUtgiftenNødvendig = SvarJaNeiNødvendigUtgift.JA, begrunnelse = null),
-            utgifterOffentligTransport = utgifterOffentligTransport,
-        ),
-    parentVilkår: VilkårGlobalId = VilkårGlobalId.random(),
-) = LagreVilkårROAHReiseDto(
-    fom = fom,
-    tom = tom,
-    reiseId = reiseId,
-    svar = svar,
-    fakta = fakta,
-    parentVilkår = parentVilkår,
-)
-
 fun lagreDagligReisePrivatBilDto(
     fom: LocalDate = 1 januar 2025,
     tom: LocalDate = 31 januar 2025,

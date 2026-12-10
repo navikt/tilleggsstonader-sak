@@ -64,7 +64,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = reisedato,
                         tom = reisedato,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(fom = reisedato)
                     }
@@ -208,7 +207,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = fom,
                         tom = 28 februar 2026,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar for første periode",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(
                             fom = fom,
@@ -224,7 +222,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = paraplyToFom,
                         tom = tom,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar for andre periode",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(
                             fom = tom,
