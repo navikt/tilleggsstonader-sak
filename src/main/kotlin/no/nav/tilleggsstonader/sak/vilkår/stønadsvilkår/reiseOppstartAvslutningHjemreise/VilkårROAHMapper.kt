@@ -35,22 +35,21 @@ object VilkårROAHMapper {
         )
 
     fun List<Vilkår>.tilParaplyvilkår(): List<VilkårMidlertidigBosted> {
-        val (paraplyer, reiser) =
+        val (vilkårMidlertidigBosted, reiseVilkår) =
             filter { it.type in ROAH_VILKÅRSTYPER }
                 .partition { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
-        val paraplyIder = paraplyer.mapNotNull { it.globalId }.toSet()
+        val vilkårMidlertidigBostedIder = vilkårMidlertidigBosted.mapNotNull { it.globalId }.toSet()
         // En slettet reise kan peke på et paraplyvilkår som er slettet permanent. Den hører ikke lenger til noe.
-        val (reiserMedParaply, reiserUtenParaply) = reiser.partition { it.parentVilkår in paraplyIder }
-        feilHvis(reiserUtenParaply.any { it.status != VilkårStatus.SLETTET }) {
+        feilHvis(reiseVilkår.any { it.parentVilkår !in vilkårMidlertidigBostedIder && it.status != VilkårStatus.SLETTET }) {
             "Fant reiser som ikke hører til et paraplyvilkår i behandlingen"
         }
-        val reiserPerParaply = reiserMedParaply.groupBy { it.parentVilkår }
+        val reiserPerParent = reiseVilkår.groupBy { it.parentVilkår }
 
         val paraplyvilkår =
-            paraplyer.map { paraply ->
+            vilkårMidlertidigBosted.map { paraply ->
                 paraply.mapTilMidlertidigBosted(
                     reiser =
-                        reiserPerParaply[paraply.globalId].orEmpty().map {
+                        reiserPerParent[paraply.globalId].orEmpty().map {
                             it.mapTilReise(
                                 paraplyvilkåretsResultat = paraply.resultat,
                             )

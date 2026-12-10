@@ -68,8 +68,8 @@ class BehandlingOppsummeringService(
             vilkår.filter { tomLikEllerEtterDatoForTidligsteEndring(tidligsteEndring = tidligsteEndring, tom = it.tom) }
 
         val relevanteVilkårMedPeriode = relevanteVilkårIRevurdering.filter { it.fom != null && it.tom != null }
-        val (undervilkår, vilkårUtenParent) = relevanteVilkårMedPeriode.partition { it.parentVilkår != null }
-        val undervilkårPerParent = undervilkår.groupBy { it.parentVilkår }
+        val (vilkårMedParent, vilkårUtenParent) = relevanteVilkårMedPeriode.partition { it.parentVilkår != null }
+        val vilkårMedParentPerParent = vilkårMedParent.groupBy { it.parentVilkår }
 
         // Lager en map per type slik at sammenhendende vilkår kan slås sammen ved like verdier
         // Grupperes også på barnId slik at PASS_BARN vilkår ikke slås sammen på tvers av barn.
@@ -85,7 +85,7 @@ class BehandlingOppsummeringService(
                     it.value
                         .slåSammenSammenhengende()
                         .map { vilkår ->
-                            vilkår.tilOppsummertVilkår(undervilkår = undervilkårPerParent[vilkår.globalId].orEmpty())
+                            vilkår.tilOppsummertVilkår(undervilkår = vilkårMedParentPerParent[vilkår.globalId].orEmpty())
                         },
             )
         }
