@@ -1,5 +1,7 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto
 
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
@@ -33,6 +35,15 @@ data class BeregningsresultatReiseROAHDto(
     val beløp: BigDecimal,
 )
 
+@JsonTypeInfo(
+    use = JsonTypeInfo.Id.NAME,
+    include = JsonTypeInfo.As.EXISTING_PROPERTY,
+    property = "transportmiddel",
+)
+@JsonSubTypes(
+    JsonSubTypes.Type(BeregningsgrunnlagOffentligTransportDto::class, name = "OFFENTLIG_TRANSPORT"),
+    JsonSubTypes.Type(BeregningsgrunnlagPrivatBilDto::class, name = "PRIVAT_BIL"),
+)
 sealed interface BeregningsgrunnlagROAHDto {
     val fom: LocalDate
     val tom: LocalDate
