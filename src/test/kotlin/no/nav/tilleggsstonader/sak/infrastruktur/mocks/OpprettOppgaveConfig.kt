@@ -8,6 +8,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.kontrakter.oppgave.OpprettOppgaveRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.PersonIdent
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
+import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveDomain
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveRepository
@@ -77,7 +78,7 @@ class OpprettOppgaveConfig(
                     fristFerdigstillelse = LocalDate.now().plusDays(14),
                     beskrivelse = mapBeskrivelse(oppgavetype),
                     behandlesAvApplikasjon = utledBehandlesAvApplikasjon(oppgavetype),
-                    mappeId = oppgaveService.finnMappe(mapEnhet(), OppgaveMappe.KLAR).id,
+                    mappeId = oppgave.enhetsmappeId,
                 ),
                 oppgave.gsakOppgaveId,
             ).id
