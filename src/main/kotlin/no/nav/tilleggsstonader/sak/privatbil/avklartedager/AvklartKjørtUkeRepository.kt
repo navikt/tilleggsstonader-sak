@@ -13,5 +13,7 @@ interface AvklartKjørtUkeRepository :
     InsertUpdateRepository<AvklartKjørtUke> {
     fun findByBehandlingId(behandlingId: BehandlingId): List<AvklartKjørtUke>
 
+    fun findByBehandlingIdIn(behandlingIder: Collection<BehandlingId>): List<AvklartKjørtUke>
+
     fun deleteAvklartKjørtUkesByKjørelisteId(kjørelisteId: KjørelisteId): Int
 }
