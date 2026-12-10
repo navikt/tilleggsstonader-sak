@@ -9,15 +9,10 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.domain.tilVedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesUtgifter
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgiftHeleVedtaksperioden
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Ekstrakostnader
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesReiseHeleVedtaksperioden
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesReiseInnenforVedtaksperiodene
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerIngenReiserStrekkerSegUtenforVedtaksperiodene
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.*
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
@@ -51,20 +46,12 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
         val oppfylteParaplyvilkår = roahVilkårService.hentOppfylteParaplyvilkår(behandling.id)
 
-        val vilkårTilBeregning =
-            oppfylteParaplyvilkår.map { vilkår ->
-                vilkår.copy(
-                    reiser =
-                        vilkår
-                            .oppfylteReiser()
-                            .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioderBeregning),
-                )
-            }
+        val vilkårTilBeregning = oppfylteParaplyvilkår.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(vedtaksperioderBeregning)
 
-        validerVilkår(
+        validerReiserMotVedtaksperioder(
             vilkårTilBeregning = vilkårTilBeregning,
-            vedtakstype = typeVedtak,
-            vedtaksperioder = vedtaksperioderBeregning,
+            typeVedtak = typeVedtak,
+            vedtaksperioder = vedtaksperioderBeregning
         )
 
         return BeregningsresultatROAH(
@@ -160,26 +147,46 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
     private fun BigDecimal?.utenNullKroner() = this?.takeUnless { it.signum() == 0 }
 
-    private fun validerVilkår(
+    private fun List<VilkårMidlertidigBosted>.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(
+        vedtaksperioder: List<VedtaksperiodeBeregning>
+    ) =
+        this.map { periodeMidlertidigBosted ->
+            periodeMidlertidigBosted.copy(
+                reiser =
+                    periodeMidlertidigBosted
+                        .oppfylteReiser()
+                        .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioder)
+            )
+        }
+
+    /**
+     * Reiser (utgifter) og vedtaksperioder er gyldige sammen dersom:
+     *  - Det finnes minst en reise innenfor vedtaksperiodene (noe kan beregnes)*
+     *  - Slått sammen skal det være fullt overlapp mellom reiser og vedtaksperioder (ingen gap)
+     *  - Ingen reiser som overlapper en vedtaksperiode skal strekke seg utenfor vedtaksperiodene sammenslått
+     *
+     *  *Unntak ved opphør
+     */
+    private fun validerReiserMotVedtaksperioder(
         vilkårTilBeregning: List<VilkårMidlertidigBosted>,
-        vedtakstype: TypeVedtak,
+        typeVedtak: TypeVedtak,
         vedtaksperioder: List<VedtaksperiodeBeregning>,
     ) {
         val reisevilkår =
             vilkårTilBeregning.flatMap { it.reiser }
 
-        validerFinnesUtgifter(
+        validerFinnesReiseInnenforVedtaksperiodene(
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
-            vedtakstype = vedtakstype,
+            vedtakstype = typeVedtak,
             vedtaksperioder = vedtaksperioder,
         )
 
-        validerUtgiftHeleVedtaksperioden(
+        validerFinnesReiseHeleVedtaksperioden(
             vedtaksperioder = vedtaksperioder,
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
         )
 
-        validerUtgifterStrekkerSegUtenforVedtaksperiodene(
+        validerIngenReiserStrekkerSegUtenforVedtaksperiodene(
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
             vedtaksperioder = vedtaksperioder,
         )

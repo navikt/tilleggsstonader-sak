@@ -20,7 +20,7 @@ object ReiseOppstartAvslutningHjemreiseValidering {
                 p1.overlapperEllerPåfølgesAv(p2)
             }
 
-    fun validerFinnesUtgifter(
+    fun validerFinnesReiseInnenforVedtaksperiodene(
         oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
         vedtakstype: TypeVedtak,
         vedtaksperioder: List<VedtaksperiodeBeregning>,
@@ -29,11 +29,11 @@ object ReiseOppstartAvslutningHjemreiseValidering {
         if (vedtakstype == TypeVedtak.OPPHØR && oppfylteReiserInnenforVedtaksperiode.isEmpty() && vedtaksperioder.isEmpty()) return
 
         brukerfeilHvis(oppfylteReiserInnenforVedtaksperiode.isEmpty()) {
-            "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+            "Det finnes ingen reiser innenfor vedtaksperiodene som er oppfylt"
         }
     }
 
-    fun validerUtgiftHeleVedtaksperioden(
+    fun validerFinnesReiseHeleVedtaksperioden(
         vedtaksperioder: List<VedtaksperiodeBeregning>,
         oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
     ) {
@@ -60,7 +60,7 @@ object ReiseOppstartAvslutningHjemreiseValidering {
         return "$periodetekst mangler oppfylt utgift hele eller deler av perioden."
     }
 
-    fun validerUtgifterStrekkerSegUtenforVedtaksperiodene(
+    fun validerIngenReiserStrekkerSegUtenforVedtaksperiodene(
         oppfylteReiserInnenforVedtaksperiode: List<VilkårReise>,
         vedtaksperioder: List<VedtaksperiodeBeregning>,
     ) {
