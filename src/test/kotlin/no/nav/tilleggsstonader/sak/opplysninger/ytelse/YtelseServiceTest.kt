@@ -4,6 +4,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.kontrakter.ytelse.EnsligForsørgerStønadstype
 import no.nav.tilleggsstonader.kontrakter.ytelse.ResultatKilde
 import no.nav.tilleggsstonader.kontrakter.ytelse.TypeYtelsePeriode
 import no.nav.tilleggsstonader.kontrakter.ytelse.YtelsePeriode
@@ -13,6 +14,8 @@ import no.nav.tilleggsstonader.libs.feil.Feil
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakPersonService
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.PeriodeBarnetilsynEF
 import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import org.assertj.core.api.Assertions.assertThat
@@ -64,6 +67,56 @@ class YtelseServiceTest {
         )
         assertThat(resultat.perioder).containsExactly(YtelsePeriode.Aktivitetspenger(fom = fom, tom = tom))
         assertThat(resultat).isEqualTo(response)
+    }
+
+    @Nested
+    inner class BarnetilsynEFTest {
+        private val behandlingId = BehandlingId.random()
+        private val fom = 1 januar 2023
+        private val tom = 1 januar 2027
+        private val barnetilsyn =
+            YtelsePeriode.EnsligForsørger(
+                fom = 1 januar 2026,
+                tom = null,
+                ensligForsørgerStønadstype = EnsligForsørgerStønadstype.BARNETILSYN,
+                erNyttRegelverk2026 = true,
+            )
+
+        @Test
+        fun `skal hente kun EF og beholde barnetilsyn uten sluttdato`() {
+            val request = slot<YtelsePerioderRequest>()
+            every { ytelseClient.hentYtelser(capture(request)) } returns
+                YtelsePerioderUtil.tomYtelsePerioderDto().copy(
+                    perioder =
+                        listOf(
+                            barnetilsyn.copy(ensligForsørgerStønadstype = EnsligForsørgerStønadstype.OVERGANGSSTØNAD),
+                            barnetilsyn,
+                            barnetilsyn,
+                        ),
+                    kildeResultat = listOf(KildeResultatYtelse(type = TypeYtelsePeriode.ENSLIG_FORSØRGER, resultat = ResultatKilde.OK)),
+                )
+
+            val resultat = service.hentBarnetilsynEF(ident = "annen-forelder", behandlingId = behandlingId, fom = fom, tom = tom)
+
+            assertThat(request.captured).isEqualTo(
+                YtelsePerioderRequest(ident = "annen-forelder", fom = fom, tom = tom, typer = listOf(TypeYtelsePeriode.ENSLIG_FORSØRGER)),
+            )
+            assertThat(resultat.perioder).containsExactly(PeriodeBarnetilsynEF(fom = barnetilsyn.fom, tom = null))
+            assertThat(resultat.hentetFom).isEqualTo(fom)
+            assertThat(resultat.hentetTom).isEqualTo(tom)
+        }
+
+        @Test
+        fun `skal returnere tomme perioder når EF-oppslaget er vellykket uten treff`() {
+            every { ytelseClient.hentYtelser(any()) } returns
+                YtelsePerioderUtil.tomYtelsePerioderDto().copy(
+                    kildeResultat = listOf(KildeResultatYtelse(type = TypeYtelsePeriode.ENSLIG_FORSØRGER, resultat = ResultatKilde.OK)),
+                )
+
+            val resultat = service.hentBarnetilsynEF(ident = "annen-forelder", behandlingId = behandlingId, fom = fom, tom = tom)
+
+            assertThat(resultat.perioder).isEmpty()
+        }
     }
 
     @Nested
