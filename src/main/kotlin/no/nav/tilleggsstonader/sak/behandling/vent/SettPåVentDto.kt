@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.behandling.vent
 
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -10,13 +11,17 @@ data class SettPåVentDto(
     val kommentar: String?,
     val beholdOppgave: Boolean = false,
 ) {
-    fun tilDomene() =
-        SettBehandlingPåVent(
+    fun tilDomene(): SettBehandlingPåVent {
+        brukerfeilHvis(ÅrsakSettPåVent.ANNEN_BEHANDLING in årsaker) {
+            "Årsaken annen behandling kan bare settes automatisk."
+        }
+        return SettBehandlingPåVent(
             årsaker = årsaker,
             frist = frist,
             kommentar = kommentar,
             oppgaveMetadata = SettBehandlingPåVentOppgaveMetadata.OppdaterOppgave(beholdOppgave = beholdOppgave),
         )
+    }
 }
 
 data class OppdaterSettPåVentDto(
@@ -57,4 +62,5 @@ enum class ÅrsakSettPåVent {
     AVVENTER_OPPSTART_TILTAK,
     BEHANDLE_KJØRELISTE_PÅ_VENT,
     ANNET,
+    ANNEN_BEHANDLING,
 }

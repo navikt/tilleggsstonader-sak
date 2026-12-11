@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.behandling.vent
 
+import io.mockk.verify
 import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
@@ -327,6 +328,29 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
             assertThat(oppdatertBehandling.steg).isEqualTo(StegType.VILKÅR)
             assertThat(vilkårperiodeService.hentVilkårperioder(behandling.id)).isEqualTo(vilkårFør)
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `skal automatisk ta av vent uten bruker og beholde oppgaveeier`(tildelt: Boolean) {
+        val aktivSettPåVent = settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)!!
+        settPåVentRepository.update(aktivSettPåVent.copy(årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING)))
+        val oppgave = mockClients.oppgavelager.hentOppgave(oppgaveId!!)
+        val eier = if (tildelt) dummySaksbehandler else null
+        mockClients.oppgavelager.oppdaterOppgave(oppgave.copy(tilordnetRessurs = eier))
+        taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId = behandling.id)
+
+        assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.UTREDES)
+        assertThat(settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)).isNull()
+        val oppdatertOppgave = mockClients.oppgavelager.hentOppgave(oppgaveId!!)
+        assertThat(oppdatertOppgave.tilordnetRessurs).isEqualTo(eier)
+        assertThat(oppdatertOppgave.mappeId).contains(MAPPE_ID_KLAR)
+        verify(exactly = 1) { mockClients.oppgaveClient.taAvVentSystem(match { it.oppgaveId == oppgaveId }) }
+        verify(exactly = 0) { mockClients.oppgaveClient.taAvVent(any()) }
+
+        taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId = behandling.id)
+
+        verify(exactly = 1) { mockClients.oppgaveClient.taAvVentSystem(any()) }
     }
 
     @Test

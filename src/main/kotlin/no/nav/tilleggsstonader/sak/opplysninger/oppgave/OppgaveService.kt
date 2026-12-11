@@ -17,6 +17,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.OppdaterPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentResponse
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
+import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentSystemRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.libs.log.SecureLogger.secureLogger
@@ -24,6 +25,7 @@ import no.nav.tilleggsstonader.libs.spring.cache.getCachedOrLoad
 import no.nav.tilleggsstonader.libs.spring.cache.getValue
 import no.nav.tilleggsstonader.libs.unleash.UnleashService
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentRepository
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
@@ -59,6 +61,7 @@ class OppgaveService(
     private val klageService: KlageService,
     private val ytelseService: YtelseService,
     private val unleashService: UnleashService,
+    private val settPåVentRepository: SettPåVentRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -102,11 +105,35 @@ class OppgaveService(
     private fun finnOppgaveMetadata(oppgaver: List<Oppgave>): Map<Long, OppgaveMetadata> {
         val personer = personService.hentPersonKortBolk(oppgaver.mapNotNull { it.ident }.distinct())
         val behandlingMetadata = finnOppgaveBehandlingMetadata(oppgaver)
-        return oppgaver.associate {
-            it.id to
+        val behandlingIder =
+            oppgaver
+                .filterNot { Behandlingstype.erKlage(it.behandlingstype) }
+                .mapNotNull { behandlingMetadata[it.id]?.behandlingId?.let(::BehandlingId) }
+                .distinct()
+        val aktiveVenteposter =
+            if (behandlingIder.isEmpty()) {
+                emptyList()
+            } else {
+                settPåVentRepository.finnAktivePåVentForBehandlingIder(behandlingIder)
+            }
+        val venteposterPerBehandling = aktiveVenteposter.associateBy { it.behandlingId }
+
+        return oppgaver.associate { oppgave ->
+            val metadata = behandlingMetadata[oppgave.id]
+            val sattPåVent =
+                if (Behandlingstype.erKlage(oppgave.behandlingstype)) {
+                    null
+                } else {
+                    metadata?.behandlingId?.let { venteposterPerBehandling[BehandlingId(it)] }
+                }
+
+            oppgave.id to
                 OppgaveMetadata(
-                    navn = personer.visningsnavnFor(it),
-                    behandlingMetadata = behandlingMetadata[it.id],
+                    navn = personer.visningsnavnFor(oppgave),
+                    behandlingMetadata = metadata,
+                    venterPå = sattPåVent?.årsaker,
+                    sattPåVentAv = sattPåVent?.sporbar?.opprettetAv,
+                    sattPåventKommentar = sattPåVent?.kommentar,
                 )
         }
     }
@@ -495,6 +522,8 @@ class OppgaveService(
         validerKanTildelesVedBeholdOppgave(taAvVent.oppgaveId, taAvVent.beholdOppgave)
         return oppgaveClient.taAvVent(taAvVent)
     }
+
+    fun taAvVentSystem(request: TaAvVentSystemRequest): SettPåVentResponse = oppgaveClient.taAvVentSystem(request = request)
 
     /**
      * Når oppgaven beholdes tildeles den innlogget saksbehandler, så samme sperre som ved fordeling må gjelde.

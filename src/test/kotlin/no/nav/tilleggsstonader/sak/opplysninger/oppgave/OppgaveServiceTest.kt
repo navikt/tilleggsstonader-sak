@@ -31,19 +31,25 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVent
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentRepository
+import no.nav.tilleggsstonader.sak.behandling.vent.ÅrsakSettPåVent
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.EksternFagsakId
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
 import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
+import no.nav.tilleggsstonader.sak.infrastruktur.database.Sporbar
 import no.nav.tilleggsstonader.sak.infrastruktur.mocks.OppgaveClientMockConfig
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockIsEnabled
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockUnleashService
 import no.nav.tilleggsstonader.sak.klage.KlageService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMedMetadata
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMetadata
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.FinnOppgaveRequestDto
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.dto.tilDto
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlIdent
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.PdlIdenter
@@ -74,6 +80,7 @@ internal class OppgaveServiceTest {
     private val klageService = mockk<KlageService>(relaxed = true)
     private val ytelseService = mockk<YtelseService>()
     private val unleashService = mockUnleashService()
+    private val settPåVentRepository = mockk<SettPåVentRepository>(relaxed = true)
 
     private val oppgaveService =
         OppgaveService(
@@ -86,6 +93,7 @@ internal class OppgaveServiceTest {
             klageService = klageService,
             ytelseService = ytelseService,
             unleashService = unleashService,
+            settPåVentRepository = settPåVentRepository,
         )
 
     val opprettOppgaveDomainSlot = slot<OppgaveDomain>()
@@ -689,6 +697,115 @@ internal class OppgaveServiceTest {
 
         assertThat(oppgaver.single { it.oppgave.id == oppgaveIdMedBehandling }.behandlingId).isEqualTo(behandlingId.id)
         assertThat(oppgaver.single { it.oppgave.id != oppgaveIdMedBehandling }.behandlingId).isNull()
+    }
+
+    @Test
+    fun `skal hente aktive venteposter samlet og mappe årsak, oppretter og kommentar til oppgave`() {
+        val oppgaveId = 1L
+        val behandlingId = BehandlingId.random()
+        val aktivVentepost =
+            SettPåVent(
+                behandlingId = behandlingId,
+                årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING),
+                kommentar = "venter for annen oppgave",
+                sporbar = Sporbar(opprettetAv = "Z123456"),
+            )
+        every { oppgaveClient.hentOppgaver(any()) } returns
+            FinnOppgaveResponseDto(
+                1,
+                listOf(lagEksternTestOppgave().copy(id = oppgaveId)),
+            )
+        every { oppgaveRepository.finnOppgaveMetadata(any()) } returns
+            listOf(OppgaveBehandlingMetadata(oppgaveId, behandlingId.id))
+        every { settPåVentRepository.finnAktivePåVentForBehandlingIder(listOf(behandlingId)) } returns
+            listOf(aktivVentepost)
+
+        val oppgave =
+            oppgaveService
+                .hentOppgaver(
+                    FinnOppgaveRequestDto(ident = null, enhet = Enhet.NAV_ARBEID_OG_YTELSER_TILLEGGSSTØNAD.enhetsnr),
+                ).oppgaver
+                .single()
+
+        assertThat(oppgave.metadata?.venterPå).containsExactly(ÅrsakSettPåVent.ANNEN_BEHANDLING)
+        assertThat(oppgave.metadata?.sattPåVentAv).isEqualTo("Z123456")
+        assertThat(oppgave.metadata?.sattPåventKommentar).isEqualTo("venter for annen oppgave")
+        verify(exactly = 1) { settPåVentRepository.finnAktivePåVentForBehandlingIder(listOf(behandlingId)) }
+    }
+
+    @Test
+    fun `skal ikke legge ventefelt på inaktive venteposter, avventede behandlinger, klager eller oppgaver uten lokal behandling`() {
+        val oppgaveIdInaktiv = 1L
+        val oppgaveIdAvventet = 2L
+        val oppgaveIdKlage = 3L
+        val behandlingIdInaktiv = BehandlingId.random()
+        val behandlingIdAvventet = BehandlingId.random()
+        every { oppgaveClient.hentOppgaver(any()) } returns
+            FinnOppgaveResponseDto(
+                4,
+                listOf(
+                    lagEksternTestOppgave().copy(id = oppgaveIdInaktiv),
+                    lagEksternTestOppgave().copy(id = oppgaveIdAvventet),
+                    lagEksternTestOppgave().copy(id = oppgaveIdKlage, behandlingstype = Behandlingstype.Klage.value),
+                    lagEksternTestOppgave().copy(id = 4),
+                ),
+            )
+        every { oppgaveRepository.finnOppgaveMetadata(any()) } returns
+            listOf(
+                OppgaveBehandlingMetadata(oppgaveIdInaktiv, behandlingIdInaktiv.id),
+                OppgaveBehandlingMetadata(oppgaveIdAvventet, behandlingIdAvventet.id),
+            )
+        every { klageService.hentBehandlingIderForOppgaveIder(any()) } returns emptyMap()
+        every {
+            settPåVentRepository.finnAktivePåVentForBehandlingIder(listOf(behandlingIdInaktiv, behandlingIdAvventet))
+        } returns emptyList()
+
+        val oppgaver =
+            oppgaveService
+                .hentOppgaver(
+                    FinnOppgaveRequestDto(ident = null, enhet = Enhet.NAV_ARBEID_OG_YTELSER_TILLEGGSSTØNAD.enhetsnr),
+                ).oppgaver
+
+        assertThat(oppgaver).allSatisfy {
+            assertThat(it.metadata?.venterPå).isNull()
+            assertThat(it.metadata?.sattPåVentAv).isNull()
+            assertThat(it.metadata?.sattPåventKommentar).isNull()
+        }
+        verify(exactly = 1) {
+            settPåVentRepository.finnAktivePåVentForBehandlingIder(listOf(behandlingIdInaktiv, behandlingIdAvventet))
+        }
+    }
+
+    @Test
+    fun `skal mappe ventefelt og sattPåVentAv til OppgaveDto`() {
+        val dto =
+            OppgaveMedMetadata(
+                oppgave = lagEksternTestOppgave(),
+                metadata =
+                    OppgaveMetadata(
+                        navn = null,
+                        behandlingMetadata = null,
+                        venterPå = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING),
+                        sattPåVentAv = "Z123456",
+                        sattPåventKommentar = "venter for annen oppgave",
+                    ),
+            ).tilDto()
+
+        assertThat(dto.venterPå).containsExactly(ÅrsakSettPåVent.ANNEN_BEHANDLING)
+        assertThat(dto.sattPåventKommentar).isEqualTo("venter for annen oppgave")
+        assertThat(dto.sattPåVentAv).isEqualTo("Z123456")
+    }
+
+    @Test
+    fun `skal mappe nye felter til null når metadata ikke finnes`() {
+        val dto =
+            OppgaveMedMetadata(
+                oppgave = lagEksternTestOppgave(),
+                metadata = null,
+            ).tilDto()
+
+        assertThat(dto.venterPå).isNull()
+        assertThat(dto.sattPåVentAv).isNull()
     }
 
     @Test

@@ -7,6 +7,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgave
 import no.nav.tilleggsstonader.kontrakter.oppgave.OppgaveBruker
 import no.nav.tilleggsstonader.kontrakter.oppgave.OppgavePrioritet
 import no.nav.tilleggsstonader.kontrakter.oppgave.StatusEnum
+import no.nav.tilleggsstonader.sak.behandling.vent.ÅrsakSettPåVent
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.FinnOppgaveresultatMedMetadata
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMedMetadata
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.domain.OppgaveMetadata
@@ -72,6 +73,9 @@ data class OppgaveDto(
     val sendtTilTotrinnskontrollAv: String?,
     val erOpphør: Boolean?,
     val erKjøreliste: Boolean?,
+    val venterPå: List<ÅrsakSettPåVent>?,
+    val sattPåVentAv: String?,
+    val sattPåventKommentar: String?,
 ) {
     constructor(
         oppgave: Oppgave,
@@ -114,7 +118,10 @@ data class OppgaveDto(
         sendtTilTotrinnskontrollAv = metadata?.behandlingMetadata?.sendtTilTotrinnskontrollAv,
         erOpphør = metadata?.behandlingMetadata?.erOpphor,
         erKjøreliste = metadata?.behandlingMetadata?.erKjoreliste,
+        venterPå = metadata?.venterPå,
+        sattPåVentAv = metadata?.sattPåVentAv,
+        sattPåventKommentar = metadata?.sattPåventKommentar,
     )
 }
 
-fun OppgaveMedMetadata.tilDto() = OppgaveDto(oppgave = this.oppgave, metadata = this.metadata)
+fun OppgaveMedMetadata.tilDto() = OppgaveDto(oppgave = oppgave, metadata = metadata)

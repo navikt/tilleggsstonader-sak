@@ -3,7 +3,6 @@ package no.nav.tilleggsstonader.sak.infrastruktur.mocks
 import no.nav.tilleggsstonader.kontrakter.felles.tilBehandlingstema
 import no.nav.tilleggsstonader.kontrakter.felles.tilTema
 import no.nav.tilleggsstonader.kontrakter.oppgave.Behandlingstype
-import no.nav.tilleggsstonader.kontrakter.oppgave.OppgaveMappe
 import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.kontrakter.oppgave.OpprettOppgaveRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.PersonIdent
@@ -77,7 +76,7 @@ class OpprettOppgaveConfig(
                     fristFerdigstillelse = LocalDate.now().plusDays(14),
                     beskrivelse = mapBeskrivelse(oppgavetype),
                     behandlesAvApplikasjon = utledBehandlesAvApplikasjon(oppgavetype),
-                    mappeId = oppgaveService.finnMappe(mapEnhet(), OppgaveMappe.KLAR).id,
+                    mappeId = oppgave.enhetsmappeId,
                 ),
                 oppgave.gsakOppgaveId,
             ).id

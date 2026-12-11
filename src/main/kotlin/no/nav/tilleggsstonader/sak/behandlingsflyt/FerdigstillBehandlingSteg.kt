@@ -4,6 +4,7 @@ import no.nav.familie.prosessering.internal.TaskService
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentService
 import no.nav.tilleggsstonader.sak.interntVedtak.InterntVedtakTask
 import no.nav.tilleggsstonader.sak.privatbil.varsel.KjørelistevarselService
 import no.nav.tilleggsstonader.sak.privatbil.varsel.SendKjorelistevarselTilBrukerTask
@@ -18,6 +19,7 @@ class FerdigstillBehandlingSteg(
     private val behandlingService: BehandlingService,
     private val taskService: TaskService,
     private val kjørelistevarselService: KjørelistevarselService,
+    private val settPåVentService: SettPåVentService,
 ) : BehandlingSteg<Void?> {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -28,6 +30,7 @@ class FerdigstillBehandlingSteg(
         logger.info("Ferdigstiller behandling=${saksbehandling.id}")
         behandlingService.oppdaterStatusPåBehandling(saksbehandling.id, BehandlingStatus.FERDIGSTILT)
         behandlingService.fjernFritekstFraBehandlingshistorikk(saksbehandling.id)
+        settPåVentService.opprettTaAvVentTaskHvisBehandlingVenterPåAnnenBehandling(saksbehandling.fagsakId, saksbehandling.id)
 
         if (!saksbehandling.erKjørelisteBehandling()) {
             taskService.save(InterntVedtakTask.lagTask(saksbehandling.id))

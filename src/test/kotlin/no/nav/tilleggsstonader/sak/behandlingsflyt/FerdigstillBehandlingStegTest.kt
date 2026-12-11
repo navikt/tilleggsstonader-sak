@@ -9,6 +9,7 @@ import no.nav.tilleggsstonader.kontrakter.felles.JsonMapperProvider.jsonMapper
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentService
 import no.nav.tilleggsstonader.sak.interntVedtak.InterntVedtakTask
 import no.nav.tilleggsstonader.sak.privatbil.varsel.KjørelistevarselService
 import no.nav.tilleggsstonader.sak.privatbil.varsel.SendKjorelistevarselTilBrukerTask
@@ -24,8 +25,9 @@ class FerdigstillBehandlingStegTest {
     private val behandlingService = mockk<BehandlingService>(relaxed = true)
     private val taskService = mockk<TaskService>()
     private val kjørelistevarselService = mockk<KjørelistevarselService>()
+    private val settPåVentService = mockk<SettPåVentService>(relaxed = true)
 
-    private val steg = FerdigstillBehandlingSteg(behandlingService, taskService, kjørelistevarselService)
+    private val steg = FerdigstillBehandlingSteg(behandlingService, taskService, kjørelistevarselService, settPåVentService)
 
     private val taskSlot = mutableListOf<Task>()
     private val fagsak = fagsak()

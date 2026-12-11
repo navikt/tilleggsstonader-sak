@@ -131,7 +131,7 @@ class OpprettBehandlingService(
             settPåVentService.settPåVent(
                 behandling.id,
                 SettBehandlingPåVent(
-                    årsaker = listOf(ÅrsakSettPåVent.ANNET),
+                    årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING),
                     frist = LocalDate.now().plusWeeks(1),
                     kommentar = "Behandlingen er automatisk satt på vent grunnet det finnes en aktiv behandling på saken",
                     oppgaveMetadata = SettBehandlingPåVentOppgaveMetadata.IkkeOppdaterOppgave,
