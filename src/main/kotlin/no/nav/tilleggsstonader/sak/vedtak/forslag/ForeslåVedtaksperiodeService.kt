@@ -76,20 +76,8 @@ class ForeslåVedtaksperiodeService(
         }
         return vilkårService
             .hentVilkår(behandling.id)
-            .validerIkkeROAHVilkår()
             .filter { it.resultat.erOppfylt() }
             .filter { it.fom != null && it.tom != null }
             .map { Datoperiode(fom = it.fom!!, tom = it.tom!!) }
     }
-
-    private fun List<Vilkår>.validerIkkeROAHVilkår(): List<Vilkår> =
-        apply {
-            feilHvis(
-                any {
-                    it.type.gjelderStønader.any { it.gjelderReiseOppstartAvslutningHjemreise() }
-                },
-            ) {
-                "Forventer ikke ROAH-vilkår for denne behandlingen når foreslår vedtaksperioder"
-            }
-        }
 }
