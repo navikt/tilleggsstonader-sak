@@ -46,6 +46,7 @@ sealed interface BeregningsgrunnlagROAH {
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
     val vedtaksperioder: List<VedtaksperiodeBeregning>
+    val begrunnelse: String?
 }
 
 data class BeregningsgrunnlagOffentligTransport(
@@ -54,6 +55,7 @@ data class BeregningsgrunnlagOffentligTransport(
     override val typeReiseformål: TypeReiseformål,
     override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val utgifter: BigDecimal,
+    override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
 }
@@ -66,6 +68,7 @@ data class BeregningsgrunnlagPrivatBil(
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: Ekstrakostnader,
+    override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.PRIVAT_BIL
 }

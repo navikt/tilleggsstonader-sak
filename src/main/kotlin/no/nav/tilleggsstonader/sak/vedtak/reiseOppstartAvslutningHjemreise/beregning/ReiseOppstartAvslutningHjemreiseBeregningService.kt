@@ -116,6 +116,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
                     tom = reise.tom,
                     typeReiseformål = fakta.typeReiseformål,
                     utgifter = fakta.utgifterOffentligTransport,
+                    begrunnelse = fakta.begrunnelse,
                     vedtaksperioder =
                         vedtaksperioder
                             .filter { it.overlapper(reise) },
@@ -143,6 +144,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
                 typeReiseformål = fakta.typeReiseformål,
                 sats = sats.beløp,
                 totalReiseavstand = fakta.reiseavstand,
+                begrunnelse = fakta.begrunnelse,
                 vedtaksperioder =
                     vedtaksperioder
                         .filter { it.overlapper(reise) },

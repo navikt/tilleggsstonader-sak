@@ -327,6 +327,7 @@ object VedtaksdataRepositoryTestdata {
                                             tom = 20 august 2026,
                                             typeReiseformål = TypeReiseformål.OPPSTART,
                                             utgifter = BigDecimal("245365"),
+                                            begrunnelse = "Dokumenterte billettutgifter",
                                             vedtaksperioder =
                                                 listOf(
                                                     VedtaksperiodeBeregning(

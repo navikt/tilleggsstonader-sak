@@ -12,6 +12,7 @@
       "reiser": [ {
         "beløp": 245365,
         "grunnlag": {
+          "begrunnelse": "Dokumenterte billettutgifter",
           "fom": "2026-08-20",
           "tom": "2026-08-20",
           "transportmiddel": "OFFENTLIG_TRANSPORT",

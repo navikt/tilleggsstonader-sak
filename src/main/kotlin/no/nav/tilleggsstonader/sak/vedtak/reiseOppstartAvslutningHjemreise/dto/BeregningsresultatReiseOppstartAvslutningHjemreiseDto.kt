@@ -52,6 +52,7 @@ sealed interface BeregningsgrunnlagROAHDto {
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
     val vedtaksperioder: List<VedtaksperiodeBeregning>
+    val begrunnelse: String?
 }
 
 data class BeregningsgrunnlagOffentligTransportDto(
@@ -60,6 +61,7 @@ data class BeregningsgrunnlagOffentligTransportDto(
     override val typeReiseformål: TypeReiseformål,
     override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val utgifter: BigDecimal,
+    override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAHDto {
     override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
 }
@@ -72,6 +74,7 @@ data class BeregningsgrunnlagPrivatBilDto(
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: EkstrakostnaderDto,
+    override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAHDto {
     override val transportmiddel = Transportmiddel.PRIVAT_BIL
 }
@@ -115,6 +118,7 @@ private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
                 typeReiseformål = this.typeReiseformål,
                 vedtaksperioder = this.vedtaksperioder,
                 utgifter = this.utgifter,
+                begrunnelse = this.begrunnelse,
             )
 
         is BeregningsgrunnlagPrivatBil ->
@@ -125,6 +129,7 @@ private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
                 vedtaksperioder = this.vedtaksperioder,
                 sats = this.sats,
                 totalReiseavstand = this.totalReiseavstand,
+                begrunnelse = this.begrunnelse,
                 ekstrakostnader =
                     EkstrakostnaderDto(
                         bompenger = this.ekstrakostnader.bompenger,

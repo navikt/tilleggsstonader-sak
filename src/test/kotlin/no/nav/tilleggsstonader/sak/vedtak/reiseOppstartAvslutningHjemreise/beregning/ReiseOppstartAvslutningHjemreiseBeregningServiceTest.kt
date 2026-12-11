@@ -18,6 +18,7 @@ import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsomfang
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
@@ -99,6 +100,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                         typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         utgifterOffentligTransport = 500.toBigDecimal(),
+                                        begrunnelse = "Dokumenterte billettutgifter",
                                     ),
                             ),
                         ),
@@ -142,6 +144,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         with(resultatParaply1.reiser.single()) {
             assertThat(grunnlag.fom).isEqualTo(1 januar 2025)
             assertThat(beløp).isEqualTo(500.toBigDecimal())
+            assertThat(grunnlag.begrunnelse).isEqualTo("Dokumenterte billettutgifter")
         }
 
         val resultatParaply2 = result.perioder.single { it.globalId == paraplyId2 }
@@ -149,7 +152,12 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         with(resultatParaply2.reiser.single()) {
             assertThat(grunnlag.fom).isEqualTo(16 januar 2025)
             assertThat(beløp).isEqualTo(200.toBigDecimal())
+            assertThat(grunnlag.begrunnelse).isNull()
         }
+
+        val dto = result.tilDto(Beregningsplan(Beregningsomfang.ALLE_PERIODER))
+        assertThat(dto.perioder.flatMap { it.reiser }.map { it.grunnlag.begrunnelse })
+            .containsExactly("Dokumenterte billettutgifter", null)
     }
 
     @Test
@@ -223,6 +231,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                                         typeReiseformål = TypeReiseformål.HJEMREISE,
                                         nødvendigUtgift = nødvendigUtgift,
                                         reiseavstand = 20.toBigDecimal(),
+                                        begrunnelse = "Utgifter til privat bil",
                                     ),
                             ),
                         ),
@@ -251,7 +260,17 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         ) {
             assertThat(beløp).isEqualTo(59.toBigDecimal())
             assertThat(reiseId).isEqualTo(dummyReiseId)
+            assertThat(grunnlag.begrunnelse).isEqualTo("Utgifter til privat bil")
         }
+
+        val dto = resultat.tilDto(Beregningsplan(Beregningsomfang.ALLE_PERIODER))
+        assertThat(
+            dto.perioder
+                .single()
+                .reiser
+                .single()
+                .grunnlag.begrunnelse,
+        ).isEqualTo("Utgifter til privat bil")
     }
 
     @Test
