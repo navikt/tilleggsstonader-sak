@@ -17,6 +17,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.OppdaterPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentResponse
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
+import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentSystemRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.libs.log.SecureLogger.secureLogger
@@ -521,6 +522,8 @@ class OppgaveService(
         validerKanTildelesVedBeholdOppgave(taAvVent.oppgaveId, taAvVent.beholdOppgave)
         return oppgaveClient.taAvVent(taAvVent)
     }
+
+    fun taAvVentSystem(request: TaAvVentSystemRequest): SettPåVentResponse = oppgaveClient.taAvVentSystem(request = request)
 
     /**
      * Når oppgaven beholdes tildeles den innlogget saksbehandler, så samme sperre som ved fordeling må gjelde.

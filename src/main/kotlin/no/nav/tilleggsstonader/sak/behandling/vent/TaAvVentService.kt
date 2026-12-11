@@ -3,6 +3,7 @@ package no.nav.tilleggsstonader.sak.behandling.vent
 import no.nav.tilleggsstonader.kontrakter.felles.behandlendeEnhet
 import no.nav.tilleggsstonader.kontrakter.felles.gjelderDagligReise
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
+import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentSystemRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
@@ -45,6 +46,12 @@ class TaAvVentService(
     fun taAvVent(
         behandlingId: BehandlingId,
         taAvVentDto: TaAvVentDto,
+    ) = taAvVent(behandlingId = behandlingId, taAvVentDto = taAvVentDto, systemstyrt = false)
+
+    private fun taAvVent(
+        behandlingId: BehandlingId,
+        taAvVentDto: TaAvVentDto,
+        systemstyrt: Boolean,
     ) {
         val behandling = behandlingService.hentBehandling(behandlingId)
         val aktivSettPåVent = finnAktivSettPåVent(behandlingId)
@@ -58,9 +65,10 @@ class TaAvVentService(
             }
 
             is KanTaAvVent.Ja -> {
+                requireNotNull(aktivSettPåVent) { "Finner ikke aktiv ventepost for behandling=$behandlingId" }
                 val oppdatertBehandling = oppdaterBehandlingsstatusNårTasAvVent(behandlingId, kanTaAvVent, taAvVentDto)
 
-                if (!aktivSettPåVent!!.erSattPåVentForSatsjustering()) {
+                if (!aktivSettPåVent.erSattPåVentForSatsjustering()) {
                     opprettHistorikkInnslagTaAvVent(oppdatertBehandling, taAvVentDto.kommentar)
                 }
 
@@ -93,6 +101,7 @@ class TaAvVentService(
                         behandlingOpprettet = behandling.sporbar.opprettetTid,
                     ),
                 endretAvEnhetsnr = fagsak.stønadstype.behandlendeEnhet().enhetsnr,
+                systemstyrt = systemstyrt,
             )
         }
     }
@@ -120,7 +129,11 @@ class TaAvVentService(
             if (eldste?.id != behandlingId || behandlingService.hentBehandlinger(fagsakId).any { it.erAktiv() }) {
                 return@lockForTransaction
             }
-            taAvVent(behandlingId, TaAvVentDto(skalTilordnesRessurs = false))
+            taAvVent(
+                behandlingId = behandlingId,
+                taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false),
+                systemstyrt = true,
+            )
         }
     }
 
@@ -204,8 +217,20 @@ class TaAvVentService(
         skalTilordnesRessurs: Boolean,
         frist: LocalDate,
         endretAvEnhetsnr: String?,
+        systemstyrt: Boolean,
     ) {
         val oppgaveId = oppgaveService.hentBehandleSakOppgaveDomainSomIkkeErFerdigstilt(settPåVent.behandlingId).gsakOppgaveId
+        if (systemstyrt) {
+            oppgaveService.taAvVentSystem(
+                request =
+                    TaAvVentSystemRequest(
+                        oppgaveId = oppgaveId,
+                        kommentar = settPåVent.taAvVentKommentar,
+                        frist = frist,
+                    ),
+            )
+            return
+        }
         val taAvVent =
             TaAvVentRequest(
                 oppgaveId = oppgaveId,

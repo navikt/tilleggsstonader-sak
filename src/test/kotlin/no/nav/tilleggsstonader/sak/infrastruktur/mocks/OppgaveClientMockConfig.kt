@@ -22,6 +22,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.OppdaterPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentResponse
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
+import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentSystemRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
@@ -214,6 +215,19 @@ class OppgaveClientMockConfig {
                     ),
                 )
                 SettPåVentResponse(oppgaveId = request.oppgaveId, oppgaveVersjon = versjon)
+            }
+
+            every { oppgaveClient.taAvVentSystem(any()) } answers {
+                val request = firstArg<TaAvVentSystemRequest>()
+                val oppgave = oppgavelager.hentOppgave(request.oppgaveId)
+                val oppdatertOppgave =
+                    oppgave.copy(
+                        versjon = oppgave.versjon + 1,
+                        fristFerdigstillelse = request.frist,
+                        mappeId = Optional.of(MAPPE_ID_KLAR),
+                    )
+                oppgavelager.oppdaterOppgave(oppdatertOppgave)
+                SettPåVentResponse(oppgaveId = request.oppgaveId, oppgaveVersjon = oppdatertOppgave.versjon)
             }
         }
 

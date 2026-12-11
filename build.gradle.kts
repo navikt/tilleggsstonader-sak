@@ -4,7 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 val javaVersion = JavaLanguageVersion.of(25)
 val familieProsesseringVersion = "2.20261102130905_6ecb98d"
 val tilleggsstønaderLibsVersion = "2026.11.12-13.03.14692d2bf4ac"
-val tilleggsstønaderKontrakterVersion = "2026.12.07-20.36.edcb46bfd69b"
+val tilleggsstønaderKontrakterVersion = "2026.12.11-13.22.4b3d487a34ff"
 val avroVersion = "1.12.2"
 val confluentVersion = "8.0.1"
 val joarkHendelseVersion = "2.0.0"
