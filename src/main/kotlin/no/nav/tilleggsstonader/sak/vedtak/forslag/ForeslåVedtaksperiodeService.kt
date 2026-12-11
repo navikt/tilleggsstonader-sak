@@ -1,6 +1,10 @@
 package no.nav.tilleggsstonader.sak.vedtak.forslag
 
+import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
+import no.nav.tilleggsstonader.kontrakter.felles.gjelderReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
+import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.GrunnlagForVedtaksperiode
 import no.nav.tilleggsstonader.sak.felles.domain.grunnlagForVedtaksperiode
@@ -9,7 +13,7 @@ import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
 
@@ -21,6 +25,7 @@ class ForeslåVedtaksperiodeService(
     private val behandlingService: BehandlingService,
     private val vilkårperiodeService: VilkårperiodeService,
     private val vilkårService: VilkårService,
+    private val roahVilkårService: ROAHVilkårService,
     private val vedtakService: VedtakService,
     private val utledTidligsteEndringService: UtledTidligsteEndringService,
 ) {
@@ -38,7 +43,7 @@ class ForeslåVedtaksperiodeService(
             GrunnlagForVedtaksperiode.MÅLGRUPPE_AKTIVITET_OG_VILKÅR ->
                 ForeslåVedtaksperiode.finnVedtaksperiode(
                     vilkårperioder = vilkårperioder,
-                    vilkår = hentVilkårUtenParaplyvilkår(saksbehandling.id),
+                    forenkletVilkår = hentForenkletVilkår(saksbehandling),
                     forrigeVedtaksperioder = forrigeVedtaksperioder,
                     tidligsteEndring = tidligsteEndring,
                 )
@@ -46,7 +51,7 @@ class ForeslåVedtaksperiodeService(
             GrunnlagForVedtaksperiode.MÅLGRUPPE_OG_VILKÅR ->
                 ForeslåVedtaksperiode.finnVedtaksperiodeUtenAktivitet(
                     vilkårperioder = vilkårperioder,
-                    vilkår = hentVilkårUtenParaplyvilkår(saksbehandling.id),
+                    forenkletVilkår = hentForenkletVilkår(saksbehandling),
                     forrigeVedtaksperioder = forrigeVedtaksperioder,
                     tidligsteEndring = tidligsteEndring,
                 )
@@ -61,6 +66,30 @@ class ForeslåVedtaksperiodeService(
     }
 
     /** Paraplyvilkår (midlertidig bosted for ROAH) gir ikke rett i seg selv. Det er reisene under som gir grunnlag for vedtaksperioder. */
-    private fun hentVilkårUtenParaplyvilkår(behandlingId: BehandlingId): List<Vilkår> =
-        vilkårService.hentVilkår(behandlingId).filterNot { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
+    private fun hentForenkletVilkår(behandling: Saksbehandling): List<Datoperiode> {
+        if (behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
+            return roahVilkårService
+                .hentParaplyvilkår(behandling.id)
+                .flatMap { it.reiser }
+                .filter { it.resultat.erOppfylt() }
+                .map { Datoperiode(fom = it.fom, tom = it.tom) }
+        }
+        return vilkårService
+            .hentVilkår(behandling.id)
+            .validerIkkeROAHVilkår()
+            .filter { it.resultat.erOppfylt() }
+            .filter { it.fom != null && it.tom != null }
+            .map { Datoperiode(fom = it.fom!!, tom = it.tom!!) }
+    }
+
+    private fun List<Vilkår>.validerIkkeROAHVilkår(): List<Vilkår> =
+        apply {
+            feilHvis(
+                any {
+                    it.type.gjelderStønader.any { it.gjelderReiseOppstartAvslutningHjemreise() }
+                },
+            ) {
+                "Forventer ikke ROAH-vilkår for denne behandlingen når foreslår vedtaksperioder"
+            }
+        }
 }

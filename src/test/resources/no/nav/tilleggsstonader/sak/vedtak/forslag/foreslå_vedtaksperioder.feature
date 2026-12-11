@@ -15,8 +15,8 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.03.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.03.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -37,23 +37,6 @@ Egenskap: Beregning av vedtaksperioder
 
       Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og stønadsvilkår
 
-    Scenario: Det finnes ikke noen vilkår oppfylte
-      Gitt følgende vilkårsperioder med aktiviteter for vedtaksforslag
-        | Fom        | Tom        | type   |
-        | 01.01.2023 | 31.03.2023 | TILTAK |
-
-      Gitt følgende vilkårsperioder med målgrupper for vedtaksforslag
-        | Fom        | Tom        | type |
-        | 01.01.2023 | 31.03.2023 | AAP  |
-
-      Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat     |
-        | 01.01.2023 | 31.03.2023 | IKKE_OPPFYLT |
-
-      Når forslag til vedtaksperioder lages
-
-      Så forvent følgende feil for vedtaksforsalg: Fant ingen gyldig overlapp mellom aktivitet, målgruppe og stønadsvilkår
-
     Scenario: Vilkåret er kortere enn vedtaksperioden
       Gitt følgende vilkårsperioder med aktiviteter for vedtaksforslag
         | Fom        | Tom        | type   |
@@ -64,8 +47,8 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 15.02.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.01.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.01.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -83,8 +66,8 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 15.02.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.04.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.04.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -103,8 +86,8 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.04.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.02.2023 | 31.03.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.02.2023 | 31.03.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -123,8 +106,8 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.04.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.05.2023 | 31.05.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.05.2023 | 31.05.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -140,10 +123,10 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.03.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.02.2023 | 28.02.2023 | OPPFYLT  |
-        | 01.03.2023 | 31.03.2023 | OPPFYLT  |
-        | 01.01.2023 | 31.01.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.02.2023 | 28.02.2023 |
+        | 01.03.2023 | 31.03.2023 |
+        | 01.01.2023 | 31.01.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -162,10 +145,10 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.04.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.01.2023 | OPPFYLT  |
-        | 01.02.2023 | 31.02.2023 | OPPFYLT  |
-        | 01.03.2023 | 31.03.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.01.2023 |
+        | 01.02.2023 | 31.02.2023 |
+        | 01.03.2023 | 31.03.2023 |
 
       Når forslag til vedtaksperioder lages
 
@@ -183,9 +166,9 @@ Egenskap: Beregning av vedtaksperioder
         | 01.01.2023 | 31.04.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.01.2023 | OPPFYLT  |
-        | 01.03.2023 | 31.03.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.01.2023 |
+        | 01.03.2023 | 31.03.2023 |
 
       Når forslag til vedtaksperioder lages
 

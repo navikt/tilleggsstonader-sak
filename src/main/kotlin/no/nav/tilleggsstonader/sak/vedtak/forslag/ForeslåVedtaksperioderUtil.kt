@@ -12,7 +12,6 @@ import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.domain.mergeSammenhengende
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
@@ -23,13 +22,13 @@ import java.time.LocalDate
 object ForeslåVedtaksperioderUtil {
     fun foreslåPerioder(
         vilkårperioder: Vilkårperioder,
-        vilkår: List<Vilkår>,
+        forenkletVilkår: List<Datoperiode>,
     ): List<Vedtaksperiode> {
         val forslag =
             foreslåPerioder(
                 målgrupper = forenkledeMålgrupper(vilkårperioder),
                 aktiviteter = vilkårperioder.aktiviteter.forenklet { it.type as AktivitetType },
-                vilkår = vilkår.forenklet(),
+                vilkår = forenkletVilkår,
             )
         brukerfeilHvis(forslag.isEmpty()) {
             "Fant ingen gyldig overlapp mellom aktivitet, målgruppe og stønadsvilkår"
@@ -54,7 +53,7 @@ object ForeslåVedtaksperioderUtil {
      */
     fun foreslåPerioderUtenAktivitet(
         vilkårperioder: Vilkårperioder,
-        vilkår: List<Vilkår>,
+        forenkletVilkår: List<Datoperiode>,
     ): List<Vedtaksperiode> {
         val målgrupper = forenkledeMålgrupper(vilkårperioder)
         målgrupper.forEach { målgruppe ->
@@ -66,7 +65,7 @@ object ForeslåVedtaksperioderUtil {
         val forslag =
             målgrupper
                 .flatMap { målgruppe ->
-                    vilkår.forenklet().mapNotNull { vilkårperiode ->
+                    forenkletVilkår.mapNotNull { vilkårperiode ->
                         målgruppe.beregnSnitt(vilkårperiode)?.let {
                             Vedtaksperiode(
                                 id = VedtaksperiodeId.random(),
@@ -130,12 +129,6 @@ object ForeslåVedtaksperioderUtil {
                     .flatten()
                     .mapNotNull { målgruppe.snitt(it) }
             }.mergeSammenhengende()
-
-    private fun List<Vilkår>.forenklet(): List<Datoperiode> =
-        this
-            .filter { it.resultat.erOppfylt() }
-            .filter { it.fom != null && it.tom != null }
-            .map { Datoperiode(fom = it.fom!!, tom = it.tom!!) }
 
     private inline fun <reified T : Enum<T>, V : Vilkårperiode> List<V>.forenklet(
         mapType: (V) -> T,
