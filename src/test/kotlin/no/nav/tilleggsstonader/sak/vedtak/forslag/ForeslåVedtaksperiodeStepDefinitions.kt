@@ -5,6 +5,7 @@ import io.cucumber.java.no.Gitt
 import io.cucumber.java.no.Når
 import io.cucumber.java.no.Så
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
+import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.sak.cucumber.Domenenøkkel
 import no.nav.tilleggsstonader.sak.cucumber.DomenenøkkelFelles
@@ -16,12 +17,8 @@ import no.nav.tilleggsstonader.sak.cucumber.parseEnum
 import no.nav.tilleggsstonader.sak.cucumber.parseValgfriEnum
 import no.nav.tilleggsstonader.sak.cucumber.parseValgfriInt
 import no.nav.tilleggsstonader.sak.cucumber.parseÅrMånedEllerDato
-import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.VedtaksperiodeId
-import no.nav.tilleggsstonader.sak.util.vilkår
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.aktivitet
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingAktivitetPassAvBarn
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingMålgruppe
@@ -36,7 +33,6 @@ import org.slf4j.LoggerFactory
 enum class DomenenøkkelForeslåVedtaksperioder(
     override val nøkkel: String,
 ) : Domenenøkkel {
-    RESULTAT("Resultat"),
     TYPE("type"),
     AKTIVITET("aktivitet"),
     MÅLGRUPPE("målgruppe"),
@@ -48,7 +44,7 @@ class ForeslåVedtaksperiodeStepDefinitions {
 
     var aktiviteter: List<VilkårperiodeAktivitet> = emptyList()
     var målgrupper: List<VilkårperiodeMålgruppe> = emptyList()
-    var vilkår: List<Vilkår> = emptyList()
+    var vilkår: List<Datoperiode> = emptyList()
     var tidligereVedtaksperioder = emptyList<Vedtaksperiode>()
     var resultat: List<Vedtaksperiode> = emptyList()
     var feil: ApiFeil? = null
@@ -108,7 +104,7 @@ class ForeslåVedtaksperiodeStepDefinitions {
                         målgrupper = målgrupper,
                         aktiviteter = aktiviteter,
                     ),
-                    vilkår = vilkår,
+                    forenkletVilkår = vilkår,
                     forrigeVedtaksperioder = tidligereVedtaksperioder,
                     tidligsteEndring = tidligsteEndring?.let { parseDato(it) },
                 )
@@ -197,12 +193,9 @@ class ForeslåVedtaksperiodeStepDefinitions {
 
     private fun mapVilkår(dataTable: DataTable) =
         dataTable.mapRad { rad ->
-            vilkår(
-                behandlingId = BehandlingId.random(),
+            Datoperiode(
                 fom = parseDato(DomenenøkkelFelles.FOM, rad),
                 tom = parseDato(DomenenøkkelFelles.TOM, rad),
-                resultat = parseEnum(DomenenøkkelForeslåVedtaksperioder.RESULTAT, rad),
-                type = VilkårType.PASS_BARN,
             )
         }
 

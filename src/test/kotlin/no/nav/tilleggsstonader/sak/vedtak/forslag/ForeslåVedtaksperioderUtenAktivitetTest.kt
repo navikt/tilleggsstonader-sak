@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.vedtak.forslag
 
+import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.utils.dato.desember
 import no.nav.tilleggsstonader.libs.utils.dato.februar
@@ -7,7 +8,6 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.mars
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.util.vilkår
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingMålgruppe
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.målgruppe
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 
 class ForeslåVedtaksperioderUtenAktivitetTest {
     @Test
-    fun `skal foreslå snitt av målgruppe og oppfylte vilkår uten aktivitet`() {
+    fun `skal foreslå snitt av målgruppe og vilkår uten aktivitet`() {
         val vilkårperioder =
             Vilkårperioder(
                 målgrupper = listOf(målgruppe(fom = 1 januar 2026, tom = 31 mars 2026)),
@@ -26,12 +26,15 @@ class ForeslåVedtaksperioderUtenAktivitetTest {
             )
         val vilkår =
             listOf(
-                vilkår(fom = 15 desember 2025, tom = 10 januar 2026),
-                vilkår(fom = 1 februar 2026, tom = 1 februar 2026),
-                vilkår(fom = 1 mars 2026, tom = 1 mars 2026, resultat = Vilkårsresultat.IKKE_OPPFYLT),
+                Datoperiode(fom = 15 desember 2025, tom = 10 januar 2026),
+                Datoperiode(fom = 1 februar 2026, tom = 1 februar 2026),
             )
 
-        val forslag = ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(vilkårperioder, vilkår)
+        val forslag =
+            ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(
+                vilkårperioder,
+                vilkår,
+            )
 
         assertThat(forslag.map { Triple(it.fom, it.tom, it.målgruppe) }).containsExactly(
             Triple(1 januar 2026, 10 januar 2026, FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE),
@@ -49,8 +52,8 @@ class ForeslåVedtaksperioderUtenAktivitetTest {
             )
         val vilkår =
             listOf(
-                vilkår(fom = 1 januar 2026, tom = 31 januar 2026),
-                vilkår(fom = 1 februar 2026, tom = 28 februar 2026),
+                Datoperiode(fom = 1 januar 2026, tom = 31 januar 2026),
+                Datoperiode(fom = 1 februar 2026, tom = 28 februar 2026),
             )
 
         val forslag = ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(vilkårperioder, vilkår)
@@ -67,7 +70,7 @@ class ForeslåVedtaksperioderUtenAktivitetTest {
                 målgrupper = listOf(målgruppe(fom = 1 januar 2026, tom = 31 januar 2026)),
                 aktiviteter = emptyList(),
             )
-        val vilkår = listOf(vilkår(fom = 1 mars 2026, tom = 1 mars 2026))
+        val vilkår = listOf(Datoperiode(fom = 1 mars 2026, tom = 1 mars 2026))
 
         assertThatThrownBy { ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(vilkårperioder, vilkår) }
             .isInstanceOf(ApiFeil::class.java)
@@ -91,7 +94,7 @@ class ForeslåVedtaksperioderUtenAktivitetTest {
                     ),
                 aktiviteter = emptyList(),
             )
-        val vilkår = listOf(vilkår(fom = 20 januar 2026, tom = 20 januar 2026))
+        val vilkår = listOf(Datoperiode(fom = 20 januar 2026, tom = 20 januar 2026))
 
         assertThatThrownBy { ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(vilkårperioder, vilkår) }
             .isInstanceOf(ApiFeil::class.java)

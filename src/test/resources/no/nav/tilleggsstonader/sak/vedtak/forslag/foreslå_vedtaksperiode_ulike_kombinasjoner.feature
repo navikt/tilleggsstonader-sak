@@ -17,8 +17,8 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.03.2023 | 31.03.2023 | OMSTILLINGSSTØNAD |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
@@ -39,8 +39,8 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.01.2023 | 31.03.2023 | AAP  |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
@@ -59,9 +59,9 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.01.2023 | 31.03.2023 | AAP  |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.01.2023 | OPPFYLT  |
-      | 01.03.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.01.2023 |
+      | 01.03.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
@@ -81,8 +81,8 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.01.2023 | 31.03.2023 | AAP  |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
@@ -102,8 +102,8 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.01.2023 | 28.02.2023 | AAP  |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
@@ -120,8 +120,8 @@ Egenskap: Foreslå vedtaksperioder v2
       | 01.01.2023 | 31.01.2023 | OVERGANGSSTØNAD |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Når forslag til vedtaksperioder behold id lages
 
