@@ -1,19 +1,22 @@
 package no.nav.tilleggsstonader.sak.brev.kjørelistebrev
 
+import io.mockk.CapturingSlot
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import no.nav.tilleggsstonader.kontrakter.felles.Saksbehandler
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingMetode
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
-import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
 import no.nav.tilleggsstonader.sak.interntVedtak.HtmlifyClient
 import no.nav.tilleggsstonader.sak.journalføring.FamilieDokumentClient
+import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
+import no.nav.tilleggsstonader.sak.opplysninger.tilordnetSaksbehandler.TilordnetSaksbehandlerClient
 import no.nav.tilleggsstonader.sak.util.BrukerContextUtil
 import no.nav.tilleggsstonader.sak.util.RammevedtakPrivatBilUtil.rammevedtakPrivatBil
 import no.nav.tilleggsstonader.sak.util.fagsak
@@ -29,11 +32,17 @@ import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatF
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.domain.GeneriskVedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseDagligReise
+import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
+import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.domain.TotrinnInternStatus
+import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.domain.Totrinnskontroll
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 class KjørelisteBehandlingBrevServiceTest {
     private val kjørelisteBehandlingBrevRepository = mockk<KjørelisteBehandlingBrevRepository>()
@@ -42,6 +51,9 @@ class KjørelisteBehandlingBrevServiceTest {
     private val personService = mockk<PersonService>()
     private val vedtakService = mockk<VedtakService>()
     private val behandlingService = mockk<BehandlingService>()
+    private val totrinnskontrollService = mockk<TotrinnskontrollService>()
+    private val oppgaveService = mockk<OppgaveService>()
+    private val tilordnetSaksbehandlerClient = mockk<TilordnetSaksbehandlerClient>()
 
     private val service =
         KjørelisteBehandlingBrevService(
@@ -51,6 +63,9 @@ class KjørelisteBehandlingBrevServiceTest {
             personService = personService,
             vedtakService = vedtakService,
             behandlingService = behandlingService,
+            totrinnskontrollService = totrinnskontrollService,
+            oppgaveService = oppgaveService,
+            tilordnetSaksbehandlerClient = tilordnetSaksbehandlerClient,
         )
 
     private val reiseId = ReiseId.random()
@@ -74,6 +89,13 @@ class KjørelisteBehandlingBrevServiceTest {
         every { familieDokumentClient.genererPdf(any()) } returns ByteArray(0)
         every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns null
         every { kjørelisteBehandlingBrevRepository.insert(any()) } answers { firstArg() }
+        mockSaksbehandlerInfo(SAKSBEHANDLER, "Saks", "Behandler")
+        mockSaksbehandlerInfo(BESLUTTER, "Besl", "Utter")
+    }
+
+    @AfterEach
+    fun tearDown() {
+        BrukerContextUtil.clearBrukerContext()
     }
 
     @Test
@@ -85,7 +107,7 @@ class KjørelisteBehandlingBrevServiceTest {
         every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(slot)) } returns "<html/>"
 
         mockVedtak(listOf(periodeFraTidligereVedtak, nyPeriode))
-        service.hentEllerGenererBrev(saksbehandling.id)
+        service.genererBrev(saksbehandling.id)
 
         val perioder =
             slot.captured.beregning.reiser
@@ -105,7 +127,7 @@ class KjørelisteBehandlingBrevServiceTest {
         every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(slot)) } returns "<html/>"
 
         mockVedtak(listOf(periode1, periode2))
-        service.hentEllerGenererBrev(saksbehandling.id)
+        service.genererBrev(saksbehandling.id)
 
         val perioder =
             slot.captured.beregning.reiser
@@ -124,7 +146,7 @@ class KjørelisteBehandlingBrevServiceTest {
         every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(slot)) } returns "<html/>"
 
         mockVedtak(listOf(periode1, periode2))
-        service.hentEllerGenererBrev(saksbehandling.id)
+        service.genererBrev(saksbehandling.id)
 
         assertThat(slot.captured.beregning.reiser).isEmpty()
     }
@@ -138,67 +160,239 @@ class KjørelisteBehandlingBrevServiceTest {
         every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(slot)) } returns "<html/>"
 
         mockVedtak(listOf(periode1, periode2))
-        service.hentEllerGenererBrev(saksbehandling.id)
+        service.genererBrev(saksbehandling.id)
 
         assertThat(slot.captured.satser).isEmpty()
     }
 
     @Test
-    fun `hentEllerGenererBrev regenererer brev når behandling er redigerbar og brev allerede finnes`() {
-        val eksisterendeBrev = lagEksisterendeBrev()
-        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns eksisterendeBrev
-        every { kjørelisteBehandlingBrevRepository.update(any()) } answers { firstArg() }
-        every { htmlifyClient.genererKjørelisteBehandlingBrev(any()) } returns "<html>nytt brev</html>"
+    fun `opprettMetadataHvisDetIkkeFinnes lagrer metadata uten å generere brev`() {
+        service.opprettMetadataHvisDetIkkeFinnes(saksbehandling.id)
 
+        verify(exactly = 1) {
+            kjørelisteBehandlingBrevRepository.insert(
+                match {
+                    it.behandlingId == saksbehandling.id &&
+                        it.begrunnelse == null
+                },
+            )
+        }
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+        verify(exactly = 0) { familieDokumentClient.genererPdf(any()) }
+        verify(exactly = 0) { personService.hentVisningsnavnForPerson(any()) }
+        verify(exactly = 0) { tilordnetSaksbehandlerClient.hentSaksbehandlerInfo(any()) }
+    }
+
+    @Test
+    fun `opprettMetadataHvisDetIkkeFinnes endrer ikke eksisterende metadata`() {
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("begrunnelse")
+
+        service.opprettMetadataHvisDetIkkeFinnes(saksbehandling.id)
+
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.insert(any()) }
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
+    }
+
+    @Test
+    fun `genererBrev bruker lagret begrunnelse og skriver ikke til databasen`() {
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("lagret")
+        val request = mockHtmlify()
         mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
-        service.hentEllerGenererBrev(saksbehandling.id)
 
-        verify(exactly = 1) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
-        verify(exactly = 1) { kjørelisteBehandlingBrevRepository.update(any()) }
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.begrunnelse).isEqualTo("lagret")
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.insert(any()) }
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
+    }
+
+    @Test
+    fun `genererBrev feiler når låst behandling mangler metadata`() {
+        mockBehandling(status = BehandlingStatus.FATTER_VEDTAK)
+
+        assertThatThrownBy { service.genererBrev(saksbehandling.id) }
+            .hasMessageContaining("Finner ikke kjørelistebrev")
+    }
+
+    @Test
+    fun `oppdaterBegrunnelse lagrer ny begrunnelse og bruker den i brevet`() {
+        val eksisterende = lagMetadata("gammel")
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns eksisterende
+        val lagret = slot<KjørelisteBehandlingBrevMetadata>()
+        every { kjørelisteBehandlingBrevRepository.update(capture(lagret)) } answers { firstArg() }
+        val request = mockHtmlify()
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        val brev = service.oppdaterBegrunnelseOgGenererBrev(saksbehandling.id, "  ny  ")
+
+        assertThat(request.captured.begrunnelse).isEqualTo("ny")
+        assertThat(lagret.captured.begrunnelse).isEqualTo("ny")
+        assertThat(lagret.captured.opprettetTid).isEqualTo(eksisterende.opprettetTid)
+        assertThat(brev.metadata.begrunnelse).isEqualTo("ny")
+    }
+
+    @Test
+    fun `oppdaterBegrunnelse med tom tekst fjerner lagret begrunnelse`() {
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("gammel")
+        val lagret = slot<KjørelisteBehandlingBrevMetadata>()
+        every { kjørelisteBehandlingBrevRepository.update(capture(lagret)) } answers { firstArg() }
+        val request = mockHtmlify()
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        service.oppdaterBegrunnelseOgGenererBrev(saksbehandling.id, "   ")
+
+        assertThat(lagret.captured.begrunnelse).isNull()
+        assertThat(request.captured.begrunnelse).isNull()
+    }
+
+    @Test
+    fun `oppdaterBegrunnelse avvises når behandlingen er låst`() {
+        mockBehandling(status = BehandlingStatus.FATTER_VEDTAK)
+
+        assertThatThrownBy { service.oppdaterBegrunnelseOgGenererBrev(saksbehandling.id, "ny") }
+            .hasMessageContaining("Kan ikke gjøre endringer")
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
         verify(exactly = 0) { kjørelisteBehandlingBrevRepository.insert(any()) }
     }
 
     @Test
-    fun `hentEllerGenererBrev bevarer eksisterende begrunnelse ved regenerering`() {
-        val begrunnelse = "Eksisterende begrunnelse"
-        val eksisterendeBrev = lagEksisterendeBrev(begrunnelse = begrunnelse)
-        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns eksisterendeBrev
-        every { kjørelisteBehandlingBrevRepository.update(any()) } answers { firstArg() }
-
-        val slot = slot<KjørelisteBehandlingBrevRequest>()
-        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(slot)) } returns "<html/>"
-
+    fun `automatisk behandling får verken saksbehandler eller beslutter på brevet`() {
+        val request = mockHtmlify()
         mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
-        service.hentEllerGenererBrev(saksbehandling.id)
 
-        assertThat(slot.captured.begrunnelse).isEqualTo(begrunnelse)
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isNull()
+        assertThat(request.captured.beslutterSignatur).isNull()
     }
 
     @Test
-    fun `hentEllerGenererBrev returnerer lagret brev uten å generere nytt når behandling er låst`() {
-        val eksisterendeBrev = lagEksisterendeBrev()
-        val låstSaksbehandling =
-            saksbehandling(
-                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSR),
-                status = BehandlingStatus.FATTER_VEDTAK,
-                behandlingMetode = BehandlingMetode.AUTOMATISK,
-            )
-        every { behandlingService.hentSaksbehandling(any() as BehandlingId) } returns låstSaksbehandling
-        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(any()) } returns eksisterendeBrev
+    fun `under saksbehandling signerer innlogget saksbehandler, også etter underkjenning`() {
+        mockBehandling(status = BehandlingStatus.UTREDES)
+        every { totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id) } returns
+            totrinnskontroll(TotrinnInternStatus.UNDERKJENT, saksbehandler = "Z999999", beslutter = BESLUTTER)
+        val request = mockHtmlify()
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
 
-        val resultat = service.hentEllerGenererBrev(låstSaksbehandling.id)
+        BrukerContextUtil.mockBrukerContext(preferredUsername = SAKSBEHANDLER)
+        service.genererBrev(saksbehandling.id)
 
-        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
-        assertThat(resultat).isEqualTo(eksisterendeBrev)
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo(SAKSBEHANDLER)
+        assertThat(request.captured.beslutterSignatur).isNull()
     }
 
-    private fun lagEksisterendeBrev(begrunnelse: String? = null) =
-        KjørelisteBehandlingBrev(
+    @Test
+    fun `hos beslutter vises saksbehandler og eier av godkjenningsoppgaven uansett hvem som leser`() {
+        mockFatterVedtak(oppgaveEier = BESLUTTER)
+        val request = mockHtmlify()
+
+        BrukerContextUtil.mockBrukerContext(preferredUsername = "Z333333")
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saks Behandler")
+        assertThat(request.captured.beslutterSignatur).isEqualTo("Besl Utter")
+    }
+
+    @Test
+    fun `hos beslutter vises bare saksbehandler når godkjenningsoppgaven ikke er fordelt`() {
+        mockFatterVedtak(oppgaveEier = null)
+        val request = mockHtmlify()
+
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saks Behandler")
+        assertThat(request.captured.beslutterSignatur).isNull()
+    }
+
+    @Test
+    fun `saksbehandler som eier godkjenningsoppgaven vises ikke som beslutter`() {
+        mockFatterVedtak(oppgaveEier = SAKSBEHANDLER)
+        val request = mockHtmlify()
+
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.beslutterSignatur).isNull()
+    }
+
+    @Test
+    fun `etter godkjenning brukes saksbehandler og beslutter fra totrinnskontrollen`() {
+        mockBehandling(status = BehandlingStatus.IVERKSETTER_VEDTAK)
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata(null)
+        every { totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id) } returns
+            totrinnskontroll(TotrinnInternStatus.GODKJENT, beslutter = BESLUTTER)
+        val request = mockHtmlify()
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        BrukerContextUtil.clearBrukerContext()
+        service.genererBrev(saksbehandling.id)
+
+        assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saks Behandler")
+        assertThat(request.captured.beslutterSignatur).isEqualTo("Besl Utter")
+        verify(exactly = 0) { oppgaveService.hentOppgaveDomainSomIkkeErFerdigstilt(any(), any()) }
+    }
+
+    @Test
+    fun `godkjent manuell behandling uten beslutter feiler`() {
+        mockBehandling(status = BehandlingStatus.FERDIGSTILT)
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata(null)
+        every { totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id) } returns
+            totrinnskontroll(TotrinnInternStatus.GODKJENT, beslutter = "VL")
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+
+        assertThatThrownBy { service.genererBrev(saksbehandling.id) }
+            .hasMessageContaining("Mangler saksbehandler eller beslutter")
+    }
+
+    private fun mockHtmlify(): CapturingSlot<KjørelisteBehandlingBrevRequest> {
+        val request = slot<KjørelisteBehandlingBrevRequest>()
+        every { htmlifyClient.genererKjørelisteBehandlingBrev(capture(request)) } returns "<html/>"
+        return request
+    }
+
+    private fun mockBehandling(status: BehandlingStatus) {
+        every { behandlingService.hentSaksbehandling(saksbehandling.id) } returns
+            saksbehandling.copy(behandlingMetode = BehandlingMetode.MANUELL, status = status)
+    }
+
+    private fun mockFatterVedtak(oppgaveEier: String?) {
+        mockBehandling(status = BehandlingStatus.FATTER_VEDTAK)
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata(null)
+        every { totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id) } returns
+            totrinnskontroll(TotrinnInternStatus.KAN_FATTE_VEDTAK)
+        every {
+            oppgaveService.hentOppgaveDomainSomIkkeErFerdigstilt(saksbehandling.id, Oppgavetype.GodkjenneVedtak)
+        } returns mockk { every { tilordnetSaksbehandler } returns oppgaveEier }
+        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
+    }
+
+    private fun totrinnskontroll(
+        status: TotrinnInternStatus,
+        saksbehandler: String = SAKSBEHANDLER,
+        beslutter: String? = null,
+    ) = Totrinnskontroll(
+        behandlingId = saksbehandling.id,
+        saksbehandler = saksbehandler,
+        status = status,
+        beslutter = beslutter,
+    )
+
+    private fun mockSaksbehandlerInfo(
+        navIdent: String,
+        fornavn: String,
+        etternavn: String,
+    ) {
+        every { tilordnetSaksbehandlerClient.hentSaksbehandlerInfo(navIdent) } returns
+            mockk<Saksbehandler> {
+                every { this@mockk.fornavn } returns fornavn
+                every { this@mockk.etternavn } returns etternavn
+            }
+    }
+
+    private fun lagMetadata(begrunnelse: String?) =
+        KjørelisteBehandlingBrevMetadata(
             behandlingId = saksbehandling.id,
-            saksbehandlerHtml = "<html>gammelt brev</html>",
-            pdf = Fil(ByteArray(0)),
-            saksbehandlerIdent = "Z000001",
             begrunnelse = begrunnelse,
+            opprettetTid = LocalDateTime.of(2026, 1, 1, 12, 0),
         )
 
     private fun lagPeriode(
@@ -260,5 +454,10 @@ class KjørelisteBehandlingBrevServiceTest {
                 tidligsteEndring = null,
             )
         every { vedtakService.hentVedtakEllerFeil(saksbehandling.id) } returns vedtak
+    }
+
+    companion object {
+        private const val SAKSBEHANDLER = "Z111111"
+        private const val BESLUTTER = "Z222222"
     }
 }
