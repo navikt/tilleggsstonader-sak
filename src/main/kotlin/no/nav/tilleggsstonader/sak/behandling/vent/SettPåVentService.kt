@@ -35,7 +35,7 @@ class SettPåVentService(
         behandlingService
             .hentBehandlinger(fagsakId)
             .filter { it.status == BehandlingStatus.SATT_PÅ_VENT }
-            .sortedWith(compareBy<Behandling> { it.sporbar.opprettetTid }.thenBy { it.id.toString() })
+            .sortedWith(compareBy { it.sporbar.opprettetTid })
             .firstOrNull {
                 settPåVentRepository.findByBehandlingIdAndAktivIsTrue(it.id)?.årsaker ==
                     listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING)
