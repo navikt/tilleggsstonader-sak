@@ -13,11 +13,15 @@ import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
+import java.time.LocalDate
 
 class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
     @Test
@@ -53,7 +57,6 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
     @Test
     fun `mapper offentlig transport for TSO til riktig TypeAndel basert på målgruppe i overlappende vedtaksperiode`() {
         val reisedato = 5 januar 2026 // mandag
-        val aktivitetId = VilkårperiodeGlobalId.random()
         val saksbehandling =
             saksbehandling(
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO),
@@ -68,31 +71,34 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
             )
 
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
-                reiseId = dummyReiseId,
-                aktivitetId = aktivitetId,
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
-                        fom = reisedato,
-                        tom = reisedato,
-                        vedtaksperioder = emptyList(),
+            periodeMidlertidigBostedMedReise(
+                fom = reisedato,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = reisedato,
+                        ),
                     ),
-                beløp = 40.toBigDecimal(),
             )
 
-        val andel =
-            beregningsresultat.mapTilAndelTilkjentYtelse(
+        val andeler =
+            beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                aktiviteter = emptyList(),
             )
 
-        assertThat(andel.type).isEqualTo(TypeAndel.REISE_OPPSTART_AAP)
-        assertThat(andel.satstype).isEqualTo(Satstype.DAG)
-        assertThat(andel.fom).isEqualTo(reisedato)
-        assertThat(andel.tom).isEqualTo(reisedato)
-        assertThat(andel.beløp).isEqualTo(40)
+        assertThat(andeler).hasSize(1)
+
+        with(andeler[0]) {
+            assertThat(type).isEqualTo(TypeAndel.REISE_OPPSTART_AAP)
+            assertThat(satstype).isEqualTo(Satstype.DAG)
+            assertThat(fom).isEqualTo(reisedato)
+            assertThat(tom).isEqualTo(reisedato)
+            assertThat(beløp).isEqualTo(40)
+        }
     }
 
     @Test
@@ -112,29 +118,31 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 ),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
-                reiseId = dummyReiseId,
-                aktivitetId = VilkårperiodeGlobalId.random(),
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
-                        fom = lørdag,
-                        tom = lørdag,
-                        vedtaksperioder = emptyList(),
+            periodeMidlertidigBostedMedReise(
+                fom = lørdag,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = lørdag,
+                        ),
                     ),
-                beløp = 40.toBigDecimal(),
             )
 
-        val andel =
-            beregningsresultat.mapTilAndelTilkjentYtelse(
+        val andeler =
+            beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                aktiviteter = emptyList(),
             )
+        assertThat(andeler).hasSize(1)
 
-        assertThat(andel.fom).isEqualTo(mandag)
-        assertThat(andel.tom).isEqualTo(mandag)
-        assertThat(andel.utbetalingsdato).isEqualTo(mandag)
+        with(andeler[0]) {
+            assertThat(fom).isEqualTo(mandag)
+            assertThat(tom).isEqualTo(mandag)
+            assertThat(utbetalingsdato).isEqualTo(mandag)
+        }
     }
 
     @Test
@@ -154,61 +162,100 @@ class ReiseOppstartAvslutningHjemreiseAndelTilkjentYtelseMapperTest {
                 ),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
-                reiseId = dummyReiseId,
-                aktivitetId = VilkårperiodeGlobalId.random(),
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
-                        fom = startdato,
-                        tom = sluttdato,
-                        vedtaksperioder = emptyList(),
+            periodeMidlertidigBostedMedReise(
+                fom = startdato,
+                tom = sluttdato,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = startdato,
+                            tom = sluttdato,
+                        ),
                     ),
-                beløp = 40.toBigDecimal(),
             )
 
-        val andel =
-            beregningsresultat.mapTilAndelTilkjentYtelse(
+        val andeler =
+            beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = vedtaksperioder,
-                aktiviteter = emptyList(),
             )
 
-        assertThat(andel.fom).isEqualTo(startdato)
-        assertThat(andel.tom).isEqualTo(startdato)
-        assertThat(andel.beløp).isEqualTo(40)
+        assertThat(andeler).hasSize(1)
+        with(andeler[0]) {
+            assertThat(fom).isEqualTo(startdato)
+            assertThat(tom).isEqualTo(startdato)
+            assertThat(beløp).isEqualTo(40)
+        }
     }
 
     @Test
-    fun `mapper offentlig transport for TSR til riktig TypeAndel basert på tiltaksvariant på aktiviteten`() {
+    fun `mapper offentlig transport for TSR til riktig TypeAndel basert på lagret tiltaksvariant`() {
         val reisedato = 5 januar 2026 // mandag
-        val aktivitet =
-            VilkårperiodeTestUtil.aktivitet(tiltaksvariant = TypeAktivitet.GRUPPEAMO)
+
         val saksbehandling =
             saksbehandling(
                 fagsak = fagsak(stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR),
             )
         val beregningsresultat =
-            BeregningsresultatOffentligTransport(
-                reiseId = dummyReiseId,
-                aktivitetId = aktivitet.globalId,
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = "Oppstartsgata 1",
-                        fom = reisedato,
-                        tom = reisedato,
-                        vedtaksperioder = emptyList(),
+            periodeMidlertidigBostedMedReise(
+                fom = reisedato,
+                tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+                reiser =
+                    listOf(
+                        beregningsresultatOffentligTransport(
+                            reiseId = dummyReiseId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                            utgift = 40.toBigDecimal(),
+                            fom = reisedato,
+                        ),
                     ),
-                beløp = 40.toBigDecimal(),
             )
 
-        val andel =
-            beregningsresultat.mapTilAndelTilkjentYtelse(
+        val andeler =
+            beregningsresultat.mapTilAndelerTilkjentYtelse(
                 saksbehandling = saksbehandling,
                 vedtaksperioder = emptyList(),
-                aktiviteter = listOf(aktivitet),
             )
 
-        assertThat(andel.type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)
+        assertThat(andeler).hasSize(1)
+        assertThat(andeler[0].type).isEqualTo(TypeAndel.REISE_OPPSTART_TILTAK_GRUPPE_AMO)
     }
+
+    private fun periodeMidlertidigBostedMedReise(
+        globalId: VilkårGlobalId = VilkårGlobalId.random(),
+        fom: LocalDate,
+        tom: LocalDate = fom,
+        tiltaksvariant: TypeAktivitet? = null,
+        reiser: List<BeregningsresultatReiseROAH>,
+    ) = PeriodeMidlertidigBosted(
+        globalId = globalId,
+        adresseOriginaltBosted = "adresse",
+        adresseMidlertidigBosted = "adresse",
+        fom = fom,
+        tom = tom,
+        tiltaksvariant = tiltaksvariant,
+        reiser = reiser,
+    )
+
+    private fun beregningsresultatOffentligTransport(
+        reiseId: ReiseId,
+        typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
+        utgift: BigDecimal = 40.toBigDecimal(),
+        fom: LocalDate,
+        tom: LocalDate = fom,
+    ) = BeregningsresultatReiseROAH(
+        reiseId = reiseId,
+        grunnlag =
+            BeregningsgrunnlagOffentligTransport(
+                typeReiseformål = typeReiseformål,
+                utgifter = utgift,
+                fom = fom,
+                tom = tom,
+                vedtaksperioder = emptyList(),
+            ),
+        beløp = utgift,
+    )
 }

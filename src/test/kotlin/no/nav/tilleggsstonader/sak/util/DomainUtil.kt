@@ -88,12 +88,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.NødvendigUtgiftD
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SvarOgBegrunnelseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ROAHTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ReiseTilSamlingRegelTestUtil
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHOffentligTransportDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHReiseDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.domain.FaktaReiseTilSamling
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.domain.VilkårReiseTilSamling
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.FaktaReiseTilSamlingDto
@@ -852,29 +847,6 @@ fun lagrePrivatBilReiseTilSamlingDto(
     adresse = adresse,
     svar = svar,
     fakta = fakta,
-)
-
-fun lagreReiseOppstartAvslutningHjemreiseDto(
-    fom: LocalDate = 1 januar 2025,
-    tom: LocalDate? = null,
-    reiseId: ReiseId = dummyReiseId,
-    typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
-    utgifterOffentligTransport: BigDecimal = 40.toBigDecimal(),
-    svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
-    fakta: FaktaROAHReiseDto =
-        FaktaROAHOffentligTransportDto(
-            typeReiseformål = typeReiseformål,
-            nødvendigUtgift = NødvendigUtgiftDto(erUtgiftenNødvendig = SvarJaNeiNødvendigUtgift.JA, begrunnelse = null),
-            utgifterOffentligTransport = utgifterOffentligTransport,
-        ),
-    parentVilkår: VilkårGlobalId = VilkårGlobalId.random(),
-) = LagreVilkårROAHReiseDto(
-    fom = fom,
-    tom = tom,
-    reiseId = reiseId,
-    svar = svar,
-    fakta = fakta,
-    parentVilkår = parentVilkår,
 )
 
 fun lagreDagligReisePrivatBilDto(

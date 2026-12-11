@@ -11,7 +11,6 @@ import no.nav.tilleggsstonader.sak.util.dummyReiseId
 import no.nav.tilleggsstonader.sak.util.lagreDagligReiseDto
 import no.nav.tilleggsstonader.sak.util.lagreDagligReisePrivatBilDto
 import no.nav.tilleggsstonader.sak.util.lagrePrivatBilReiseTilSamlingDto
-import no.nav.tilleggsstonader.sak.util.lagreReiseOppstartAvslutningHjemreiseDto
 import no.nav.tilleggsstonader.sak.util.lagreReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.FaktaDagligReiseOffentligTransportDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.dto.FaktaDagligReisePrivatBilDto
@@ -44,11 +43,12 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.Boutgi
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.FlyttingRegelTestUtil.oppfylteSvarFlytteSelvDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.FlyttingRegelTestUtil.oppfylteSvarFlyttebyråDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.PassBarnRegelTestUtil.oppfylteDelvilkårPassBarnDto
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ROAHTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårMidlertidigBostedDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.LagreVilkårROAHReiseDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.faktaROAHOffentligTransportDto
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.lagreVilkårMidlertidigBostedDtoROAH
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.lagreVilkårReiseDtoROAH
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.LagreVilkårReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseTilSamling.dto.VilkårReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
@@ -438,9 +438,8 @@ class OpprettStønadsvilkårDsl {
         fom: LocalDate,
         tom: LocalDate,
         antallHjemreiser: Int,
-        antallHjemreiserKommentar: String,
         hentAktivitetId: (List<VilkårperiodeDto>) -> VilkårperiodeGlobalId = { it.single().globalId },
-        svar: Map<RegelId, SvarOgBegrunnelseDto> = ROAHTestUtil.oppfylteSvarMidlertidigBostedDto(),
+        svar: Map<RegelId, SvarOgBegrunnelseDto>? = null,
         block: OpprettROAHReiserDsl.() -> Unit,
     ) {
         val reiser = OpprettROAHReiserDsl().apply(block)
@@ -448,18 +447,12 @@ class OpprettStønadsvilkårDsl {
             val aktivitetId = hentAktivitetId(aktiviteter)
             ROAHParaplyTestdata(
                 lagreParaply =
-                    LagreVilkårMidlertidigBostedDto(
+                    lagreVilkårMidlertidigBostedDtoROAH(
                         fom = fom,
                         tom = tom,
                         aktivitetId = aktivitetId,
+                        antallHjemreiser = antallHjemreiser,
                         svar = svar,
-                        fakta =
-                            FaktaMidlertidigBostedDto(
-                                fraAdresse = "Adresse 1",
-                                tilAdresse = "Adresse 2",
-                                antallHjemreiserOrdinærKvote = antallHjemreiser,
-                                begrunnelseAntallHjemreiser = antallHjemreiserKommentar,
-                            ),
                     ),
                 reiser = reiser.build(aktivitetId),
             )
@@ -498,19 +491,15 @@ class OpprettROAHReiserDsl {
         fom: LocalDate,
         tom: LocalDate? = null,
         typeReiseformål: TypeReiseformål = TypeReiseformål.OPPSTART,
-        svar: Map<RegelId, SvarOgBegrunnelseDto> =
-            when (typeReiseformål) {
-                TypeReiseformål.HJEMREISE -> ROAHTestUtil.oppfylteSvarHjemreiseOffentligTransportDto()
-                TypeReiseformål.OPPSTART, TypeReiseformål.AVSLUTNING ->
-                    ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto()
-            },
+        svar: Map<RegelId, SvarOgBegrunnelseDto>? = null,
     ) {
-        dtoer += { aktivitetId, parentVilkår ->
-            lagreReiseOppstartAvslutningHjemreiseDto(
+        dtoer += { _, parentVilkår ->
+            lagreVilkårReiseDtoROAH(
                 fom = fom,
                 tom = tom,
                 typeReiseformål = typeReiseformål,
                 svar = svar,
+                fakta = faktaROAHOffentligTransportDto(typeReiseformål = typeReiseformål),
                 parentVilkår = parentVilkår,
             )
         }

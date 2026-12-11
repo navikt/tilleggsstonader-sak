@@ -69,6 +69,7 @@ class ReiseOppstartAvslutningHjemreiseVedtakController(
         vedtaksperioder: List<Vedtaksperiode>,
     ): BeregningsresultatReiseOppstartAvslutningHjemreiseDto {
         tilgangService.settBehandlingsdetaljerForRequest(behandlingId)
+        tilgangService.validerLesetilgangTilBehandling(behandlingId)
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         val plan =
             beregningsplanUtleder.utledForInnvilgelse(
@@ -82,7 +83,9 @@ class ReiseOppstartAvslutningHjemreiseVedtakController(
                 typeVedtak = TypeVedtak.INNVILGELSE,
                 beregningsplan = plan,
             )
-        return beregningsresultat.tilDto(beregningsplan = plan)
+        return beregningsresultat.tilDto(
+            beregningsplan = plan,
+        )
     }
 
     @PostMapping("{behandlingId}/tso/innvilgelse")

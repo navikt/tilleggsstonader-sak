@@ -14,6 +14,7 @@ import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.Satstype
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.TilkjentYtelseRepository
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.TypeAndel
 import no.nav.tilleggsstonader.sak.util.behandling
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Transportmiddel
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.InnvilgelseReiseOppstartAvslutningHjemreiseResponse
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
@@ -63,7 +64,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = reisedato,
                         tom = reisedato,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(fom = reisedato)
                     }
@@ -102,11 +102,15 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                 .hentVedtak(Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO, behandling.id)
                 .expectOkWithBody<InnvilgelseReiseOppstartAvslutningHjemreiseResponse>()
 
-        val offentligTransport = vedtak.beregningsresultat.offentligTransport
-        assertThat(offentligTransport).hasSize(1)
-        assertThat(offentligTransport!!.single().beløp).isEqualByComparingTo(BigDecimal(40))
-        assertThat(offentligTransport.single().fom).isEqualTo(reisedato)
-        assertThat(offentligTransport.single().tom).isEqualTo(reisedato)
+        val perioder = vedtak.beregningsresultat.perioder
+        assertThat(perioder).hasSize(1)
+        val reiser = perioder.single().reiser
+        assertThat(reiser).hasSize(1)
+        val reise = reiser.single()
+        assertThat(reise.grunnlag.transportmiddel).isEqualTo(Transportmiddel.OFFENTLIG_TRANSPORT)
+        assertThat(reise.beløp).isEqualByComparingTo(BigDecimal(40))
+        assertThat(reise.grunnlag.fom).isEqualTo(reisedato)
+        assertThat(reise.grunnlag.tom).isEqualTo(reisedato)
 
         val tilkjentYtelse = tilkjentYtelseRepository.findByBehandlingId(behandling.id)
         assertThat(tilkjentYtelse).isNotNull
@@ -203,7 +207,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = fom,
                         tom = 28 februar 2026,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar for første periode",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(
                             fom = fom,
@@ -219,7 +222,6 @@ class ReiseOppstartAvslutningHjemreiseTsoIntegrationTest : CleanDatabaseIntegrat
                         fom = paraplyToFom,
                         tom = tom,
                         antallHjemreiser = 4,
-                        antallHjemreiserKommentar = "kommentar for andre periode",
                     ) {
                         offentligTransportReiseOppstartAvslutningHjemreise(
                             fom = tom,

@@ -1,28 +1,33 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning
 
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
+import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
-import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.domain.tilVedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgiftHeleVedtaksperioden
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerUtgifterStrekkerSegUtenforVedtaksperiodene
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesReiseHeleVedtaksperioden
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesReiseInnenforVedtaksperiodene
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerIngenReiserStrekkerSegUtenforVedtaksperiodene
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatPrivatBil
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.VedtaksperiodeGrunnlag
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Ekstrakostnader
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vedtak.sats.SatsPrivatBilProvider
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -32,13 +37,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private val roahVilkårService: ROAHVilkårService,
     private val vedtaksperiodeValideringService: VedtaksperiodeValideringService,
     private val satsPrivatBilProvider: SatsPrivatBilProvider,
+    private val vilkårperiodeService: VilkårperiodeService,
 ) {
     fun beregn(
         behandling: Saksbehandling,
         vedtaksperioder: List<Vedtaksperiode>,
         typeVedtak: TypeVedtak,
         beregningsplan: Beregningsplan,
-    ): BeregningReiseOppstartAvslutningHjemreise {
+    ): BeregningsresultatROAH {
         vedtaksperiodeValideringService.validerVedtaksperioder(
             vedtaksperioder = vedtaksperioder,
             behandling = behandling,
@@ -47,142 +53,167 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         val vedtaksperioderBeregning =
             vedtaksperioder.tilVedtaksperiodeBeregning().sorted()
 
-        val paraplyvilkår = roahVilkårService.hentParaplyvilkår(behandling.id)
-        val aktivitetPerReise =
-            paraplyvilkår
-                .flatMap { paraply -> paraply.reiser.map { it.id to paraply.aktivitetId } }
-                .toMap()
-        val oppfylteVilkårReiseOppstartAvslutningHjemreise =
-            paraplyvilkår
-                .flatMap { it.oppfylteReiser() }
-                .sortedBy { it.fom }
+        val oppfylteParaplyvilkår = roahVilkårService.hentOppfylteParaplyvilkår(behandling.id)
 
-        val utgifterTilBeregning =
-            oppfylteVilkårReiseOppstartAvslutningHjemreise.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(
-                vedtaksperioderBeregning,
-            )
+        val vilkårTilBeregning = oppfylteParaplyvilkår.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(vedtaksperioderBeregning)
 
-        validerUtgifter(
-            utgifter = utgifterTilBeregning,
-            vedtakstype = typeVedtak,
-            vedtaksperioder = vedtaksperioder,
+        validerReiserMotVedtaksperioder(
+            vilkårTilBeregning = vilkårTilBeregning,
+            typeVedtak = typeVedtak,
+            vedtaksperioder = vedtaksperioderBeregning,
         )
-        validerUtgiftHeleVedtaksperioden(vedtaksperioder, utgifterTilBeregning)
 
-        validerUtgifterStrekkerSegUtenforVedtaksperiodene(
-            utgifterTilBeregning,
-            vedtaksperioderBeregning,
-        )
-        validerFinnesReise(utgifterTilBeregning)
-        val offentligTransport =
-            beregnOffentligTransport(
-                utgifterTilBeregning,
-                vedtaksperioder,
-                aktivitetPerReise,
-            )
-
-        val privatBil =
-            beregnPrivatBil(
-                utgifterTilBeregning,
-                vedtaksperioder,
-                aktivitetPerReise,
-            )
-        return BeregningReiseOppstartAvslutningHjemreise(
-            offentligTransport = offentligTransport,
-            privatBil = privatBil,
+        return BeregningsresultatROAH(
+            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning, behandling.stønadstype) },
         )
     }
+
+    private fun VilkårMidlertidigBosted.beregnPeriode(
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        stønadstype: Stønadstype,
+    ): PeriodeMidlertidigBosted? {
+        if (this.reiser.isEmpty()) return null
+
+        return PeriodeMidlertidigBosted(
+            globalId = this.globalId,
+            adresseOriginaltBosted = this.fakta.fraAdresse,
+            adresseMidlertidigBosted = this.fakta.tilAdresse,
+            fom = this.fom,
+            tom = this.tom,
+            tiltaksvariant = finnTiltaksvariant(stønadstype),
+            reiser = this.reiser.map { it.beregnReise(vedtaksperioder) },
+        )
+    }
+
+    private fun VilkårMidlertidigBosted.finnTiltaksvariant(stønadstype: Stønadstype): TypeAktivitet? {
+        if (stønadstype == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) return null
+
+        val aktivitet =
+            vilkårperiodeService.hentAktivitet(aktivitetId, behandlingId)
+                ?: feil("Det finnes ingen aktivitet som er knyttet til reisen. AktivitetId=$aktivitetId")
+
+        return aktivitet.tiltaksvariant
+            ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
+    }
+
+    fun VilkårReise.beregnReise(vedtaksperioder: List<VedtaksperiodeBeregning>) =
+        when (this.fakta) {
+            is FaktaOffentligTransport -> beregnOffentligTransport(this, this.fakta, vedtaksperioder)
+            is FaktaPrivatBil -> beregnPrivatBil(this, this.fakta, vedtaksperioder)
+            else -> feil("Beregning av reise oppstart, avslutning og hjemreise støtter ikke vilkår av type ${fakta.vilkårType}")
+        }
 
     private fun beregnOffentligTransport(
-        utgifter: List<VilkårReise>,
-        vedtaksperioder: List<Vedtaksperiode>,
-        aktivitetPerReise: Map<VilkårId, VilkårperiodeGlobalId>,
-    ): List<BeregningsresultatOffentligTransport> {
-        val oppfylteOffentligTransport =
-            utgifter.filter { it.fakta is FaktaOffentligTransport }
-
-        return oppfylteOffentligTransport.map { reise ->
-            val fakta = reise.fakta as FaktaOffentligTransport
-
-            BeregningsresultatOffentligTransport(
-                reiseId = reise.reiseId,
-                aktivitetId = aktivitetPerReise.getValue(reise.id),
-                grunnlag =
-                    BeregningsgrunnlagOffentligTransport(
-                        adresse = null,
-                        fom = reise.fom,
-                        tom = reise.tom,
-                        vedtaksperioder =
-                            vedtaksperioder
-                                .filter { it.overlapper(reise) }
-                                .map(::VedtaksperiodeGrunnlag),
-                    ),
-                beløp = fakta.utgifterOffentligTransport,
-            )
-        }
-    }
-
-    private fun beregnPrivatBil(
-        utgifter: List<VilkårReise>,
-        vedtaksperioder: List<Vedtaksperiode>,
-        aktivitetPerReise: Map<VilkårId, VilkårperiodeGlobalId>,
-    ): List<BeregningsresultatPrivatBil> {
-        val oppfyltePrivatBil =
-            utgifter.filter { it.fakta is FaktaPrivatBil }
-
-        return oppfyltePrivatBil.map { reise ->
-            val fakta = reise.fakta as FaktaPrivatBil
-
-            val sats =
-                satsPrivatBilProvider
-                    .finnRelevantKilometerSatsForPeriode(reise)
-
-            val grunnlag =
-                BeregningsgrunnlagPrivatBil(
-                    adresse = null,
+        reise: VilkårReise,
+        fakta: FaktaOffentligTransport,
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ): BeregningsresultatReiseROAH =
+        BeregningsresultatReiseROAH(
+            reiseId = reise.reiseId,
+            grunnlag =
+                BeregningsgrunnlagOffentligTransport(
                     fom = reise.fom,
                     tom = reise.tom,
-                    sats = sats.beløp,
-                    totalReiseavstand = fakta.reiseavstand,
+                    typeReiseformål = fakta.typeReiseformål,
+                    utgifter = fakta.utgifterOffentligTransport,
+                    begrunnelse = fakta.begrunnelse,
                     vedtaksperioder =
                         vedtaksperioder
-                            .filter { it.overlapper(reise) }
-                            .map(::VedtaksperiodeGrunnlag),
-                    bompenger = fakta.bompenger,
-                    fergekostnad = fakta.fergekostnad,
-                )
+                            .filter { it.overlapper(reise) },
+                ),
+            beløp = fakta.utgifterOffentligTransport,
+        )
 
-            BeregningsresultatPrivatBil(
-                reiseId = reise.reiseId,
-                aktivitetId = aktivitetPerReise.getValue(reise.id),
-                grunnlag = grunnlag,
-                beløp = beregnBelopForPrivatBil(grunnlag),
-            )
+    private fun beregnPrivatBil(
+        reise: VilkårReise,
+        fakta: FaktaPrivatBil,
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ): BeregningsresultatReiseROAH {
+        val sats =
+            satsPrivatBilProvider
+                .finnRelevantKilometerSatsForPeriode(reise)
+
+        brukerfeilHvis(!sats.bekreftet) {
+            "Kilometersatsen for reiseperioden er ikke bekreftet"
         }
+
+        val grunnlag =
+            BeregningsgrunnlagPrivatBil(
+                fom = reise.fom,
+                tom = reise.tom,
+                typeReiseformål = fakta.typeReiseformål,
+                sats = sats.beløp,
+                totalReiseavstand = fakta.reiseavstand,
+                begrunnelse = fakta.begrunnelse,
+                vedtaksperioder =
+                    vedtaksperioder
+                        .filter { it.overlapper(reise) },
+                ekstrakostnader = fakta.finnEkstrakostnader(),
+            )
+
+        return BeregningsresultatReiseROAH(
+            reiseId = reise.reiseId,
+            grunnlag = grunnlag,
+            beløp = beregnBelopForPrivatBil(grunnlag),
+        )
     }
 
     private fun beregnBelopForPrivatBil(grunnlag: BeregningsgrunnlagPrivatBil): BigDecimal {
         val kjøreutgift = grunnlag.totalReiseavstand.multiply(grunnlag.sats)
-        val ekstrakostnader = (grunnlag.bompenger ?: BigDecimal.ZERO) + (grunnlag.fergekostnad ?: BigDecimal.ZERO)
-        return (kjøreutgift + ekstrakostnader).setScale(0, RoundingMode.HALF_UP)
+        return (kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
     }
-}
 
-private fun validerFinnesReise(vilkår: List<VilkårReise>) {
-    brukerfeilHvis(vilkår.isEmpty()) {
-        "Innvilgelse er ikke et gyldig vedtaksresultat når det ikke er lagt inn perioder med reise"
+    private fun FaktaPrivatBil.finnEkstrakostnader() =
+        Ekstrakostnader(
+            bompenger = this.bompenger.utenNullKroner(),
+            fergekostnad = this.fergekostnad.utenNullKroner(),
+            parkering = this.parkering.utenNullKroner(),
+            piggdekkavgift = this.piggdekkavgift.utenNullKroner(),
+        )
+
+    private fun BigDecimal?.utenNullKroner() = this?.takeUnless { it.signum() == 0 }
+
+    private fun List<VilkårMidlertidigBosted>.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ) = this.map { periodeMidlertidigBosted ->
+        periodeMidlertidigBosted.copy(
+            reiser =
+                periodeMidlertidigBosted
+                    .oppfylteReiser()
+                    .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioder),
+        )
     }
-}
 
-fun validerUtgifter(
-    utgifter: List<VilkårReise>,
-    vedtakstype: TypeVedtak,
-    vedtaksperioder: List<Vedtaksperiode>,
-) {
-    // Tillat opphør av hele saken
-    if (vedtakstype == TypeVedtak.OPPHØR && utgifter.isEmpty() && vedtaksperioder.isEmpty()) return
+    /**
+     * Reiser (utgifter) og vedtaksperioder er gyldige sammen dersom:
+     *  - Det finnes minst en reise innenfor vedtaksperiodene (noe kan beregnes)*
+     *  - Slått sammen skal det være fullt overlapp mellom reiser og vedtaksperioder (ingen gap)
+     *  - Ingen reiser som overlapper en vedtaksperiode skal strekke seg utenfor vedtaksperiodene sammenslått
+     *
+     *  *Unntak ved opphør
+     */
+    private fun validerReiserMotVedtaksperioder(
+        vilkårTilBeregning: List<VilkårMidlertidigBosted>,
+        typeVedtak: TypeVedtak,
+        vedtaksperioder: List<VedtaksperiodeBeregning>,
+    ) {
+        val reisevilkår =
+            vilkårTilBeregning.flatMap { it.reiser }
 
-    brukerfeilHvis(utgifter.isEmpty()) {
-        "Det er ikke lagt inn noen oppfylte utgiftsperioder"
+        validerFinnesReiseInnenforVedtaksperiodene(
+            oppfylteReiserInnenforVedtaksperiode = reisevilkår,
+            vedtakstype = typeVedtak,
+            vedtaksperioder = vedtaksperioder,
+        )
+
+        validerFinnesReiseHeleVedtaksperioden(
+            vedtaksperioder = vedtaksperioder,
+            oppfylteReiserInnenforVedtaksperiode = reisevilkår,
+        )
+
+        validerIngenReiserStrekkerSegUtenforVedtaksperiodene(
+            oppfylteReiserInnenforVedtaksperiode = reisevilkår,
+            vedtaksperioder = vedtaksperioder,
+        )
     }
 }

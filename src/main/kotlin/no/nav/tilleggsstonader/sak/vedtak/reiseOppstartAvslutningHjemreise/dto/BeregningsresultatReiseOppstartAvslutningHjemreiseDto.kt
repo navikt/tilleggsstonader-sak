@@ -1,75 +1,141 @@
 package no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto
 
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningReiseOppstartAvslutningHjemreise
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatOffentligTransport
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatPrivatBil
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Transportmiddel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
-    val offentligTransport: List<BeregningsresultatOffentligTransportDto>?,
-    val privatBil: List<BeregningsresultatPrivatBilDto>?,
     val beregningsplan: Beregningsplan,
+    val perioder: List<PerioderMidlertidigBostedDto>,
 )
 
-data class BeregningsresultatOffentligTransportDto(
-    val reiseId: ReiseId,
-    val adresse: String?,
+data class PerioderMidlertidigBostedDto(
+    val adresseOriginaltBosted: String,
+    val adresseMidlertidigBosted: String,
     val fom: LocalDate,
     val tom: LocalDate,
+    val tiltaksvariant: TypeAktivitet?,
+    val reiser: List<BeregningsresultatReiseROAHDto>,
+)
+
+data class BeregningsresultatReiseROAHDto(
+    val reiseId: ReiseId,
+    val grunnlag: BeregningsgrunnlagROAHDto,
     val beløp: BigDecimal,
-    val aktivitetId: VilkårperiodeGlobalId,
 )
 
-data class BeregningsresultatPrivatBilDto(
-    val reiseId: ReiseId,
-    val adresse: String?,
-    val fom: LocalDate,
-    val tom: LocalDate,
+@JsonTypeInfo(
+    use = JsonTypeInfo.Id.NAME,
+    include = JsonTypeInfo.As.EXISTING_PROPERTY,
+    property = "transportmiddel",
+)
+@JsonSubTypes(
+    JsonSubTypes.Type(BeregningsgrunnlagOffentligTransportDto::class, name = "OFFENTLIG_TRANSPORT"),
+    JsonSubTypes.Type(BeregningsgrunnlagPrivatBilDto::class, name = "PRIVAT_BIL"),
+)
+sealed interface BeregningsgrunnlagROAHDto {
+    val fom: LocalDate
+    val tom: LocalDate
+    val typeReiseformål: TypeReiseformål
+    val transportmiddel: Transportmiddel
+    val vedtaksperioder: List<VedtaksperiodeBeregning>
+    val begrunnelse: String?
+}
+
+data class BeregningsgrunnlagOffentligTransportDto(
+    override val fom: LocalDate,
+    override val tom: LocalDate,
+    override val typeReiseformål: TypeReiseformål,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
+    val utgifter: BigDecimal,
+    override val begrunnelse: String? = null,
+) : BeregningsgrunnlagROAHDto {
+    override val transportmiddel = Transportmiddel.OFFENTLIG_TRANSPORT
+}
+
+data class BeregningsgrunnlagPrivatBilDto(
+    override val fom: LocalDate,
+    override val tom: LocalDate,
+    override val typeReiseformål: TypeReiseformål,
+    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
-    val beløp: BigDecimal,
-    val aktivitetId: VilkårperiodeGlobalId,
+    val ekstrakostnader: EkstrakostnaderDto,
+    override val begrunnelse: String? = null,
+) : BeregningsgrunnlagROAHDto {
+    override val transportmiddel = Transportmiddel.PRIVAT_BIL
+}
+
+data class EkstrakostnaderDto(
     val bompenger: BigDecimal? = null,
     val fergekostnad: BigDecimal? = null,
+    val parkering: BigDecimal? = null,
+    val piggdekkavgift: BigDecimal? = null,
 )
 
-fun BeregningReiseOppstartAvslutningHjemreise.tilDto(beregningsplan: Beregningsplan) =
+fun BeregningsresultatROAH.tilDto(beregningsplan: Beregningsplan) =
     BeregningsresultatReiseOppstartAvslutningHjemreiseDto(
-        offentligTransport =
-            offentligTransport
-                .takeIf { it.isNotEmpty() }
-                ?.map { it.tilDto() },
-        privatBil =
-            privatBil
-                .takeIf { it.isNotEmpty() }
-                ?.map { it.tilDto() },
+        perioder = this.perioder.map { it.tilDto() },
         beregningsplan = beregningsplan,
     )
 
-fun BeregningsresultatOffentligTransport.tilDto() =
-    BeregningsresultatOffentligTransportDto(
-        reiseId = reiseId,
-        adresse = grunnlag.adresse,
-        fom = grunnlag.fom,
-        tom = grunnlag.tom,
-        beløp = beløp,
-        aktivitetId = aktivitetId,
+private fun PeriodeMidlertidigBosted.tilDto(): PerioderMidlertidigBostedDto =
+    PerioderMidlertidigBostedDto(
+        adresseOriginaltBosted = adresseOriginaltBosted,
+        adresseMidlertidigBosted = adresseMidlertidigBosted,
+        fom = fom,
+        tom = tom,
+        tiltaksvariant = tiltaksvariant,
+        reiser = this.reiser.map { it.tilDto() },
     )
 
-fun BeregningsresultatPrivatBil.tilDto() =
-    BeregningsresultatPrivatBilDto(
+private fun BeregningsresultatReiseROAH.tilDto() =
+    BeregningsresultatReiseROAHDto(
         reiseId = reiseId,
-        adresse = grunnlag.adresse,
-        fom = grunnlag.fom,
-        tom = grunnlag.tom,
-        sats = grunnlag.sats,
-        totalReiseavstand = grunnlag.totalReiseavstand,
+        grunnlag = grunnlag.tilDto(),
         beløp = beløp,
-        aktivitetId = aktivitetId,
-        bompenger = grunnlag.bompenger,
-        fergekostnad = grunnlag.fergekostnad,
     )
+
+private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
+    when (this) {
+        is BeregningsgrunnlagOffentligTransport ->
+            BeregningsgrunnlagOffentligTransportDto(
+                fom = this.fom,
+                tom = this.tom,
+                typeReiseformål = this.typeReiseformål,
+                vedtaksperioder = this.vedtaksperioder,
+                utgifter = this.utgifter,
+                begrunnelse = this.begrunnelse,
+            )
+
+        is BeregningsgrunnlagPrivatBil ->
+            BeregningsgrunnlagPrivatBilDto(
+                fom = this.fom,
+                tom = this.tom,
+                typeReiseformål = this.typeReiseformål,
+                vedtaksperioder = this.vedtaksperioder,
+                sats = this.sats,
+                totalReiseavstand = this.totalReiseavstand,
+                begrunnelse = this.begrunnelse,
+                ekstrakostnader =
+                    EkstrakostnaderDto(
+                        bompenger = this.ekstrakostnader.bompenger,
+                        fergekostnad = this.ekstrakostnader.fergekostnad,
+                        parkering = this.ekstrakostnader.parkering,
+                        piggdekkavgift = this.ekstrakostnader.piggdekkavgift,
+                    ),
+            )
+    }

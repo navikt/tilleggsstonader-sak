@@ -17,6 +17,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalI
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SlettVilkårRequest
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.hentVilkårsregel
@@ -47,6 +48,9 @@ class ROAHVilkårService(
     /** Paraplyvilkårene i behandlingen med reisene sine. Leser lagret resultat, siden domenet utleder resultatet til reisene. */
     fun hentParaplyvilkår(behandlingId: BehandlingId): List<VilkårMidlertidigBosted> =
         vilkårRepository.findByBehandlingId(behandlingId).tilParaplyvilkår()
+
+    fun hentOppfylteParaplyvilkår(behandlingId: BehandlingId): List<VilkårMidlertidigBosted> =
+        hentParaplyvilkår(behandlingId).filter { it.resultat == Vilkårsresultat.OPPFYLT }
 
     private fun hentParaplyvilkårMedId(
         behandlingId: BehandlingId,

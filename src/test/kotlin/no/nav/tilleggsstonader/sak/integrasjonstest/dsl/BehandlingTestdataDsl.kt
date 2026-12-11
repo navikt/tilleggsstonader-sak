@@ -315,7 +315,6 @@ class BehandlingTestdataDsl internal constructor() {
                     fom = fom,
                     tom = tom,
                     antallHjemreiser = 4,
-                    antallHjemreiserKommentar = "kommentar",
                 ) {
                     offentligTransportReiseOppstartAvslutningHjemreise(
                         fom = fom,
