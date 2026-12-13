@@ -10,7 +10,7 @@ val confluentVersion = "8.0.1"
 val joarkHendelseVersion = "2.0.0"
 val tokenSupportVersion = "7.1.0"
 val wiremockVersion = "3.13.2"
-val mockkVersion = "1.14.12"
+val mockkVersion = "1.14.13"
 val testcontainerVersion = "1.21.4"
 val springDocVersion = "3.2.1"
 val shedlockVersion = "7.12.0"
@@ -21,14 +21,14 @@ version = "1.0.0"
 plugins {
     application
 
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("com.diffplug.spotless") version "8.12.0"
     id("io.github.ben-manes.versions") version "0.67.0"
     id("se.patrikerdes.use-latest-versions") version "0.2.19"
 
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    kotlin("plugin.spring") version "2.4.21"
+    kotlin("plugin.spring") version "2.5.0"
 }
 
 repositories {
