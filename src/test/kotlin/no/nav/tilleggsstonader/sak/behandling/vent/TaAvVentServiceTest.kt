@@ -338,7 +338,7 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
         val oppgave = mockClients.oppgavelager.hentOppgave(oppgaveId!!)
         val eier = if (tildelt) dummySaksbehandler else null
         mockClients.oppgavelager.oppdaterOppgave(oppgave.copy(tilordnetRessurs = eier))
-        taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId = behandling.id)
+        taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(fagsakId = behandling.fagsakId)
 
         assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.UTREDES)
         assertThat(settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)).isNull()
@@ -348,7 +348,7 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
         verify(exactly = 1) { mockClients.oppgaveClient.taAvVentSystem(match { it.oppgaveId == oppgaveId }) }
         verify(exactly = 0) { mockClients.oppgaveClient.taAvVent(any()) }
 
-        taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId = behandling.id)
+        taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(fagsakId = behandling.fagsakId)
 
         verify(exactly = 1) { mockClients.oppgaveClient.taAvVentSystem(any()) }
     }

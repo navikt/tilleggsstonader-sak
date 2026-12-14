@@ -4,6 +4,7 @@ import no.nav.familie.prosessering.AsyncTaskStep
 import no.nav.familie.prosessering.TaskStepBeskrivelse
 import no.nav.familie.prosessering.domene.Task
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import org.springframework.stereotype.Service
 import java.util.Properties
 
@@ -19,7 +20,7 @@ class TaAvVentBehandlingTask(
     private val taAvVentService: TaAvVentService,
 ) : AsyncTaskStep {
     override fun doTask(task: Task) {
-        taAvVentService.taAvVentBehandlingSomVenterPåAnnenBehandling(BehandlingId.fromString(task.payload))
+        taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(FagsakId.fromString(task.payload))
     }
 
     companion object {
@@ -27,15 +28,15 @@ class TaAvVentBehandlingTask(
 
         // Bind tasken til én behandling, slik at retry ikke frigir neste behandling i køen.
         fun opprettTask(
-            behandlingId: BehandlingId,
+            fagsakId: FagsakId,
             utløsendeBehandlingId: BehandlingId,
         ): Task =
             Task(
                 type = TYPE,
-                payload = behandlingId.toString(),
+                payload = fagsakId.toString(),
                 properties =
                     Properties().apply {
-                        setProperty("behandlingId", behandlingId.toString())
+                        setProperty("fagsakId", fagsakId.toString())
                         setProperty("utløsendeBehandlingId", utløsendeBehandlingId.toString())
                     },
             )

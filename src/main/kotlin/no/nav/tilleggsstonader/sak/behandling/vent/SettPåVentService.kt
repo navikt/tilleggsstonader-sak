@@ -45,8 +45,10 @@ class SettPåVentService(
         fagsakId: FagsakId,
         utløsendeBehandlingId: BehandlingId,
     ) {
-        val ventendeBehandling = finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId) ?: return
-        taskService.save(TaAvVentBehandlingTask.opprettTask(ventendeBehandling.id, utløsendeBehandlingId))
+        val ventendeBehandling = finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
+        if (ventendeBehandling != null) {
+            taskService.save(TaAvVentBehandlingTask.opprettTask(fagsakId, utløsendeBehandlingId))
+        }
     }
 
     fun hentStatusSettPåVent(behandlingId: BehandlingId): StatusPåVentDto {

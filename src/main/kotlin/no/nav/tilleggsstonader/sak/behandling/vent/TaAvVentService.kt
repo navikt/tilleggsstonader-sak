@@ -20,6 +20,7 @@ import no.nav.tilleggsstonader.sak.behandlingsflyt.StegService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.AdvisoryLockService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.fristBehandleSakOppgave
@@ -122,18 +123,16 @@ class TaAvVentService(
             )
 
     @Transactional
-    fun taAvVentBehandlingSomVenterPåAnnenBehandling(behandlingId: BehandlingId) {
-        val fagsakId = behandlingService.hentBehandling(behandlingId).fagsakId
+    fun taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(fagsakId: FagsakId) {
         advisoryLockService.lockForTransaction(fagsakId) {
-            val eldste = settPåVentService.finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
-            if (eldste?.id != behandlingId || behandlingService.hentBehandlinger(fagsakId).any { it.erAktiv() }) {
-                return@lockForTransaction
+            val behandlingSomSkalTasAvVent = settPåVentService.finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
+            if (behandlingSomSkalTasAvVent != null) {
+                taAvVent(
+                    behandlingId = behandlingSomSkalTasAvVent.id,
+                    taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false),
+                    systemstyrt = true,
+                )
             }
-            taAvVent(
-                behandlingId = behandlingId,
-                taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false),
-                systemstyrt = true,
-            )
         }
     }
 
