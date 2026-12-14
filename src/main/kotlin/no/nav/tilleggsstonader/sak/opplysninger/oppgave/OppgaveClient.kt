@@ -11,6 +11,7 @@ import no.nav.tilleggsstonader.kontrakter.oppgave.vent.OppdaterPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentRequest
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.SettPåVentResponse
 import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentRequest
+import no.nav.tilleggsstonader.kontrakter.oppgave.vent.TaAvVentSystemRequest
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.http.client.ProblemDetailException
@@ -33,6 +34,7 @@ import java.net.URI
 class OppgaveClient(
     @Value("\${clients.integrasjoner.uri}") private val integrasjonerBaseUrl: URI,
     @Qualifier("azure") private val restTemplate: RestTemplate,
+    @Qualifier("azureClientCredential") private val systemRestTemplate: RestTemplate,
 ) {
     private val oppgaveUri =
         UriComponentsBuilder
@@ -238,6 +240,16 @@ class OppgaveClient(
                 .encode()
                 .toUriString()
         return kastBrukerFeilHvisBadRequest { restTemplate.postForEntity<SettPåVentResponse>(uri, taAvVent) }
+    }
+
+    fun taAvVentSystem(request: TaAvVentSystemRequest): SettPåVentResponse {
+        val uri =
+            UriComponentsBuilder
+                .fromUri(oppgaveVentUri)
+                .pathSegment("ta-av-vent-system")
+                .encode()
+                .toUriString()
+        return systemRestTemplate.postForEntity<SettPåVentResponse>(uri, request)
     }
 
     private fun <T> kastBrukerFeilHvisBadRequest(fn: () -> T): T =

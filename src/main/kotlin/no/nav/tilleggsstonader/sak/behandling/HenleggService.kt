@@ -6,6 +6,7 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingÅrsak
 import no.nav.tilleggsstonader.sak.behandling.dto.HenlagtDto
+import no.nav.tilleggsstonader.sak.behandling.vent.SettPåVentService
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
@@ -21,6 +22,7 @@ class HenleggService(
     private val oppgaveService: OppgaveService,
     private val tilkjentYtelseService: TilkjentYtelseService,
     private val avklartKjørelisteService: AvklartKjørelisteService,
+    private val settPåVentService: SettPåVentService,
 ) {
     @Transactional
     fun henleggBehandling(
@@ -37,6 +39,7 @@ class HenleggService(
         // Rydder opp i andel_tilkjent_ytelse, for å tydelig markere at dette er andeler vi aldri skal utbetale
         tilkjentYtelseService.settAndelerForBehandlingTilUaktuellHvisFinnes(behandling.id)
         ferdigstillOppgaveTask(behandling)
+        settPåVentService.opprettTaAvVentTaskHvisBehandlingVenterPåAnnenBehandling(behandling.fagsakId, behandling.id)
         return behandling
     }
 

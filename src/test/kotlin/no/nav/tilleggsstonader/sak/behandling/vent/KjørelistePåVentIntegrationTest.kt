@@ -136,7 +136,7 @@ class KjørelistePåVentIntegrationTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
-    fun `skal sette nye kjørelistebehandlinger på vent om det finnes åpen kjørelistebehandling`() {
+    fun `kjørelistebehandling nr 2 settes på vent og tas deretter automatisk ta av vent når kjøreliste 1 ferdigstilles`() {
         testBrukerkontekst =
             TestBrukerKontekst(
                 defaultBruker = "julenissen",
@@ -160,22 +160,23 @@ class KjørelistePåVentIntegrationTest : CleanDatabaseIntegrationTest() {
         tilordneÅpenBehandlingOppgaveForBehandling(kjørelisteBehandling1.id)
         sendInnNyKjørelisteSomSettesIKø(context.ident)
 
+        // Verifiser kjøreliste 2 er satt på vent
         val kjørelisteBehandling2 =
             testoppsettService
                 .hentBehandlinger(fagsakId)
                 .single { it.type == BehandlingType.KJØRELISTE && it.status == BehandlingStatus.SATT_PÅ_VENT }
 
+        // Gjennomfører første kjørelistebehandling
         gjennomførKjørelisteBehandling(kjørelisteBehandling1)
 
-        // Ny kjørelistebehandling tas av vent og skal nullstilles med oppdatert grunnlag
-        tilordneÅpenBehandlingOppgaveForBehandling(kjørelisteBehandling2.id)
-        kall.settPaVent.taAvVent(kjørelisteBehandling2.id, TaAvVentDto())
+        // Ny kjørelistebehandling skal nå ha blitt automatisk tatt av vent
+        val nullstiltKjørelisteBehandling2 = testoppsettService.hentBehandling(kjørelisteBehandling2.id)
 
-        val nullstiltBehandling = testoppsettService.hentBehandling(kjørelisteBehandling2.id)
-        assertThat(nullstiltBehandling.forrigeIverksatteBehandlingId).isEqualTo(kjørelisteBehandling1.id)
-        assertThat(nullstiltBehandling.type).isEqualTo(BehandlingType.KJØRELISTE)
-        assertThat(nullstiltBehandling.steg).isEqualTo(StegType.KJØRELISTE)
-        assertThat(nullstiltBehandling.status).isEqualTo(BehandlingStatus.UTREDES)
+        tilordneÅpenBehandlingOppgaveForBehandling(kjørelisteBehandling2.id)
+        assertThat(nullstiltKjørelisteBehandling2.forrigeIverksatteBehandlingId).isEqualTo(kjørelisteBehandling1.id)
+        assertThat(nullstiltKjørelisteBehandling2.type).isEqualTo(BehandlingType.KJØRELISTE)
+        assertThat(nullstiltKjørelisteBehandling2.steg).isEqualTo(StegType.KJØRELISTE)
+        assertThat(nullstiltKjørelisteBehandling2.status).isEqualTo(BehandlingStatus.UTREDES)
     }
 
     @Test
