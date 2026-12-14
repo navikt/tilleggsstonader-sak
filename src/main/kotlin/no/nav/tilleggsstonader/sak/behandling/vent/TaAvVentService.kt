@@ -127,6 +127,7 @@ class TaAvVentService(
         advisoryLockService.lockForTransaction(fagsakId) {
             val behandlingSomSkalTasAvVent = settPåVentService.finnEldsteBehandlingSomVenterPåAnnenBehandling(fagsakId)
             if (behandlingSomSkalTasAvVent != null) {
+                logger.info("Tar behandling {} automatisk av vent for fagsak {}", behandlingSomSkalTasAvVent.id, fagsakId)
                 taAvVent(
                     behandlingId = behandlingSomSkalTasAvVent.id,
                     taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false),
