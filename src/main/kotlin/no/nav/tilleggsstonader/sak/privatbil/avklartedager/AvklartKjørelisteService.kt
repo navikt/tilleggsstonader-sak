@@ -30,6 +30,11 @@ class AvklartKjørelisteService(
     fun hentAvklarteUkerForBehandling(behandlingId: BehandlingId): List<AvklartKjørtUke> =
         avklartKjørtUkeRepository.findByBehandlingId(behandlingId)
 
+    fun hentAvklarteUkerForBehandlinger(behandlingIder: Collection<BehandlingId>): List<AvklartKjørtUke> {
+        if (behandlingIder.isEmpty()) return emptyList()
+        return avklartKjørtUkeRepository.findByBehandlingIdIn(behandlingIder)
+    }
+
     fun hentAvklartUke(ukeId: UUID): AvklartKjørtUke = avklartKjørtUkeRepository.findByIdOrThrow(ukeId)
 
     fun avklarUkerFraKjøreliste(
