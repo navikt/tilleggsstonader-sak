@@ -1,31 +1,20 @@
 {
   "regler": {
-    "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE": {
+    "FORELIGGER_DET_UNNTAK": {
       "erHovedregel": false,
-      "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
+      "regelId": "FORELIGGER_DET_UNNTAK",
       "svarMapping": {
-        "JA": {
+        "JA_FRA_ANNET_LAND_ARBEID_I_NORGE": {
           "begrunnelseType": "PÅKREVD",
-          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
+          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT"
+        },
+        "JA_IKKE_TILSTREKKELIG_ORIENTERING": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT"
         },
         "NEI": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "SLUTT_NODE",
-          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
-        }
-      }
-    },
-    "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD": {
-      "erHovedregel": false,
-      "regelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD",
-      "svarMapping": {
-        "JA": {
-          "begrunnelseType": "VALGFRI",
-          "regelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE"
-        },
-        "NEI": {
-          "begrunnelseType": "PÅKREVD",
-          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
+          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT"
         }
       }
     },
@@ -35,7 +24,7 @@
       "svarMapping": {
         "JA": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID"
+          "regelId": "HVORDAN_SKAL_BRUKER_FLYTTE"
         },
         "NEI": {
           "begrunnelseType": "PÅKREVD",
@@ -60,13 +49,29 @@
         }
       }
     },
-    "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID": {
+    "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT": {
       "erHovedregel": false,
-      "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID",
+      "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT",
       "svarMapping": {
         "JA": {
           "begrunnelseType": "PÅKREVD",
-          "regelId": "HVORDAN_SKAL_BRUKER_FLYTTE"
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+        },
+        "NEI": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+        }
+      }
+    },
+    "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT": {
+      "erHovedregel": false,
+      "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT",
+      "svarMapping": {
+        "JA": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
         },
         "NEI": {
           "begrunnelseType": "PÅKREVD",
@@ -81,11 +86,11 @@
       "svarMapping": {
         "JA": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "HAR_UTGIFTER_TIL_FLYTTING"
+          "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT"
         },
         "NEI": {
           "begrunnelseType": "VALGFRI",
-          "regelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD"
+          "regelId": "FORELIGGER_DET_UNNTAK"
         }
       }
     }

@@ -66,14 +66,17 @@ enum class RegelId(
 
     // FLYTTING
     HAR_UTGIFTER_TIL_FLYTTING("Har bruker utgifter til flyttingen?"),
+    HVORDAN_SKAL_BRUKER_FLYTTE("Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv?"),
+
+    // TSO
     HVILKEN_FORBINDELSE_FLYTTER_BRUKER("I hvilken forbindelse flytter bruker?"),
     MÅ_FLYTTE_FOR_Å_GJENNOMFØRE_AKTIVITET("Må bruker flytte fra/til hjemsted?"),
     FLYTTER_IFBM_ARBEID_ETTER_AKTIVITET("Må bruker flytte i forbindelse med arbeid etter gjennomført tiltak eller utdanning?"),
     MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
-    HVORDAN_SKAL_BRUKER_FLYTTE("Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv?"),
-    SØKER_FØR_FLYTTING_ER_GJENNOMFØRT("Søker bruker om støtte før flyttingen er gjennomført?"),
-    HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD(
-        "Har bruker fått tilstrekkelig orientering fra Nav om muligheten til å søke om flyttestønad og fristen for å fremsette krav?",
-    ),
-    ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE("Er bruker fra et annet land og formidlet av Nav til arbeid i Norge?"),
+
+    // TSR
+    SØKER_FØR_FLYTTING_ER_GJENNOMFØRT("Er søknaden fremmet før flyttingen finner sted?"),
+    MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
+    MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
+    FORELIGGER_DET_UNNTAK("Foreligger det unntak fra kravet om at søknaden må ha blitt fremmet før flyttingen fant sted?"),
 }
