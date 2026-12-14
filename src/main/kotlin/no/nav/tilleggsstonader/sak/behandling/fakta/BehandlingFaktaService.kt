@@ -10,6 +10,8 @@ import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.FaktaGrunnlagService
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.GeneriskFaktaGrunnlag
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.Grunnlag
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.BarnetilsynEF
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.FaktaGrunnlagAnnenForelderSaksinformasjon
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.FaktaGrunnlagBarnAndreForeldreSaksinformasjon
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.GrunnlagBarn
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.SøknadService
@@ -567,8 +569,17 @@ class BehandlingFaktaService(
                         fakta.data.andreForeldre
                             .flatMap { it.vedtaksperioderBarn }
                             .sorted(),
+                    barnetilsynEF = mapBarnetilsynEF(fakta.data.andreForeldre),
                 )
             }
+
+    private fun mapBarnetilsynEF(andreForeldre: List<FaktaGrunnlagAnnenForelderSaksinformasjon>): BarnetilsynEF? {
+        val resultater = andreForeldre.mapNotNull { it.barnetilsynEF }
+        val førsteResultat = resultater.firstOrNull() ?: return null
+        return førsteResultat.copy(
+            perioder = resultater.flatMap { it.perioder }.distinct().sortedBy { it.fom },
+        )
+    }
 
     private fun utledHarFullførtFjerdetrinn(
         barnGrunnlagsdata: GrunnlagBarn,

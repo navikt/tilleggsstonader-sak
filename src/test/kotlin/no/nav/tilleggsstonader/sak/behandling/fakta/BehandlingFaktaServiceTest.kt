@@ -3,6 +3,7 @@ package no.nav.tilleggsstonader.sak.behandling.fakta
 import io.mockk.every
 import io.mockk.mockk
 import no.nav.tilleggsstonader.kontrakter.felles.Hovedytelse
+import no.nav.tilleggsstonader.kontrakter.felles.JsonMapperProvider.jsonMapper
 import no.nav.tilleggsstonader.kontrakter.felles.Språkkode
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.søknad.JaNei
@@ -25,7 +26,9 @@ import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Sporbar
 import no.nav.tilleggsstonader.sak.infrastruktur.mocks.KodeverkServiceUtil.mockedKodeverkService
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.FaktaGrunnlagService
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.BarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.GeneriskFaktaGrunnlagTestUtil
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.PeriodeBarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.SøknadService
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.TypeUtdanning
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.Adresse
@@ -126,6 +129,55 @@ internal class BehandlingFaktaServiceTest {
 
     @Nested
     inner class FaktaBarnTest {
+        @Test
+        fun `skal samle EF-perioder uten duplikater og uten å eksponere forelderident`() {
+            val periode = PeriodeBarnetilsynEF(fom = 1 januar 2026, tom = 31 januar 2026)
+            val tidligerePeriode = PeriodeBarnetilsynEF(fom = 1 januar 2025, tom = 31 januar 2025)
+            val efResultat =
+                BarnetilsynEF(
+                    perioder = listOf(periode),
+                    hentetFom = 1 januar 2023,
+                    hentetTom = 1 januar 2027,
+                )
+            val grunnlag =
+                GeneriskFaktaGrunnlagTestUtil.faktaGrunnlagBarnAnnenForelder(
+                    identBarn = "1",
+                    annenForelder =
+                        listOf(
+                            GeneriskFaktaGrunnlagTestUtil
+                                .faktaGrunnlagAnnenForelder(
+                                    ident = "forelder-med-treff",
+                                ).copy(barnetilsynEF = efResultat),
+                            GeneriskFaktaGrunnlagTestUtil.faktaGrunnlagAnnenForelder(ident = "forelder-med-flere-perioder").copy(
+                                barnetilsynEF = efResultat.copy(perioder = listOf(periode, tidligerePeriode)),
+                            ),
+                        ),
+                )
+            every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns
+                lagGrunnlagsdata(
+                    personopplysninger =
+                        lagFaktaGrunnlagPersonopplysninger(
+                            barn = listOf(lagGrunnlagsdataBarn("1"), lagGrunnlagsdataBarn("2")),
+                        ),
+                    saksinformasjonAndreForeldre =
+                        listOf(grunnlag, GeneriskFaktaGrunnlagTestUtil.faktaGrunnlagBarnAnnenForelder(identBarn = "2")),
+                )
+            every { søknadService.hentSøknadPassAvBarn(behandlingId) } returns null
+            every { barnService.finnBarnPåBehandling(any()) } returns
+                listOf(behandlingBarn(personIdent = "1"), behandlingBarn(personIdent = "2"))
+
+            val data = service.hentFaktaDtoForPassAvBarn(behandlingId = behandlingId)
+            val resultat = data.barn[0].registergrunnlag.saksinformasjonAndreForeldre
+
+            assertThat(resultat?.barnetilsynEF).isEqualTo(efResultat.copy(perioder = listOf(tidligerePeriode, periode)))
+            assertThat(
+                data.barn[1]
+                    .registergrunnlag.saksinformasjonAndreForeldre
+                    ?.barnetilsynEF,
+            ).isNull()
+            assertThat(jsonMapper.writeValueAsString(data)).doesNotContain("forelder-med-treff", "forelder-med-flere-perioder")
+        }
+
         @Test
         fun `skal mappe søknadsgrunnlag for de barn som fantes i søknaden`() {
             every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns
