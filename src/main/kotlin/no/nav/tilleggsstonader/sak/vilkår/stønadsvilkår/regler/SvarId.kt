@@ -8,6 +8,10 @@ enum class SvarId(
     NEI("Nei"),
 
     // FLYTTING
+    FLYTTEBYRÅ("Flyttebyrå"),
+    FLYTTER_SELV("Flytter selv"),
+
+    // TSO
     FLYTTING_VED_OPPSTART_ELLER_AVSLUTNING_AV_TILTAK_ELLER_UTDANNING(
         "Flytting ved oppstart eller avslutning av tiltak eller utdanning",
     ),
@@ -17,8 +21,14 @@ enum class SvarId(
     ENSLIG_FORSØRGER_ELLER_GJENLEVENDE_STARTER_I_ARBEID(
         "Enslig forsørger eller gjenlevende som flytter fra hjemstedet for å starte i arbeid",
     ),
-    FLYTTEBYRÅ("Flyttebyrå"),
-    FLYTTER_SELV("Flytter selv"),
+
+    // TSR
+    JA_IKKE_TILSTREKKELIG_ORIENTERING(
+        "Ja, bruker har ikke fått tilstrekkelig orientering fra Nav om muligheten til å søke om flyttestønad og fristen for å fremsette krav",
+    ),
+    JA_FRA_ANNET_LAND_ARBEID_I_NORGE(
+        "Ja, bruker er formidlet av Nav fra et annet land til arbeid i Norge, og har flyttet for å begynne i arbeidet",
+    ),
 
     // PASS_BARN
     FORSØRGER_HAR_LANGVARIG_ELLER_UREGELMESSIG_ARBEIDSTID(

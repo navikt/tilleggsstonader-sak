@@ -1,40 +1,30 @@
 {
-  "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE": {
+  "FORELIGGER_DET_UNNTAK": {
     "erHovedregel": false,
-    "reglerSomMåNullstilles": [ "HAR_UTGIFTER_TIL_FLYTTING", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
+    "reglerSomMåNullstilles": [ "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT", "HAR_UTGIFTER_TIL_FLYTTING", "HVORDAN_SKAL_BRUKER_FLYTTE", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT" ],
     "svaralternativer": [ {
       "begrunnelseType": "PÅKREVD",
-      "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
-      "svarId": "JA",
-      "tilhørendeFaktaType": null
-    }, {
-      "begrunnelseType": "VALGFRI",
-      "nesteRegelId": null,
-      "svarId": "NEI",
-      "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
-    } ]
-  },
-  "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD": {
-    "erHovedregel": false,
-    "reglerSomMåNullstilles": [ "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE", "HAR_UTGIFTER_TIL_FLYTTING", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
-    "svaralternativer": [ {
-      "begrunnelseType": "VALGFRI",
-      "nesteRegelId": "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE",
-      "svarId": "JA",
+      "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT",
+      "svarId": "JA_IKKE_TILSTREKKELIG_ORIENTERING",
       "tilhørendeFaktaType": null
     }, {
       "begrunnelseType": "PÅKREVD",
-      "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
+      "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT",
+      "svarId": "JA_FRA_ANNET_LAND_ARBEID_I_NORGE",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT",
       "svarId": "NEI",
       "tilhørendeFaktaType": null
     } ]
   },
   "HAR_UTGIFTER_TIL_FLYTTING": {
     "erHovedregel": false,
-    "reglerSomMåNullstilles": [ "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
+    "reglerSomMåNullstilles": [ "HVORDAN_SKAL_BRUKER_FLYTTE" ],
     "svaralternativer": [ {
       "begrunnelseType": "VALGFRI",
-      "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID",
+      "nesteRegelId": "HVORDAN_SKAL_BRUKER_FLYTTE",
       "svarId": "JA",
       "tilhørendeFaktaType": null
     }, {
@@ -59,12 +49,27 @@
       "tilhørendeFaktaType": "FLYTTING_FLYTTE_SELV"
     } ]
   },
-  "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID": {
+  "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT": {
     "erHovedregel": false,
-    "reglerSomMåNullstilles": [ "HVORDAN_SKAL_BRUKER_FLYTTE" ],
+    "reglerSomMåNullstilles": [ ],
     "svaralternativer": [ {
       "begrunnelseType": "PÅKREVD",
-      "nesteRegelId": "HVORDAN_SKAL_BRUKER_FLYTTE",
+      "nesteRegelId": null,
+      "svarId": "JA",
+      "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI",
+      "tilhørendeFaktaType": "FLYTTING_UBESTEMT"
+    } ]
+  },
+  "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "HAR_UTGIFTER_TIL_FLYTTING", "HVORDAN_SKAL_BRUKER_FLYTTE" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
       "svarId": "JA",
       "tilhørendeFaktaType": null
     }, {
@@ -76,15 +81,15 @@
   },
   "SØKER_FØR_FLYTTING_ER_GJENNOMFØRT": {
     "erHovedregel": true,
-    "reglerSomMåNullstilles": [ "HAR_UTGIFTER_TIL_FLYTTING", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID", "HVORDAN_SKAL_BRUKER_FLYTTE", "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD", "ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE" ],
+    "reglerSomMåNullstilles": [ "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT", "HAR_UTGIFTER_TIL_FLYTTING", "HVORDAN_SKAL_BRUKER_FLYTTE", "FORELIGGER_DET_UNNTAK", "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT" ],
     "svaralternativer": [ {
       "begrunnelseType": "VALGFRI",
-      "nesteRegelId": "HAR_UTGIFTER_TIL_FLYTTING",
+      "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT",
       "svarId": "JA",
       "tilhørendeFaktaType": null
     }, {
       "begrunnelseType": "VALGFRI",
-      "nesteRegelId": "HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD",
+      "nesteRegelId": "FORELIGGER_DET_UNNTAK",
       "svarId": "NEI",
       "tilhørendeFaktaType": null
     } ]
