@@ -11,17 +11,19 @@ data class SettPåVentDto(
     val kommentar: String?,
     val beholdOppgave: Boolean = false,
 ) {
-    fun tilDomene(): SettBehandlingPåVent {
+    fun valider() {
         brukerfeilHvis(ÅrsakSettPåVent.ANNEN_BEHANDLING in årsaker) {
             "Årsaken annen behandling kan bare settes automatisk."
         }
-        return SettBehandlingPåVent(
+    }
+
+    fun tilDomene(): SettBehandlingPåVent =
+        SettBehandlingPåVent(
             årsaker = årsaker,
             frist = frist,
             kommentar = kommentar,
             oppgaveMetadata = SettBehandlingPåVentOppgaveMetadata.OppdaterOppgave(beholdOppgave = beholdOppgave),
         )
-    }
 }
 
 data class OppdaterSettPåVentDto(
