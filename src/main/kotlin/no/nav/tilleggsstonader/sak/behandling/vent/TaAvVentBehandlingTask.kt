@@ -20,7 +20,8 @@ class TaAvVentBehandlingTask(
     private val taAvVentService: TaAvVentService,
 ) : AsyncTaskStep {
     override fun doTask(task: Task) {
-        taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(FagsakId.fromString(task.payload))
+        val fagsakId = FagsakId.fromString(task.metadata["fagsakId"] as String)
+        taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(fagsakId)
     }
 
     companion object {
@@ -33,7 +34,7 @@ class TaAvVentBehandlingTask(
         ): Task =
             Task(
                 type = TYPE,
-                payload = fagsakId.toString(),
+                payload = "$fagsakId-$utløsendeBehandlingId",
                 properties =
                     Properties().apply {
                         setProperty("fagsakId", fagsakId.toString())
