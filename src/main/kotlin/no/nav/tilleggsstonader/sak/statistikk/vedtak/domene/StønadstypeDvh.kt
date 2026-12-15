@@ -30,6 +30,7 @@ enum class StønadstypeDvh {
                 Stønadstype.FLYTTING_TSR -> FLYTTING_TSR
                 Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO
                 Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR
+                Stønadstype.REISE_ARBEID -> error("Vedtakstatistikk er ikke støttet for $stønadstype")
             }
     }
 }

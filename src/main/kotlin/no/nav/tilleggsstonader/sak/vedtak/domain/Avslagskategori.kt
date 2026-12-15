@@ -104,6 +104,7 @@ fun gyldigeAvslagsårsaker(
                 Avslagskategori.STØNADSVILKÅR -> emptySet()
                 Avslagskategori.GENERELL -> generelleÅrsaker
             }
+        Stønadstype.REISE_ARBEID -> emptySet()
     }
 }
 

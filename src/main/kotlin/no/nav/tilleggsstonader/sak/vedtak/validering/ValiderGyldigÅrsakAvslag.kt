@@ -108,4 +108,5 @@ fun Stønadstype.visningsnavnStønadsvilkår() =
         Stønadstype.FLYTTING_TSR -> "flytting"
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> "støtte til reise ved oppstart, avslutning og hjemreise"
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> "støtte til reise ved oppstart, avslutning og hjemreise"
+        Stønadstype.REISE_ARBEID -> "reise for å komme i arbeid"
     }

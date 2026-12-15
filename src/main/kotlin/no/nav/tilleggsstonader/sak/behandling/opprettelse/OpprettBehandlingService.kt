@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.behandling.opprettelse
 
 import no.nav.familie.prosessering.internal.TaskService
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.felles.gjelderDagligReise
 import no.nav.tilleggsstonader.kontrakter.oppgave.OppgavePrioritet
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
@@ -75,6 +76,9 @@ class OpprettBehandlingService(
                     ForenkletBehandlingstype.KJØRELISTE -> BehandlingType.KJØRELISTE
                 }
             val fagsak = fagsakService.hentFagsak(request.fagsakId)
+            brukerfeilHvis(fagsak.stønadstype == Stønadstype.REISE_ARBEID) {
+                "Reise for å komme i arbeid kan ikke behandles i denne løsningen ennå"
+            }
 
             validerKanOppretteNyBehandling(
                 stønadstype = fagsak.stønadstype,

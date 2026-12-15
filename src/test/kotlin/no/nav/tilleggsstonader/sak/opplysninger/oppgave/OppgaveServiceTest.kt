@@ -66,6 +66,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
+import org.springframework.mock.env.MockEnvironment
 import java.time.LocalDate
 import java.util.UUID
 import no.nav.tilleggsstonader.kontrakter.oppgave.PersonIdent as PersonIdentKontrakt
@@ -81,6 +82,7 @@ internal class OppgaveServiceTest {
     private val ytelseService = mockk<YtelseService>()
     private val unleashService = mockUnleashService()
     private val settPåVentRepository = mockk<SettPåVentRepository>(relaxed = true)
+    private val environment = MockEnvironment()
 
     private val oppgaveService =
         OppgaveService(
@@ -94,6 +96,7 @@ internal class OppgaveServiceTest {
             ytelseService = ytelseService,
             unleashService = unleashService,
             settPåVentRepository = settPåVentRepository,
+            environment = environment,
         )
 
     val opprettOppgaveDomainSlot = slot<OppgaveDomain>()
@@ -668,6 +671,60 @@ internal class OppgaveServiceTest {
                 .filterNot { it.oppgave.id == oppgaveIdMedNavn }
                 .map { it.navn },
         ).containsOnly("Mangler navn")
+    }
+
+    @Test
+    fun `skal skjule reise for å komme i arbeid fra oppgavebenken og personoversikten når flagget er av`() {
+        unleashService.mockIsEnabled(Toggle.VIS_REISE_ARBEID, false)
+        mockOppgavesøkMedReiseArbeid()
+
+        val resultat = oppgaveService.hentOppgaver(oppgavesøk())
+        assertThat(resultat.oppgaver.map { it.oppgave.id }).containsExactly(1L)
+        assertThat(resultat.antallTreffTotalt).isEqualTo(2)
+        assertThat(oppgaveService.hentOppgaverForPerson(FNR).oppgaver.map { it.oppgave.id }).containsExactly(1L)
+        verify(exactly = 2) { oppgaveRepository.finnOppgaveMetadata(listOf(1L)) }
+    }
+
+    @Test
+    fun `skal ikke søke hos Oppgave når reise for å komme i arbeid er valgt og flagget er av`() {
+        unleashService.mockIsEnabled(Toggle.VIS_REISE_ARBEID, false)
+
+        val resultat = oppgaveService.hentOppgaver(oppgavesøk().copy(behandlingstema = Behandlingstema.ReiseArbeid.value))
+
+        assertThat(resultat.oppgaver).isEmpty()
+        assertThat(resultat.antallTreffTotalt).isZero()
+        verify(exactly = 0) { oppgaveClient.hentOppgaver(any()) }
+    }
+
+    @Test
+    fun `skal vise reise for å komme i arbeid utenfor produksjon når flagget er på`() {
+        unleashService.mockIsEnabled(Toggle.VIS_REISE_ARBEID, true)
+        mockOppgavesøkMedReiseArbeid()
+
+        assertThat(oppgaveService.hentOppgaver(oppgavesøk()).oppgaver.map { it.oppgave.id }).containsExactly(1L, 2L)
+    }
+
+    @Test
+    fun `skal skjule reise for å komme i arbeid i produksjon selv når flagget er på`() {
+        environment.setActiveProfiles("prod")
+        unleashService.mockIsEnabled(Toggle.VIS_REISE_ARBEID, true)
+        mockOppgavesøkMedReiseArbeid()
+
+        assertThat(oppgaveService.hentOppgaver(oppgavesøk()).oppgaver.map { it.oppgave.id }).containsExactly(1L)
+    }
+
+    private fun oppgavesøk() = FinnOppgaveRequestDto(ident = null, enhet = Enhet.NAV_TILTAK_OSLO.enhetsnr)
+
+    private fun mockOppgavesøkMedReiseArbeid() {
+        every { oppgaveClient.hentOppgaver(any()) } returns
+            FinnOppgaveResponseDto(
+                antallTreffTotalt = 2,
+                oppgaver =
+                    listOf(
+                        lagEksternTestOppgave().copy(id = 1),
+                        lagEksternTestOppgave().copy(id = 2, behandlingstema = Behandlingstema.ReiseArbeid.value),
+                    ),
+            )
     }
 
     @Test

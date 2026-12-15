@@ -24,6 +24,9 @@ class OppgavehendelseHåndterer(
         oppgave.kategorisering.behandlingstema in aktuelleBehandlingstema
 
     companion object {
-        private val aktuelleBehandlingstema = Stønadstype.entries.map { it.tilBehandlingstema().value }
+        private val aktuelleBehandlingstema =
+            Stønadstype.entries
+                .filterNot { it == Stønadstype.REISE_ARBEID }
+                .map { it.tilBehandlingstema().value }
     }
 }

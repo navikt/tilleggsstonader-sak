@@ -1,8 +1,8 @@
 package no.nav.tilleggsstonader.sak.hendelser.oppgave
 
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
-import no.nav.tilleggsstonader.kontrakter.felles.Tema
 import no.nav.tilleggsstonader.kontrakter.felles.tilBehandlingstema
+import no.nav.tilleggsstonader.kontrakter.felles.tilTema
 import no.nav.tilleggsstonader.kontrakter.oppgave.Oppgavetype
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.behandling.domain.Behandling
@@ -58,6 +58,20 @@ class OppgavehendelseHåndtererTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
+    fun `oppdaterer ikke oppgaver for reise for å komme i arbeid før stønadstypen er aktiv`() {
+        val hendelse =
+            lagOppgavehendelse(
+                tilordnetSaksbehandler = "Z999999",
+                gsakOppgaveId = oppgave.gsakOppgaveId,
+                stønadstype = Stønadstype.REISE_ARBEID,
+            )
+
+        oppgavehendelseHåndterer.behandleOppgavehendelser(listOf(hendelse))
+
+        assertThat(oppgaveRepository.findByIdOrThrow(oppgave.id).tilordnetSaksbehandler).isNull()
+    }
+
+    @Test
     fun `oppdaterer ikke oppgave om hendelsestype er OPPGAVE_FERDIGSTILT`() {
         val tilordnetSaksbehandler = "Z999999"
         val oppgaveHendelse = lagOppgavehendelse(tilordnetSaksbehandler, oppgave.gsakOppgaveId, Hendelsestype.OPPGAVE_FERDIGSTILT)
@@ -72,6 +86,7 @@ class OppgavehendelseHåndtererTest : CleanDatabaseIntegrationTest() {
         hendelsestype: Hendelsestype = Hendelsestype.OPPGAVE_ENDRET,
         tildeltEnhetsnummer: String = "1234",
         enhetsmappeId: Long? = null,
+        stønadstype: Stønadstype = Stønadstype.LÆREMIDLER,
     ) = OppgavehendelseRecord(
         hendelse =
             Hendelse(
@@ -85,8 +100,8 @@ class OppgavehendelseHåndtererTest : CleanDatabaseIntegrationTest() {
                 tilordning = Tilordning(navIdent = "Z999999", enhetsnr = tildeltEnhetsnummer, enhetsmappeId = enhetsmappeId),
                 kategorisering =
                     Kategorisering(
-                        behandlingstema = Stønadstype.LÆREMIDLER.tilBehandlingstema().value,
-                        tema = Tema.TSO.name,
+                        behandlingstema = stønadstype.tilBehandlingstema().value,
+                        tema = stønadstype.tilTema().name,
                         oppgavetype = Oppgavetype.BehandleSak.value,
                         behandlingstype = null,
                         prioritet = Prioritet.HOY,

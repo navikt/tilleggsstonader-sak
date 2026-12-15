@@ -176,6 +176,7 @@ enum class MålgruppeType(
                         INGEN_MÅLGRUPPE,
                         ARBEIDSSØKER,
                     )
+            Stønadstype.REISE_ARBEID -> false
         }
 }
 
