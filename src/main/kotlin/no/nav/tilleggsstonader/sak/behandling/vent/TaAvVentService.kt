@@ -130,7 +130,7 @@ class TaAvVentService(
                 logger.info("Tar behandling {} automatisk av vent for fagsak {}", behandlingSomSkalTasAvVent.id, fagsakId)
                 taAvVent(
                     behandlingId = behandlingSomSkalTasAvVent.id,
-                    taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false),
+                    taAvVentDto = TaAvVentDto(skalTilordnesRessurs = false, settBehandlingStatusTil = BehandlingStatus.OPPRETTET),
                     systemstyrt = true,
                 )
             }

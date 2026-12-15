@@ -176,7 +176,7 @@ class KjørelistePåVentIntegrationTest : CleanDatabaseIntegrationTest() {
         assertThat(nullstiltKjørelisteBehandling2.forrigeIverksatteBehandlingId).isEqualTo(kjørelisteBehandling1.id)
         assertThat(nullstiltKjørelisteBehandling2.type).isEqualTo(BehandlingType.KJØRELISTE)
         assertThat(nullstiltKjørelisteBehandling2.steg).isEqualTo(StegType.KJØRELISTE)
-        assertThat(nullstiltKjørelisteBehandling2.status).isEqualTo(BehandlingStatus.UTREDES)
+        assertThat(nullstiltKjørelisteBehandling2.status).isEqualTo(BehandlingStatus.OPPRETTET)
     }
 
     @Test

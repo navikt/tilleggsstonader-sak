@@ -340,7 +340,7 @@ class TaAvVentServiceTest : CleanDatabaseIntegrationTest() {
         mockClients.oppgavelager.oppdaterOppgave(oppgave.copy(tilordnetRessurs = eier))
         taAvVentService.taNesteBehandlingPåFagsakSomVenterPåAnnenBehandlingAvVent(fagsakId = behandling.fagsakId)
 
-        assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.UTREDES)
+        assertThat(testoppsettService.hentBehandling(behandling.id).status).isEqualTo(BehandlingStatus.OPPRETTET)
         assertThat(settPåVentRepository.findByBehandlingIdAndAktivIsTrue(behandling.id)).isNull()
         val oppdatertOppgave = mockClients.oppgavelager.hentOppgave(oppgaveId!!)
         assertThat(oppdatertOppgave.tilordnetRessurs).isEqualTo(eier)
