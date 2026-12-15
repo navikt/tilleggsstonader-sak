@@ -59,10 +59,12 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseDagligReise
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseFlytting
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseLæremidler
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelsePassAvBarn
+import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseReiseOppstartAvslutningHjemreise
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseReiseTilSamling
 import no.nav.tilleggsstonader.sak.vedtak.domain.OpphørBoutgifter
 import no.nav.tilleggsstonader.sak.vedtak.domain.TypeBoutgift
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
+import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.domain.ÅrsakAvslag
 import no.nav.tilleggsstonader.sak.vedtak.domain.ÅrsakOpphør
 import no.nav.tilleggsstonader.sak.vedtak.flytting.domain.BeregningsgrunnlagFlytteSelv
@@ -78,10 +80,16 @@ import no.nav.tilleggsstonader.sak.vedtak.læremidler.domain.Studienivå
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.PassAvBarnTestUtil.beregningsresultatForMåned
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.PassAvBarnTestUtil.vedtaksperiodeGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.domain.BeregningsresultatPassAvBarn
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatReiseROAH
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.Ekstrakostnader
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.PeriodeMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagDrosjeForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagOffentligTransportForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsgrunnlagPrivatBilForSamling
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.domain.BeregningsresultatReiseTilSamling
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Delvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.DokumenterteUtgifter
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReiseOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReisePrivatBil
@@ -90,14 +98,22 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDelperiod
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaFlytteSelv
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaFlyttebyrå
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaFlyttingUbestemt
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHOffentligTransport
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHPrivatBil
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FlyttebyråTilbud
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vurdering
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.BoutgifterRegelTestUtil.ikkeOppfylteDelvilkårUtgifterOvernatting
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.BoutgifterRegelTestUtil.oppfylteDelvilkårUtgifterOvernatting
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReiseRegelTestUtil.ikkeOppfylteDelvilkårDagligReise
@@ -111,6 +127,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.PassBa
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ReiseTilSamlingRegelTestUtil.ikkeOppfylteDelvilkårReiseTilSamling
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ReiseTilSamlingRegelTestUtil.oppfylteDelvilkårReiseTilSamlingOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.ReiseTilSamlingRegelTestUtil.oppfylteDelvilkårReiseTilSamlingPrivatBil
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingAktivitetBoutgifter
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil.faktaOgVurderingAktivitetDagligReiseTso
@@ -135,16 +152,23 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeM
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperioder
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.AktivitetFaktaOgVurdering
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.ArbeidssøkerFlyttingTsr
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.DagpengerReiseOppstartAvslutningHjemreiseTsr
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.NedsattArbeidsevneFlyttingTso
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.NedsattArbeidsevneReiseOppstartAvslutningHjemreiseTso
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.TiltakReiseOppstartAvslutningHjemreiseTso
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.TiltakReiseOppstartAvslutningHjemreiseTsr
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingLønnet
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingNedsattArbeidsevne
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingNedsattArbeidsevneFlyttingTso
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.VurderingTiltakReiseOppstartAvslutningHjemreiseTso
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.Month.FEBRUARY
 import java.time.Month.JANUARY
 import java.time.temporal.ChronoUnit
 import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning as VedtaksperiodeBeregningsgrunnlag
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport as BeregningsgrunnlagROAHOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei as SvarJaNeiReiseTilSamling
 
 object InterntVedtakTestdata {
@@ -1314,6 +1338,479 @@ object InterntVedtakTestdata {
                         ),
                 ),
             )
+    }
+
+    object ReiseOppstartAvslutningHjemreise {
+        private val globalIdJanuar = VilkårGlobalId.fromString("301464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        private val globalIdFebruar = VilkårGlobalId.fromString("401464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        private val reiseIdOffentligJanuar = ReiseId.fromString("501464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        private val reiseIdPrivatJanuar = ReiseId.fromString("601464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        private val reiseIdUbestemtFebruar = ReiseId.fromString("701464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        private val reiseIdOffentligFebruar = ReiseId.fromString("801464ca-20dc-4f6c-b3e8-c83bd98b3e31")
+        val aktivitetId = dummyAktivitetId
+        private val målgruppeTso = FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE
+        private val målgruppeTsr = FaktiskMålgruppe.ARBEIDSSØKER
+
+        private val fagsakTso =
+            fagsak(
+                eksternId = EksternFagsakId(1673L, FagsakId.random()),
+                stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+            )
+        private val fagsakTsr =
+            fagsak(
+                eksternId = EksternFagsakId(1673L, FagsakId.random()),
+                stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            )
+
+        val behandlingTso = dummySaksbehandling(fagsakTso)
+        val behandlingTsr = dummySaksbehandling(fagsakTsr)
+
+        fun behandling(stønadstype: Stønadstype) =
+            when (stønadstype) {
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> behandlingTso
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> behandlingTsr
+                else -> error("Ukjent ROAH-stønadstype=$stønadstype")
+            }
+
+        val grunnlagsdata =
+            lagGrunnlagsdata(personopplysninger = lagFaktaGrunnlagPersonopplysninger(barn = emptyList()))
+
+        private val målgruppeTsoPeriode =
+            VilkårperiodeTestUtil.målgruppe(
+                behandlingId = behandlingId,
+                fom = førsteJan,
+                tom = sisteFeb,
+                begrunnelse = "Målgruppe for oppstart, avslutning og hjemreise",
+                faktaOgVurdering =
+                    NedsattArbeidsevneReiseOppstartAvslutningHjemreiseTso(
+                        vurderinger =
+                            VurderingNedsattArbeidsevne(
+                                medlemskap = vurderingMedlemskap(SvarJaNei.JA),
+                                dekketAvAnnetRegelverk = vurderingDekketAvAnnetRegelverk(SvarJaNei.NEI),
+                                aldersvilkår = vurderingAldersVilkår(),
+                                mottarSykepengerForFulltidsstilling =
+                                    vurderingMottarSykepengerForFulltidsstilling(SvarJaNei.NEI),
+                            ),
+                    ),
+            )
+
+        private val målgruppeTsrPeriode =
+            VilkårperiodeTestUtil.målgruppe(
+                behandlingId = behandlingId,
+                fom = førsteJan,
+                tom = sisteFeb,
+                begrunnelse = "Målgruppe for oppstart, avslutning og hjemreise",
+                faktaOgVurdering = DagpengerReiseOppstartAvslutningHjemreiseTsr(),
+            )
+
+        private val aktivitetTso =
+            VilkårperiodeTestUtil
+                .aktivitet(
+                    behandlingId = behandlingId,
+                    fom = førsteJan,
+                    tom = sisteFeb,
+                    faktaOgVurdering =
+                        TiltakReiseOppstartAvslutningHjemreiseTso(
+                            vurderinger =
+                                VurderingTiltakReiseOppstartAvslutningHjemreiseTso(
+                                    lønnet = vurderingLønnet(SvarJaNei.NEI),
+                                ),
+                        ),
+                    tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+                ).copy(globalId = aktivitetId)
+
+        private val aktivitetTsr =
+            VilkårperiodeTestUtil
+                .aktivitet(
+                    behandlingId = behandlingId,
+                    fom = førsteJan,
+                    tom = sisteFeb,
+                    faktaOgVurdering = TiltakReiseOppstartAvslutningHjemreiseTsr,
+                    tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+                ).copy(globalId = aktivitetId)
+
+        fun vilkårperioder(stønadstype: Stønadstype) =
+            when (stønadstype) {
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO ->
+                    Vilkårperioder(målgrupper = listOf(målgruppeTsoPeriode), aktiviteter = listOf(aktivitetTso))
+
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR ->
+                    Vilkårperioder(målgrupper = listOf(målgruppeTsrPeriode), aktiviteter = listOf(aktivitetTsr))
+
+                else -> error("Ukjent ROAH-stønadstype=$stønadstype")
+            }
+
+        val vilkår =
+            listOf(
+                parent(
+                    globalId = globalIdFebruar,
+                    fom = førsteFeb,
+                    tom = sisteFeb,
+                    resultat = Vilkårsresultat.IKKE_OPPFYLT,
+                    fraAdresse = "Adresse fra februar",
+                    tilAdresse = "Adresse til februar",
+                    kvote = 7,
+                    begrunnelseKvote = "Sju hjemreiser på grunn av dokumentert behov",
+                ),
+                reiseOffentligTransport(
+                    globalId = globalIdFebruar,
+                    reiseId = reiseIdOffentligFebruar,
+                    fom = 3 februar 2025,
+                    tom = 3 februar 2025,
+                    typeReiseformål = TypeReiseformål.OPPSTART,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                    utgifter = BigDecimal("425.5"),
+                    begrunnelse = "Billett til oppstart",
+                ),
+                reiseUbestemt(
+                    globalId = globalIdFebruar,
+                    reiseId = reiseIdUbestemtFebruar,
+                    fom = 12 februar 2025,
+                    tom = 15 februar 2025,
+                    typeReiseformål = TypeReiseformål.HJEMREISE,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                ),
+                parent(
+                    globalId = globalIdJanuar,
+                    fom = førsteJan,
+                    tom = sisteJan,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                    fraAdresse = "Adresse fra januar",
+                    tilAdresse = "Adresse til januar",
+                    kvote = 4,
+                    begrunnelseKvote = "Fire hjemreiser i ordinær kvote",
+                ),
+                reisePrivatBil(
+                    globalId = globalIdJanuar,
+                    reiseId = reiseIdPrivatJanuar,
+                    fom = 15 januar 2025,
+                    typeReiseformål = TypeReiseformål.AVSLUTNING,
+                    resultat = Vilkårsresultat.IKKE_OPPFYLT,
+                    reiseavstand = BigDecimal("83.4"),
+                    bompenger = BigDecimal("21.5"),
+                    fergekostnad = BigDecimal("44"),
+                    parkering = BigDecimal("12"),
+                    piggdekkavgift = BigDecimal("7"),
+                    begrunnelse = "Parkering dokumentert særskilt",
+                ),
+                reiseOffentligTransport(
+                    globalId = globalIdJanuar,
+                    reiseId = reiseIdOffentligJanuar,
+                    fom = 5 januar 2025,
+                    tom = 5 januar 2025,
+                    typeReiseformål = TypeReiseformål.OPPSTART,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                    utgifter = BigDecimal("210"),
+                    begrunnelse = "Enkeltbillett til oppstart",
+                ),
+                reiseUbestemt(
+                    globalId = VilkårGlobalId.random(),
+                    reiseId = ReiseId.fromString("901464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                    fom = 1 februar 2025,
+                    tom = 1 februar 2025,
+                    typeReiseformål = TypeReiseformål.HJEMREISE,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                ).markerSlettet("Slettet reise uten aktivt paraplyvilkår"),
+            )
+
+        private fun parent(
+            globalId: VilkårGlobalId,
+            fom: LocalDate,
+            tom: LocalDate,
+            resultat: Vilkårsresultat,
+            fraAdresse: String,
+            tilAdresse: String,
+            kvote: Int,
+            begrunnelseKvote: String,
+        ) = vilkår(
+            behandlingId = behandlingId,
+            type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+            resultat = resultat,
+            delvilkår =
+                listOf(
+                    Delvilkår(
+                        resultat = resultat,
+                        vurderinger =
+                            listOf(
+                                Vurdering(RegelId.ROAH_MÅ_BO_MIDLERTIDIG_BORTE, SvarId.JA, "Må bo borte"),
+                                Vurdering(RegelId.ROAH_HAR_BARN_UNDER_18_ÅR_SOM_FLYTTER_MED, SvarId.NEI),
+                                Vurdering(RegelId.ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME, SvarId.NEI),
+                                Vurdering(
+                                    RegelId.ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER,
+                                    SvarId.JA,
+                                    begrunnelseKvote,
+                                ),
+                            ),
+                    ),
+                ),
+            fom = fom,
+            tom = tom,
+            utgift = null,
+            fakta =
+                FaktaROAHMidlertidigBosted(
+                    aktivitetId = aktivitetId,
+                    fraAdresse = fraAdresse,
+                    tilAdresse = tilAdresse,
+                    antallHjemreiserOrdinærKvote = kvote,
+                    begrunnelseAntallHjemreiser = begrunnelseKvote,
+                ),
+        ).copy(globalId = globalId)
+
+        private fun reiseOffentligTransport(
+            globalId: VilkårGlobalId,
+            reiseId: ReiseId,
+            fom: LocalDate,
+            tom: LocalDate,
+            typeReiseformål: TypeReiseformål,
+            resultat: Vilkårsresultat,
+            utgifter: BigDecimal,
+            begrunnelse: String,
+        ) = reise(
+            globalId = globalId,
+            type = if (typeReiseformål == TypeReiseformål.HJEMREISE) VilkårType.ROAH_HJEMREISE else VilkårType.ROAH_OPPSTART_AVSLUTNING,
+            fom = fom,
+            tom = tom,
+            resultat = resultat,
+            delvilkår =
+                listOf(
+                    Delvilkår(
+                        resultat = resultat,
+                        vurderinger =
+                            listOf(
+                                Vurdering(RegelId.ROAH_HAR_UTGIFTER_TIL_REISEN, SvarId.JA),
+                                Vurdering(RegelId.ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT, SvarId.JA),
+                                Vurdering(
+                                    RegelId.ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN,
+                                    SvarId.JA,
+                                    begrunnelse,
+                                ),
+                            ),
+                    ),
+                ),
+            fakta =
+                FaktaROAHOffentligTransport(
+                    reiseId = reiseId,
+                    aktivitetId = aktivitetId,
+                    typeReiseformål = typeReiseformål,
+                    nødvendigUtgift = NødvendigUtgift(SvarJaNei.JA, "Dokumentert nødvendig"),
+                    utgifterOffentligTransport = utgifter,
+                    begrunnelse = begrunnelse,
+                ),
+        )
+
+        private fun reisePrivatBil(
+            globalId: VilkårGlobalId,
+            reiseId: ReiseId,
+            fom: LocalDate,
+            typeReiseformål: TypeReiseformål,
+            resultat: Vilkårsresultat,
+            reiseavstand: BigDecimal,
+            bompenger: BigDecimal,
+            fergekostnad: BigDecimal,
+            parkering: BigDecimal,
+            piggdekkavgift: BigDecimal,
+            begrunnelse: String,
+        ) = reise(
+            globalId = globalId,
+            type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+            fom = fom,
+            tom = fom,
+            resultat = resultat,
+            delvilkår =
+                listOf(
+                    Delvilkår(
+                        resultat = resultat,
+                        vurderinger =
+                            listOf(
+                                Vurdering(RegelId.ROAH_KAN_BENYTTE_PRIVAT_BIL, SvarId.JA),
+                                Vurdering(RegelId.ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN, SvarId.NEI, begrunnelse),
+                            ),
+                    ),
+                ),
+            fakta =
+                FaktaROAHPrivatBil(
+                    reiseId = reiseId,
+                    aktivitetId = aktivitetId,
+                    typeReiseformål = typeReiseformål,
+                    nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Offentlig transport passer ikke"),
+                    reiseavstand = reiseavstand,
+                    bompenger = bompenger,
+                    fergekostnad = fergekostnad,
+                    parkering = parkering,
+                    piggdekkavgift = piggdekkavgift,
+                    begrunnelse = begrunnelse,
+                ),
+        )
+
+        private fun reiseUbestemt(
+            globalId: VilkårGlobalId,
+            reiseId: ReiseId,
+            fom: LocalDate,
+            tom: LocalDate,
+            typeReiseformål: TypeReiseformål,
+            resultat: Vilkårsresultat,
+        ) = reise(
+            globalId = globalId,
+            type = if (typeReiseformål == TypeReiseformål.HJEMREISE) VilkårType.ROAH_HJEMREISE else VilkårType.ROAH_OPPSTART_AVSLUTNING,
+            fom = fom,
+            tom = tom,
+            resultat = resultat,
+            delvilkår =
+                listOf(
+                    Delvilkår(
+                        resultat = resultat,
+                        vurderinger =
+                            listOf(
+                                Vurdering(RegelId.ROAH_HJEMREISE_HAR_REISER_IGJEN_AV_KVOTE, SvarId.NEI, "Kvote brukt opp"),
+                                Vurdering(RegelId.ROAH_HAR_UTGIFTER_TIL_REISEN, SvarId.JA),
+                            ),
+                    ),
+                ),
+            fakta =
+                FaktaROAHUbestemt(
+                    reiseId = reiseId,
+                    aktivitetId = aktivitetId,
+                    typeReiseformål = typeReiseformål,
+                ),
+        )
+
+        private fun reise(
+            globalId: VilkårGlobalId,
+            type: VilkårType,
+            fom: LocalDate,
+            tom: LocalDate,
+            resultat: Vilkårsresultat,
+            delvilkår: List<Delvilkår>,
+            fakta: no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta,
+        ) = vilkår(
+            behandlingId = behandlingId,
+            type = type,
+            resultat = resultat,
+            delvilkår = delvilkår,
+            fom = fom,
+            tom = tom,
+            utgift = null,
+            fakta = fakta,
+            parentVilkår = globalId,
+        )
+
+        fun innvilgetVedtak(stønadstype: Stønadstype) =
+            GeneriskVedtak(
+                behandlingId = behandlingId,
+                type = TypeVedtak.INNVILGELSE,
+                data =
+                    InnvilgelseReiseOppstartAvslutningHjemreise(
+                        beregningsresultat = beregningsresultat(stønadstype),
+                        vedtaksperioder =
+                            listOf(
+                                no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode(
+                                    id = vedtaksperiodeId,
+                                    fom = førsteJan,
+                                    tom = sisteJan,
+                                    målgruppe = målgruppe(stønadstype),
+                                    aktivitet = AktivitetType.TILTAK,
+                                ),
+                                no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode(
+                                    id = vedtaksperiodeId2,
+                                    fom = førsteFeb,
+                                    tom = sisteFeb,
+                                    målgruppe = målgruppe(stønadstype),
+                                    aktivitet = AktivitetType.TILTAK,
+                                ),
+                            ),
+                        begrunnelse = "Innvilget på grunnlag av dokumenterte reiser",
+                        beregningsplan = Beregningsplan(Beregningsomfang.ALLE_PERIODER),
+                    ),
+                gitVersjon = Applikasjonsversjon.versjon,
+                tidligsteEndring = førsteJan,
+            )
+
+        private fun målgruppe(stønadstype: Stønadstype) =
+            if (stønadstype == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO) {
+                målgruppeTso
+            } else {
+                målgruppeTsr
+            }
+
+        private fun beregningsresultat(stønadstype: Stønadstype) =
+            BeregningsresultatROAH(
+                perioder =
+                    listOf(
+                        PeriodeMidlertidigBosted(
+                            globalId = globalIdJanuar,
+                            adresseOriginaltBosted = "Adresse fra januar",
+                            adresseMidlertidigBosted = "Adresse til januar",
+                            fom = førsteJan,
+                            tom = sisteJan,
+                            tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+                            reiser =
+                                listOf(
+                                    BeregningsresultatReiseROAH(
+                                        reiseId = reiseIdPrivatJanuar,
+                                        grunnlag =
+                                            BeregningsgrunnlagPrivatBil(
+                                                fom = 15 januar 2025,
+                                                tom = 15 januar 2025,
+                                                typeReiseformål = TypeReiseformål.AVSLUTNING,
+                                                vedtaksperioder =
+                                                    listOf(
+                                                        vedtaksperiodeBeregning(stønadstype, 15 januar 2025, 15 januar 2025),
+                                                    ),
+                                                sats = BigDecimal("3.5"),
+                                                totalReiseavstand = BigDecimal("83.4"),
+                                                ekstrakostnader =
+                                                    Ekstrakostnader(
+                                                        bompenger = BigDecimal("21.5"),
+                                                        fergekostnad = BigDecimal("44"),
+                                                        parkering = BigDecimal("12"),
+                                                        piggdekkavgift = BigDecimal("7"),
+                                                    ),
+                                                begrunnelse = "Kjøring til avslutning",
+                                            ),
+                                        beløp = BigDecimal("376.9"),
+                                    ),
+                                ),
+                        ),
+                        PeriodeMidlertidigBosted(
+                            globalId = globalIdFebruar,
+                            adresseOriginaltBosted = "Adresse fra februar",
+                            adresseMidlertidigBosted = "Adresse til februar",
+                            fom = førsteFeb,
+                            tom = sisteFeb,
+                            tiltaksvariant = TypeAktivitet.GRUPPEAMO,
+                            reiser =
+                                listOf(
+                                    BeregningsresultatReiseROAH(
+                                        reiseId = reiseIdOffentligFebruar,
+                                        grunnlag =
+                                            BeregningsgrunnlagROAHOffentligTransport(
+                                                fom = 3 februar 2025,
+                                                tom = 3 februar 2025,
+                                                typeReiseformål = TypeReiseformål.OPPSTART,
+                                                vedtaksperioder =
+                                                    listOf(
+                                                        vedtaksperiodeBeregning(stønadstype, 3 februar 2025, 3 februar 2025),
+                                                    ),
+                                                utgifter = BigDecimal("425.5"),
+                                                begrunnelse = "Billett til oppstart",
+                                            ),
+                                        beløp = BigDecimal("425.5"),
+                                    ),
+                                ),
+                        ),
+                    ),
+            )
+
+        private fun vedtaksperiodeBeregning(
+            stønadstype: Stønadstype,
+            fom: LocalDate,
+            tom: LocalDate,
+        ) = VedtaksperiodeBeregning(
+            fom = fom,
+            tom = tom,
+            målgruppe = målgruppe(stønadstype),
+            aktivitet = AktivitetType.TILTAK,
+        )
     }
 
     object Flytting {

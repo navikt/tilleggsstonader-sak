@@ -1,0 +1,389 @@
+{
+  "aktiviteter": [ {
+    "begrunnelse": null,
+    "faktaOgVurderinger": {
+      "@type": "AKTIVITET_REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+      "lønnet": {
+        "resultat": "OPPFYLT",
+        "svar": "NEI"
+      }
+    },
+    "fom": "2025-01-01",
+    "kilde": "MANUELL",
+    "resultat": "OPPFYLT",
+    "slettetKommentar": null,
+    "tiltaksvariant": "Gruppe AMO",
+    "tom": "2025-02-28",
+    "type": "TILTAK"
+  } ],
+  "behandling": {
+    "behandlingId": "001464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+    "beslutter": "saksbeh2",
+    "eksternFagsakId": 1673,
+    "ident": "123456789012",
+    "opprettetTidspunkt": "2025-01-01T00:00:00",
+    "resultat": "INNVILGET",
+    "saksbehandler": "saksbehandler",
+    "stønadstype": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+    "vedtakstidspunkt": "2025-02-01T00:00:00",
+    "årsak": "SØKNAD"
+  },
+  "beregningsresultat": {
+    "boutgifter": null,
+    "dagligReise": null,
+    "flytting": null,
+    "læremidler": null,
+    "reiseOppstartAvslutningHjemreise": {
+      "beregningsplan": {
+        "omfang": "ALLE_PERIODER"
+      },
+      "perioder": [ {
+        "adresseMidlertidigBosted": "Adresse til januar",
+        "adresseOriginaltBosted": "Adresse fra januar",
+        "fom": "2025-01-01",
+        "reiser": [ {
+          "beløp": 376.9,
+          "grunnlag": {
+            "begrunnelse": "Kjøring til avslutning",
+            "ekstrakostnader": {
+              "bompenger": 21.5,
+              "fergekostnad": 44,
+              "parkering": 12,
+              "piggdekkavgift": 7
+            },
+            "fom": "2025-01-15",
+            "sats": 3.5,
+            "tom": "2025-01-15",
+            "totalReiseavstand": 83.4,
+            "transportmiddel": "PRIVAT_BIL",
+            "typeReiseformål": "AVSLUTNING",
+            "vedtaksperioder": [ {
+              "aktivitet": "TILTAK",
+              "fom": "2025-01-15",
+              "målgruppe": "NEDSATT_ARBEIDSEVNE",
+              "tom": "2025-01-15"
+            } ]
+          },
+          "reiseId": "601464ca-20dc-4f6c-b3e8-c83bd98b3e31"
+        } ],
+        "tiltaksvariant": "GRUPPEAMO",
+        "tom": "2025-01-31"
+      }, {
+        "adresseMidlertidigBosted": "Adresse til februar",
+        "adresseOriginaltBosted": "Adresse fra februar",
+        "fom": "2025-02-01",
+        "reiser": [ {
+          "beløp": 425.5,
+          "grunnlag": {
+            "begrunnelse": "Billett til oppstart",
+            "fom": "2025-02-03",
+            "tom": "2025-02-03",
+            "transportmiddel": "OFFENTLIG_TRANSPORT",
+            "typeReiseformål": "OPPSTART",
+            "utgifter": 425.5,
+            "vedtaksperioder": [ {
+              "aktivitet": "TILTAK",
+              "fom": "2025-02-03",
+              "målgruppe": "NEDSATT_ARBEIDSEVNE",
+              "tom": "2025-02-03"
+            } ]
+          },
+          "reiseId": "801464ca-20dc-4f6c-b3e8-c83bd98b3e31"
+        } ],
+        "tiltaksvariant": "GRUPPEAMO",
+        "tom": "2025-02-28"
+      } ]
+    },
+    "reiseTilSamling": null,
+    "tilsynBarn": null
+  },
+  "målgrupper": [ {
+    "begrunnelse": "Målgruppe for oppstart, avslutning og hjemreise",
+    "faktaOgVurderinger": {
+      "@type": "MÅLGRUPPE",
+      "aldersvilkår": {
+        "resultat": "OPPFYLT",
+        "svar": "JA"
+      },
+      "medlemskap": {
+        "resultat": "OPPFYLT",
+        "svar": "JA"
+      },
+      "mottarSykepengerForFulltidsstilling": {
+        "resultat": "OPPFYLT",
+        "svar": "NEI"
+      },
+      "utgifterDekketAvAnnetRegelverk": {
+        "resultat": "OPPFYLT",
+        "svar": "NEI"
+      }
+    },
+    "fom": "2025-01-01",
+    "kilde": "MANUELL",
+    "resultat": "OPPFYLT",
+    "slettetKommentar": null,
+    "tiltaksvariant": null,
+    "tom": "2025-02-28",
+    "type": "NEDSATT_ARBEIDSEVNE"
+  } ],
+  "rammevedtakPrivatBil": null,
+  "roahSlettedeReiser": [ {
+    "delvilkår": [ {
+      "resultat": "OPPFYLT",
+      "vurderinger": [ {
+        "begrunnelse": "Kvote brukt opp",
+        "regel": "Har bruker flere reiser igjen av ordinær kvote?",
+        "svar": "Nei"
+      }, {
+        "begrunnelse": null,
+        "regel": "Har bruker utgifter til reisen?",
+        "svar": "Ja"
+      } ]
+    } ],
+    "fakta": {
+      "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+      "reiseId": "901464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+      "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT",
+      "typeReiseformål": "HJEMREISE"
+    },
+    "fom": "2025-02-01",
+    "fødselsdatoBarn": null,
+    "resultat": "SLETTET",
+    "slettetKommentar": "Slettet reise uten aktivt paraplyvilkår",
+    "tom": "2025-02-01",
+    "type": "ROAH_HJEMREISE",
+    "utgift": null
+  } ],
+  "roahVilkår": [ {
+    "midlertidigBosted": {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": "Må bo borte",
+          "regel": "Må bruker midlertidig bo borte hjemmefra for å delta på aktiviteten?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn under 18 år som flytter med?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn som ikke har fullført 4. skoleår, som bor hjemme?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": "Fire hjemreiser i ordinær kvote",
+          "regel": "Har bruker dokumentert andre varige særskilte behov som gir rett på flere hjemreiser?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "antallHjemreiserOrdinærKvote": 4,
+        "begrunnelseAntallHjemreiser": "Fire hjemreiser i ordinær kvote",
+        "fraAdresse": "Adresse fra januar",
+        "tilAdresse": "Adresse til januar",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED"
+      },
+      "fom": "2025-01-01",
+      "fødselsdatoBarn": null,
+      "resultat": "OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-01-31",
+      "type": "ROAH_MIDLERTIDIG_BOSTED_PERIODE",
+      "utgift": null
+    },
+    "reiser": [ {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": null,
+          "regel": "Har bruker utgifter til reisen?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker mulighet til å reise med offentlig transport?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": "Enkeltbillett til oppstart",
+          "regel": "Har bruker dokumenterte utgifter til reisen?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "begrunnelse": "Enkeltbillett til oppstart",
+        "nødvendigUtgift": {
+          "begrunnelse": "Dokumentert nødvendig",
+          "erUtgiftenNødvendig": "JA"
+        },
+        "reiseId": "501464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_OFFENTLIG_TRANSPORT",
+        "typeReiseformål": "OPPSTART",
+        "utgifterOffentligTransport": 210
+      },
+      "fom": "2025-01-05",
+      "fødselsdatoBarn": null,
+      "resultat": "OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-01-05",
+      "type": "ROAH_OPPSTART_AVSLUTNING",
+      "utgift": null
+    }, {
+      "delvilkår": [ {
+        "resultat": "IKKE_OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": null,
+          "regel": "Kan bruker benytte seg av privat bil?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": "Parkering dokumentert særskilt",
+          "regel": "Har bruker dokumenterte utgifter til reisen?",
+          "svar": "Nei"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "begrunnelse": "Parkering dokumentert særskilt",
+        "bompenger": 21.5,
+        "fergekostnad": 44,
+        "nødvendigUtgift": {
+          "begrunnelse": "Offentlig transport passer ikke",
+          "erUtgiftenNødvendig": "NEI"
+        },
+        "parkering": 12,
+        "piggdekkavgift": 7,
+        "reiseId": "601464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "reiseavstand": 83.4,
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_PRIVAT_BIL",
+        "typeReiseformål": "AVSLUTNING"
+      },
+      "fom": "2025-01-15",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-01-15",
+      "type": "ROAH_OPPSTART_AVSLUTNING",
+      "utgift": null
+    } ]
+  }, {
+    "midlertidigBosted": {
+      "delvilkår": [ {
+        "resultat": "IKKE_OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": "Må bo borte",
+          "regel": "Må bruker midlertidig bo borte hjemmefra for å delta på aktiviteten?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn under 18 år som flytter med?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn som ikke har fullført 4. skoleår, som bor hjemme?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": "Sju hjemreiser på grunn av dokumentert behov",
+          "regel": "Har bruker dokumentert andre varige særskilte behov som gir rett på flere hjemreiser?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "antallHjemreiserOrdinærKvote": 7,
+        "begrunnelseAntallHjemreiser": "Sju hjemreiser på grunn av dokumentert behov",
+        "fraAdresse": "Adresse fra februar",
+        "tilAdresse": "Adresse til februar",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED"
+      },
+      "fom": "2025-02-01",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-28",
+      "type": "ROAH_MIDLERTIDIG_BOSTED_PERIODE",
+      "utgift": null
+    },
+    "reiser": [ {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": null,
+          "regel": "Har bruker utgifter til reisen?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker mulighet til å reise med offentlig transport?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": "Billett til oppstart",
+          "regel": "Har bruker dokumenterte utgifter til reisen?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "begrunnelse": "Billett til oppstart",
+        "nødvendigUtgift": {
+          "begrunnelse": "Dokumentert nødvendig",
+          "erUtgiftenNødvendig": "JA"
+        },
+        "reiseId": "801464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_OFFENTLIG_TRANSPORT",
+        "typeReiseformål": "OPPSTART",
+        "utgifterOffentligTransport": 425.5
+      },
+      "fom": "2025-02-03",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-03",
+      "type": "ROAH_OPPSTART_AVSLUTNING",
+      "utgift": null
+    }, {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": "Kvote brukt opp",
+          "regel": "Har bruker flere reiser igjen av ordinær kvote?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker utgifter til reisen?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "reiseId": "701464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT",
+        "typeReiseformål": "HJEMREISE"
+      },
+      "fom": "2025-02-12",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-15",
+      "type": "ROAH_HJEMREISE",
+      "utgift": null
+    } ]
+  } ],
+  "søknad": {
+    "mottattTidspunkt": "2025-01-01T00:00:00"
+  },
+  "vedtak": {
+    "innvilgelseBegrunnelse": "Innvilget på grunnlag av dokumenterte reiser",
+    "type": "INNVILGELSE"
+  },
+  "vedtaksperioder": [ {
+    "aktivitet": "TILTAK",
+    "fom": "2025-01-01",
+    "målgruppe": "NEDSATT_ARBEIDSEVNE",
+    "tom": "2025-01-31"
+  }, {
+    "aktivitet": "TILTAK",
+    "fom": "2025-02-01",
+    "målgruppe": "NEDSATT_ARBEIDSEVNE",
+    "tom": "2025-02-28"
+  } ],
+  "vilkår": [ ]
+}

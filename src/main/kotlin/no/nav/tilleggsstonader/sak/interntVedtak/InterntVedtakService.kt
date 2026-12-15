@@ -49,6 +49,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.flytting.domain.BeregningsresultatFlytting
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.tilDto
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
@@ -71,6 +72,10 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilS
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.tilFaktaOgVurderingDto
@@ -99,6 +104,12 @@ class InterntVedtakService(
         val behandlingbarn = mapBarnPåBarnId(behandling.id, grunnlag.personopplysninger.barn)
 
         val vilkår = vilkårService.hentVilkår(behandling.id)
+        val roahVilkår =
+            if (behandling.stønadstype in ROAH_STØNADSTYPER) {
+                mapROAHVilkår(vilkår, behandlingbarn)
+            } else {
+                null
+            }
 
         return InterntVedtak(
             behandling = mapBehandlingsinformasjon(behandling),
@@ -110,6 +121,8 @@ class InterntVedtakService(
             vedtak = mapVedtak(vedtak),
             beregningsresultat = mapBeregningsresultatForStønadstype(vedtak, vilkår),
             rammevedtakPrivatBil = mapRammevedtakPrivatBil(vedtak),
+            roahVilkår = roahVilkår?.first,
+            roahSlettedeReiser = roahVilkår?.second,
         )
     }
 
@@ -160,6 +173,12 @@ class InterntVedtakService(
                 is InnvilgelseEllerOpphørFlytting ->
                     BeregningsresultatInterntVedtakDto(
                         flytting = data.beregningsresultat.tilInterntVedtak(),
+                    )
+
+                is InnvilgelseReiseOppstartAvslutningHjemreise ->
+                    BeregningsresultatInterntVedtakDto(
+                        reiseOppstartAvslutningHjemreise =
+                            data.beregningsresultat.tilDto(beregningsplan = data.beregningsplan),
                     )
 
                 is Innvilgelse,
@@ -229,6 +248,7 @@ class InterntVedtakService(
             is InnvilgelseBoutgifter -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseDagligReise -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseReiseTilSamling -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
+            is InnvilgelseReiseOppstartAvslutningHjemreise -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseEllerOpphørFlytting -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is Avslag, is Opphør -> emptyList()
             else -> {
@@ -251,19 +271,63 @@ class InterntVedtakService(
         behandlingBarn: Map<BarnId, GrunnlagBarn>,
     ): List<VilkårInterntVedtak> =
         vilkår
+            .filterNot { it.type in VilkårROAHMapper.ROAH_VILKÅRSTYPER }
             .map { vilkår ->
-                VilkårInterntVedtak(
-                    type = vilkår.type,
-                    resultat = vilkår.resultat,
-                    fødselsdatoBarn = vilkår.barnId?.let { behandlingBarn.finnFødselsdato(it) },
-                    delvilkår = vilkår.delvilkårsett.map { mapDelvilkår(it) },
-                    fom = vilkår.fom,
-                    tom = vilkår.tom,
-                    utgift = vilkår.utgift,
-                    slettetKommentar = vilkår.slettetKommentar,
-                    fakta = mapVilkårFakta(vilkår.fakta),
-                )
+                mapVilkår(vilkår, behandlingBarn)
             }.sortedWith(compareBy<VilkårInterntVedtak> { it.type }.thenBy { it.fødselsdatoBarn }.thenBy { it.fom })
+
+    private fun mapVilkår(
+        vilkår: Vilkår,
+        behandlingBarn: Map<BarnId, GrunnlagBarn>,
+    ): VilkårInterntVedtak =
+        VilkårInterntVedtak(
+            type = vilkår.type,
+            resultat = vilkår.resultat,
+            fødselsdatoBarn = vilkår.barnId?.let { behandlingBarn.finnFødselsdato(it) },
+            delvilkår = vilkår.delvilkårsett.map { mapDelvilkår(it) },
+            fom = vilkår.fom,
+            tom = vilkår.tom,
+            utgift = vilkår.utgift,
+            slettetKommentar = vilkår.slettetKommentar,
+            fakta = mapVilkårFakta(vilkår.fakta),
+        )
+
+    private fun mapROAHVilkår(
+        vilkår: List<Vilkår>,
+        behandlingBarn: Map<BarnId, GrunnlagBarn>,
+    ): Pair<List<VilkårROAHInterntVedtak>, List<VilkårInterntVedtak>> {
+        val vilkårPerId = vilkår.associateBy { it.id }
+        val paraplyvilkår = vilkår.tilParaplyvilkår()
+        val forelderGlobalIder =
+            vilkår
+                .filter { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
+                .mapNotNull { it.globalId }
+                .toSet()
+        val slettedeReiserUtenForelder =
+            vilkår.filter {
+                it.type in VilkårROAHMapper.ROAH_VILKÅRSTYPER &&
+                    it.type != VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE &&
+                    it.status == VilkårStatus.SLETTET &&
+                    it.parentVilkår !in forelderGlobalIder
+            }
+
+        return paraplyvilkår.map { paraply ->
+            VilkårROAHInterntVedtak(
+                midlertidigBosted =
+                    mapVilkår(
+                        vilkår = vilkårPerId[paraply.id] ?: error("Finner ikke paraplyvilkår med id=${paraply.id}"),
+                        behandlingBarn = behandlingBarn,
+                    ),
+                reiser =
+                    paraply.reiser.map { reise ->
+                        mapVilkår(
+                            vilkår = vilkårPerId[reise.id] ?: error("Finner ikke reisevilkår med id=${reise.id}"),
+                            behandlingBarn = behandlingBarn,
+                        ).copy(resultat = reise.resultat)
+                    },
+            )
+        } to slettedeReiserUtenForelder.map { mapVilkår(it, behandlingBarn) }
+    }
 
     private fun mapDelvilkår(delvilkår: Delvilkår) =
         DelvilkårInterntVedtak(
@@ -382,7 +446,7 @@ class InterntVedtakService(
             is InnvilgelseReiseOppstartAvslutningHjemreise ->
                 VedtakInnvilgelseInternt(innvilgelseBegrunnelse = vedtak.begrunnelse)
 
-            else -> TODO("Må lage opphør og avslag for reise oppstart, avslutning, hjemreise")
+            else -> error("Internt vedtak støtter ikke avslag eller opphør for reise oppstart, avslutning og hjemreise")
         }
 
     private fun mapVedtakFlytting(vedtak: VedtakFlytting) =
@@ -441,6 +505,8 @@ class InterntVedtakService(
             Stønadstype.DAGLIG_REISE_TSR -> {}
             Stønadstype.REISE_TIL_SAMLING_TSO -> {}
             Stønadstype.REISE_TIL_SAMLING_TSR -> {}
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> {}
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> {}
             Stønadstype.FLYTTING_TSO -> {}
             Stønadstype.FLYTTING_TSR -> {}
 
@@ -544,11 +610,54 @@ class InterntVedtakService(
                     adresse = fakta.adresse,
                 )
 
-            is FaktaROAHOffentligTransport -> TODO()
-            is FaktaROAHPrivatBil -> TODO()
-            is FaktaROAHUbestemt -> TODO()
-            is FaktaROAHMidlertidigBosted -> TODO()
+            is FaktaROAHOffentligTransport ->
+                VilkårFaktaROAHOffentligTransportInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                    nødvendigUtgift = fakta.nødvendigUtgift,
+                    utgifterOffentligTransport = fakta.utgifterOffentligTransport,
+                    begrunnelse = fakta.begrunnelse,
+                )
+
+            is FaktaROAHPrivatBil ->
+                VilkårFaktaROAHPrivatBilInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                    nødvendigUtgift = fakta.nødvendigUtgift,
+                    reiseavstand = fakta.reiseavstand,
+                    bompenger = fakta.bompenger,
+                    fergekostnad = fakta.fergekostnad,
+                    parkering = fakta.parkering,
+                    piggdekkavgift = fakta.piggdekkavgift,
+                    begrunnelse = fakta.begrunnelse,
+                )
+
+            is FaktaROAHUbestemt ->
+                VilkårFaktaROAHUbestemtInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                )
+
+            is FaktaROAHMidlertidigBosted ->
+                VilkårFaktaROAHMidlertidigBostedInterntVedtak(
+                    aktivitetId = fakta.aktivitetId,
+                    fraAdresse = fakta.fraAdresse,
+                    tilAdresse = fakta.tilAdresse,
+                    antallHjemreiserOrdinærKvote = fakta.antallHjemreiserOrdinærKvote,
+                    begrunnelseAntallHjemreiser = fakta.begrunnelseAntallHjemreiser,
+                )
 
             null -> null
         }
+
+    companion object {
+        private val ROAH_STØNADSTYPER =
+            setOf(
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            )
+    }
 }

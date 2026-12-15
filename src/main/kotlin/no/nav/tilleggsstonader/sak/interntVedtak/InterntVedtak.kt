@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.interntVedtak
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingResultat
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingÅrsak
@@ -14,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.ÅrsakAvslag
 import no.nav.tilleggsstonader.sak.vedtak.domain.ÅrsakOpphør
 import no.nav.tilleggsstonader.sak.vedtak.flytting.domain.BeregningsgrunnlagFlytting
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.BeregningsresultatForMånedDto
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.BeregningsresultatReiseOppstartAvslutningHjemreiseDto
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.BeregningsresultatReiseTilSamlingDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.DokumenterteUtgifter
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDelperiodePrivatBil
@@ -23,6 +25,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeVilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.KildeVilkårsperiode
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
@@ -45,6 +48,10 @@ data class InterntVedtak(
     val vedtak: VedtakInternt?,
     val beregningsresultat: BeregningsresultatInterntVedtakDto?,
     val rammevedtakPrivatBil: RammevedtakPrivatBil?,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val roahVilkår: List<VilkårROAHInterntVedtak>? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val roahSlettedeReiser: List<VilkårInterntVedtak>? = null,
 )
 
 data class BeregningsresultatInterntVedtakDto(
@@ -55,6 +62,13 @@ data class BeregningsresultatInterntVedtakDto(
     val dagligReise: BeregningsresultatDagligReiseInterntVedtak? = null,
     val reiseTilSamling: BeregningsresultatReiseTilSamlingDto? = null,
     val flytting: BeregningsresultatFlyttingInterntVedtak? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val reiseOppstartAvslutningHjemreise: BeregningsresultatReiseOppstartAvslutningHjemreiseDto? = null,
+)
+
+data class VilkårROAHInterntVedtak(
+    val midlertidigBosted: VilkårInterntVedtak,
+    val reiser: List<VilkårInterntVedtak>,
 )
 
 data class BeregningsresultatFlyttingInterntVedtak(
@@ -263,6 +277,50 @@ data class VilkårFaktaLøpendeUtgifterEnBoligInterntVedtak(
     val utgiftAktivitetssted: Int,
 ) : VilkårFaktaInterntVedtak {
     override val type = TypeVilkårFakta.LØPENDE_UTGIFTER_EN_BOLIG
+}
+
+data class VilkårFaktaROAHOffentligTransportInterntVedtak(
+    val reiseId: ReiseId,
+    val aktivitetId: VilkårperiodeGlobalId,
+    val typeReiseformål: TypeReiseformål,
+    val nødvendigUtgift: NødvendigUtgift,
+    val utgifterOffentligTransport: BigDecimal,
+    val begrunnelse: String?,
+) : VilkårFaktaInterntVedtak {
+    override val type = TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_OFFENTLIG_TRANSPORT
+}
+
+data class VilkårFaktaROAHPrivatBilInterntVedtak(
+    val reiseId: ReiseId,
+    val aktivitetId: VilkårperiodeGlobalId,
+    val typeReiseformål: TypeReiseformål,
+    val nødvendigUtgift: NødvendigUtgift,
+    val reiseavstand: BigDecimal,
+    val bompenger: BigDecimal?,
+    val fergekostnad: BigDecimal?,
+    val parkering: BigDecimal?,
+    val piggdekkavgift: BigDecimal?,
+    val begrunnelse: String?,
+) : VilkårFaktaInterntVedtak {
+    override val type = TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_PRIVAT_BIL
+}
+
+data class VilkårFaktaROAHUbestemtInterntVedtak(
+    val reiseId: ReiseId,
+    val aktivitetId: VilkårperiodeGlobalId,
+    val typeReiseformål: TypeReiseformål,
+) : VilkårFaktaInterntVedtak {
+    override val type = TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT
+}
+
+data class VilkårFaktaROAHMidlertidigBostedInterntVedtak(
+    val aktivitetId: VilkårperiodeGlobalId,
+    val fraAdresse: String,
+    val tilAdresse: String,
+    val antallHjemreiserOrdinærKvote: Int?,
+    val begrunnelseAntallHjemreiser: String?,
+) : VilkårFaktaInterntVedtak {
+    override val type = TypeVilkårFakta.REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED
 }
 
 data class VurderingInterntVedtak(

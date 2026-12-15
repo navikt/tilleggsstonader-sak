@@ -78,6 +78,8 @@ class InterntVedtakGenereringTest {
             "DAGLIG_REISE_TSR",
             "REISE_TIL_SAMLING_TSO",
             "REISE_TIL_SAMLING_TSR",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
             "FLYTTING_TSO",
             "FLYTTING_TSR",
         ],
@@ -102,15 +104,17 @@ class InterntVedtakGenereringTest {
         value = Stønadstype::class,
         names = [
             // Kommenter ut stønadstypene du ikke ønsker å generere internt vedtak for
-            "BARNETILSYN",
-            "LÆREMIDLER",
-            "BOUTGIFTER",
-            "DAGLIG_REISE_TSO",
-            "DAGLIG_REISE_TSR",
-            "REISE_TIL_SAMLING_TSO",
-            "REISE_TIL_SAMLING_TSR",
-            "FLYTTING_TSO",
-            "FLYTTING_TSR",
+//            "BARNETILSYN",
+//            "LÆREMIDLER",
+//            "BOUTGIFTER",
+//            "DAGLIG_REISE_TSO",
+//            "DAGLIG_REISE_TSR",
+//            "REISE_TIL_SAMLING_TSO",
+//            "REISE_TIL_SAMLING_TSR",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
+//            "FLYTTING_TSO",
+//            "FLYTTING_TSR",
         ],
     )
     fun `lag html og pdf`(stønadstype: Stønadstype) {
@@ -133,13 +137,12 @@ class InterntVedtakGenereringTest {
             Stønadstype.DAGLIG_REISE_TSR -> mockDagligReiseTsr()
             Stønadstype.REISE_TIL_SAMLING_TSO -> mockReiseTilSamlingTso()
             Stønadstype.REISE_TIL_SAMLING_TSR -> mockReiseTilSamlingTsr()
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            -> mockReiseOppstartAvslutningHjemreise(type)
             Stønadstype.FLYTTING_TSO,
             Stønadstype.FLYTTING_TSR,
             -> mockFlytting(type)
-
-            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
-            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
-            -> TODO("mockReiseOppstartAvslutningHjemreise")
             Stønadstype.REISE_ARBEID -> error("Internt vedtak er ikke støttet for reise for å komme i arbeid")
         }
     }
@@ -225,6 +228,16 @@ class InterntVedtakGenereringTest {
         every { barnService.finnBarnPåBehandling(behandlingId) } returns emptyList()
         every { vilkårService.hentVilkår(behandlingId) } returns InterntVedtakTestdata.Flytting.vilkår(stønadstype)
         every { vedtakService.hentVedtak(behandlingId) } returns InterntVedtakTestdata.Flytting.vedtak(stønadstype)
+    }
+
+    private fun mockReiseOppstartAvslutningHjemreise(stønadstype: Stønadstype) {
+        val data = InterntVedtakTestdata.ReiseOppstartAvslutningHjemreise
+        every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
+        every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
+        every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata
+        every { barnService.finnBarnPåBehandling(behandlingId) } returns emptyList()
+        every { vilkårService.hentVilkår(behandlingId) } returns data.vilkår
+        every { vedtakService.hentVedtak(behandlingId) } returns data.innvilgetVedtak(stønadstype)
     }
 
     @Test
