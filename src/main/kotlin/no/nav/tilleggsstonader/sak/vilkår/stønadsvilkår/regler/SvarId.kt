@@ -29,6 +29,7 @@ enum class SvarId(
     JA_FRA_ANNET_LAND_ARBEID_I_NORGE(
         "Ja, bruker er formidlet av Nav fra et annet land til arbeid i Norge, og har flyttet for å begynne i arbeidet",
     ),
+    NEI_INGEN_UNNTAK("Nei, foreligger ingen unntak"),
 
     // PASS_BARN
     FORSØRGER_HAR_LANGVARIG_ELLER_UREGELMESSIG_ARBEIDSTID(

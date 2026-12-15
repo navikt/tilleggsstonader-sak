@@ -15,7 +15,7 @@
     }, {
       "begrunnelseType": "VALGFRI",
       "nesteRegelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT",
-      "svarId": "NEI",
+      "svarId": "NEI_INGEN_UNNTAK",
       "tilhørendeFaktaType": null
     } ]
   },

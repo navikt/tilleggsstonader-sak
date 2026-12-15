@@ -101,7 +101,7 @@ class FlyttingTsrRegel :
                             NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.PÅKREVD),
                         SvarId.JA_FRA_ANNET_LAND_ARBEID_I_NORGE to
                             NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.PÅKREVD),
-                        SvarId.NEI to
+                        SvarId.NEI_INGEN_UNNTAK to
                             NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT.regelId, BegrunnelseType.VALGFRI),
                     ),
             )
