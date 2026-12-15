@@ -113,7 +113,7 @@ class FlyttingTsrRegel :
                 svarMapping =
                     jaNeiSvarRegel(
                         hvisJa = NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.VALGFRI),
-                        hvisNei = NesteRegel(FORELIGGER_DET_UNNTAK.regelId, BegrunnelseType.VALGFRI),
+                        hvisNei = NesteRegel(FORELIGGER_DET_UNNTAK.regelId, BegrunnelseType.PÅKREVD),
                     ),
             )
     }
