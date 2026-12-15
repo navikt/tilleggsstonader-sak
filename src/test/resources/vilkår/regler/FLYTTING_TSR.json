@@ -12,7 +12,7 @@
           "begrunnelseType": "PÅKREVD",
           "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT"
         },
-        "NEI": {
+        "NEI_INGEN_UNNTAK": {
           "begrunnelseType": "VALGFRI",
           "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT"
         }

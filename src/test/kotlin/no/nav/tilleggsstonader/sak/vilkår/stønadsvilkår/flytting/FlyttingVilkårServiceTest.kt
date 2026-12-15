@@ -117,7 +117,7 @@ class FlyttingVilkårServiceTest {
                         svar =
                             mapOf(
                                 RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to SvarOgBegrunnelse(SvarId.NEI),
-                                RegelId.FORELIGGER_DET_UNNTAK to SvarOgBegrunnelse(SvarId.NEI),
+                                RegelId.FORELIGGER_DET_UNNTAK to SvarOgBegrunnelse(SvarId.NEI_INGEN_UNNTAK),
                                 RegelId.MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT to
                                     SvarOgBegrunnelse(SvarId.JA, begrunnelse = "Må flytte, men søkte for sent"),
                             ),
