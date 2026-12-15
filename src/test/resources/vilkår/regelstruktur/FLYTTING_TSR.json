@@ -88,7 +88,7 @@
       "svarId": "JA",
       "tilhørendeFaktaType": null
     }, {
-      "begrunnelseType": "VALGFRI",
+      "begrunnelseType": "PÅKREVD",
       "nesteRegelId": "FORELIGGER_DET_UNNTAK",
       "svarId": "NEI",
       "tilhørendeFaktaType": null

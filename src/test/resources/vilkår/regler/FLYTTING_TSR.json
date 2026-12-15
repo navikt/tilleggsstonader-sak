@@ -89,7 +89,7 @@
           "regelId": "MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT"
         },
         "NEI": {
-          "begrunnelseType": "VALGFRI",
+          "begrunnelseType": "PÅKREVD",
           "regelId": "FORELIGGER_DET_UNNTAK"
         }
       }

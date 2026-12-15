@@ -116,7 +116,8 @@ class FlyttingVilkårServiceTest {
                     nyttVilkår.copy(
                         svar =
                             mapOf(
-                                RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to SvarOgBegrunnelse(SvarId.NEI),
+                                RegelId.SØKER_FØR_FLYTTING_ER_GJENNOMFØRT to
+                                    SvarOgBegrunnelse(SvarId.NEI, begrunnelse = "Flytting fant sted 15 dager før søknad"),
                                 RegelId.FORELIGGER_DET_UNNTAK to SvarOgBegrunnelse(SvarId.NEI_INGEN_UNNTAK),
                                 RegelId.MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT to
                                     SvarOgBegrunnelse(SvarId.JA, begrunnelse = "Må flytte, men søkte for sent"),
