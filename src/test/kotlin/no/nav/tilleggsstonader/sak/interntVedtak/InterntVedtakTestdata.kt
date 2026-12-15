@@ -1503,14 +1503,6 @@ object InterntVedtakTestdata {
                     utgifter = BigDecimal("210"),
                     begrunnelse = "Enkeltbillett til oppstart",
                 ),
-                reiseUbestemt(
-                    globalId = VilkårGlobalId.random(),
-                    reiseId = ReiseId.fromString("901464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
-                    fom = 1 februar 2025,
-                    tom = 1 februar 2025,
-                    typeReiseformål = TypeReiseformål.HJEMREISE,
-                    resultat = Vilkårsresultat.OPPFYLT,
-                ).markerSlettet("Slettet reise uten aktivt paraplyvilkår"),
             )
 
         private fun parent(

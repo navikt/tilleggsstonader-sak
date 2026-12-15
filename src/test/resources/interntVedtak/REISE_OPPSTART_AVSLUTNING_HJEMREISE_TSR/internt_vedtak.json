@@ -111,33 +111,6 @@
     "type": "DAGPENGER"
   } ],
   "rammevedtakPrivatBil": null,
-  "roahSlettedeReiser": [ {
-    "delvilkår": [ {
-      "resultat": "OPPFYLT",
-      "vurderinger": [ {
-        "begrunnelse": "Kvote brukt opp",
-        "regel": "Har bruker flere reiser igjen av ordinær kvote?",
-        "svar": "Nei"
-      }, {
-        "begrunnelse": null,
-        "regel": "Har bruker utgifter til reisen?",
-        "svar": "Ja"
-      } ]
-    } ],
-    "fakta": {
-      "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
-      "reiseId": "901464ca-20dc-4f6c-b3e8-c83bd98b3e31",
-      "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT",
-      "typeReiseformål": "HJEMREISE"
-    },
-    "fom": "2025-02-01",
-    "fødselsdatoBarn": null,
-    "resultat": "SLETTET",
-    "slettetKommentar": "Slettet reise uten aktivt paraplyvilkår",
-    "tom": "2025-02-01",
-    "type": "ROAH_HJEMREISE",
-    "utgift": null
-  } ],
   "roahVilkår": [ {
     "midlertidigBosted": {
       "delvilkår": [ {

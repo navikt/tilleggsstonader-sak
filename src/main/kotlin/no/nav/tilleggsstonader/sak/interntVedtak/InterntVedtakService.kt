@@ -72,8 +72,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilS
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
@@ -121,8 +119,7 @@ class InterntVedtakService(
             vedtak = mapVedtak(vedtak),
             beregningsresultat = mapBeregningsresultatForStønadstype(vedtak, vilkår),
             rammevedtakPrivatBil = mapRammevedtakPrivatBil(vedtak),
-            roahVilkår = roahVilkår?.first,
-            roahSlettedeReiser = roahVilkår?.second,
+            roahVilkår = roahVilkår,
         )
     }
 
@@ -295,21 +292,9 @@ class InterntVedtakService(
     private fun mapROAHVilkår(
         vilkår: List<Vilkår>,
         behandlingBarn: Map<BarnId, GrunnlagBarn>,
-    ): Pair<List<VilkårROAHInterntVedtak>, List<VilkårInterntVedtak>> {
+    ): List<VilkårROAHInterntVedtak> {
         val vilkårPerId = vilkår.associateBy { it.id }
         val paraplyvilkår = vilkår.tilParaplyvilkår()
-        val forelderGlobalIder =
-            vilkår
-                .filter { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
-                .mapNotNull { it.globalId }
-                .toSet()
-        val slettedeReiserUtenForelder =
-            vilkår.filter {
-                it.type in VilkårROAHMapper.ROAH_VILKÅRSTYPER &&
-                    it.type != VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE &&
-                    it.status == VilkårStatus.SLETTET &&
-                    it.parentVilkår !in forelderGlobalIder
-            }
 
         return paraplyvilkår.map { paraply ->
             VilkårROAHInterntVedtak(
@@ -326,7 +311,7 @@ class InterntVedtakService(
                         ).copy(resultat = reise.resultat)
                     },
             )
-        } to slettedeReiserUtenForelder.map { mapVilkår(it, behandlingBarn) }
+        }
     }
 
     private fun mapDelvilkår(delvilkår: Delvilkår) =

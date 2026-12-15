@@ -50,8 +50,6 @@ data class InterntVedtak(
     val rammevedtakPrivatBil: RammevedtakPrivatBil?,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val roahVilkår: List<VilkårROAHInterntVedtak>? = null,
-    @get:JsonInclude(JsonInclude.Include.NON_NULL)
-    val roahSlettedeReiser: List<VilkårInterntVedtak>? = null,
 )
 
 data class BeregningsresultatInterntVedtakDto(

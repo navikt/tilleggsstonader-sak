@@ -812,25 +812,6 @@ class InterntVedtakServiceTest {
                     .reiser
             assertThat(reiserMedArvetResultat.map { it.resultat }).containsOnly(Vilkårsresultat.IKKE_OPPFYLT)
             assertThat(reiserMedArvetResultat.map { it.resultatSomSkalLagres() }).containsOnly(Vilkårsresultat.OPPFYLT)
-
-            val slettetOrphan = interntVedtak.roahSlettedeReiser!!.single()
-            assertThat(slettetOrphan.type).isEqualTo(VilkårType.ROAH_HJEMREISE)
-            assertThat(slettetOrphan.resultat).isEqualTo(Vilkårsresultat.SLETTET)
-            assertThat(slettetOrphan.slettetKommentar).isEqualTo("Slettet reise uten aktivt paraplyvilkår")
-            assertThat(slettetOrphan.fakta)
-                .isEqualTo(
-                    VilkårFaktaROAHUbestemtInterntVedtak(
-                        reiseId = ReiseId.fromString("901464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
-                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
-                        typeReiseformål = TypeReiseformål.HJEMREISE,
-                    ),
-                )
-            assertThat(
-                paraplyer
-                    .flatMap { it.reiser }
-                    .mapNotNull { it.fakta as? VilkårFaktaROAHUbestemtInterntVedtak }
-                    .map { it.reiseId },
-            ).doesNotContain(ReiseId.fromString("901464ca-20dc-4f6c-b3e8-c83bd98b3e31"))
         }
 
         @Test
