@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
@@ -21,23 +22,37 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.SvarOgBegrunne
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeOblat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.util.Optional
 
 class DagligReisePiggdekkVilkårServiceTest {
     private val vilkårRepository = mockk<VilkårRepository>()
     private val behandlingService = mockk<BehandlingService>()
     private val vilkårService = mockk<VilkårService>()
+    private val vilkårperiodeService = mockk<VilkårperiodeService>()
+    private val aktivitet =
+        VilkårperiodeTestUtil.aktivitet(
+            fom = 1 januar 2025,
+            tom = 31 januar 2025,
+            resultat = ResultatVilkårperiode.OPPFYLT,
+        )
 
     private val service =
         DagligReisePiggdekkVilkårService(
             vilkårRepository = vilkårRepository,
             behandlingService = behandlingService,
             vilkårService = vilkårService,
+            vilkårperiodeService = vilkårperiodeService,
         )
 
     private val lagreVilkår =
@@ -54,6 +69,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 ),
             fakta =
                 FaktaDagligReisePiggdekk(
+                    aktivitetId = aktivitet.globalId,
                     vurderingBilligsteOblat = "Sesongoblat er billigst",
                     typeOblat = TypeOblat.SESONGOBLAT,
                     beløp = BigDecimal("900"),
@@ -92,17 +108,20 @@ class DagligReisePiggdekkVilkårServiceTest {
                 behandlingId = behandling.id,
                 fom = 1 januar 2025,
                 tom = 31 januar 2025,
-                fakta = faktaPrivatBil(),
+                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
             ).mapTilVilkår()
 
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
         every { vilkårRepository.insert(any<Vilkår>()) } answers { firstArg() }
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
 
-        val resultat = service.opprettNyttVilkår(lagreVilkår, behandling.id)
+        val vilkårMedLikeGrenser = lagreVilkår.copy(fom = aktivitet.fom, tom = aktivitet.tom)
+        val resultat = service.opprettNyttVilkår(vilkårMedLikeGrenser, behandling.id)
 
-        assertThat(resultat.fom).isEqualTo(lagreVilkår.fom)
-        assertThat(resultat.tom).isEqualTo(lagreVilkår.tom)
+        assertThat(resultat.fom).isEqualTo(aktivitet.fom)
+        assertThat(resultat.tom).isEqualTo(aktivitet.tom)
+        assertThat(resultat.fakta.aktivitetId).isEqualTo(aktivitet.globalId)
         assertThat(resultat.fakta.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
         assertThat(resultat.fakta.beløp).isEqualByComparingTo(BigDecimal("900"))
         verify(exactly = 1) { vilkårRepository.insert(any<Vilkår>()) }
@@ -122,7 +141,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 behandlingId = behandlingId,
                 fom = 1 januar 2025,
                 tom = 31 januar 2025,
-                fakta = faktaPrivatBil(),
+                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
             ).mapTilVilkår()
 
         every { behandlingService.hentSaksbehandling(behandlingId) } returns behandling
@@ -136,7 +155,86 @@ class DagligReisePiggdekkVilkårServiceTest {
                     nyttVilkår = utenforPeriode,
                     behandlingId = behandlingId,
                 )
-            }.withMessage("Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode")
+            }.withMessage("Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten")
+    }
+
+    @Test
+    fun `skal ikke godta at privatbilvilkår for en annen aktivitet dekker perioden`() {
+        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
+        val privatBilVilkår =
+            vilkårDagligReise(
+                behandlingId = behandling.id,
+                fom = aktivitet.fom,
+                tom = aktivitet.tom,
+                fakta = faktaPrivatBil(),
+            ).mapTilVilkår()
+        val slettetMedRiktigAktivitet =
+            vilkårDagligReise(
+                behandlingId = behandling.id,
+                fom = aktivitet.fom,
+                tom = aktivitet.tom,
+                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
+            ).mapTilVilkår().copy(status = VilkårStatus.SLETTET)
+        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår, slettetMedRiktigAktivitet)
+
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten")
+    }
+
+    @Test
+    fun `skal kunne bytte til en annen aktivitet med et dekkende privatbilvilkår`() {
+        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
+        val nyAktivitet = aktivitet.copy(behandlingId = behandling.id, globalId = VilkårperiodeGlobalId.random())
+        val privatBilVilkår =
+            listOf(aktivitet.globalId, nyAktivitet.globalId).map { aktivitetId ->
+                vilkårDagligReise(
+                    behandlingId = behandling.id,
+                    fom = aktivitet.fom,
+                    tom = aktivitet.tom,
+                    fakta = faktaPrivatBil().copy(aktivitetId = aktivitetId),
+                ).mapTilVilkår()
+            }
+        val opprinneligVilkår = slot<Vilkår>()
+        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns privatBilVilkår
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
+        every { vilkårperiodeService.hentAktivitet(nyAktivitet.globalId, behandling.id) } returns nyAktivitet
+        every { vilkårRepository.insert(capture(opprinneligVilkår)) } answers { firstArg() }
+        val opprettet = service.opprettNyttVilkår(lagreVilkår, behandling.id)
+
+        every { vilkårRepository.findById(opprettet.id) } returns Optional.of(opprinneligVilkår.captured)
+        every { vilkårRepository.update(any<Vilkår>()) } answers { firstArg() }
+        val oppdatert = lagreVilkår.copy(fakta = lagreVilkår.fakta.copy(aktivitetId = nyAktivitet.globalId))
+        val resultat = service.oppdaterVilkår(oppdatert, behandling.id, opprettet.id)
+
+        assertThat(resultat.id).isEqualTo(opprettet.id)
+        assertThat(resultat.fakta.aktivitetId).isEqualTo(nyAktivitet.globalId)
+    }
+
+    @Test
+    fun `skal avvise aktivitet som ikke finnes i behandlingen eller ikke er oppfylt`() {
+        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
+        val privatBilVilkår =
+            vilkårDagligReise(
+                behandlingId = behandling.id,
+                fom = aktivitet.fom,
+                tom = aktivitet.tom,
+                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
+            ).mapTilVilkår()
+        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns null
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Aktiviteten finnes ikke")
+
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns
+            aktivitet.copy(behandlingId = behandling.id, resultat = ResultatVilkårperiode.IKKE_OPPFYLT)
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Aktiviteten er ikke oppfylt")
     }
 
     @Test
@@ -151,12 +249,13 @@ class DagligReisePiggdekkVilkårServiceTest {
                 behandlingId = behandling.id,
                 fom = 1 januar 2025,
                 tom = 31 januar 2025,
-                fakta = faktaPrivatBil(),
+                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
             ).mapTilVilkår()
 
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
         every { vilkårRepository.insert(any<Vilkår>()) } answers { firstArg() }
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
 
         val neiVilkår =
             lagreVilkår.copy(
@@ -170,6 +269,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                     ),
                 fakta =
                     FaktaDagligReisePiggdekk(
+                        aktivitetId = aktivitet.globalId,
                         vurderingBilligsteOblat = "",
                         typeOblat = null,
                         beløp = null,

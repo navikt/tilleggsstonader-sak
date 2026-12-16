@@ -9,6 +9,7 @@ import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.SlettetVilkårResultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkårDagligReisePiggdekk
@@ -25,6 +26,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReisePiggdekkRegel
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -33,6 +35,7 @@ class DagligReisePiggdekkVilkårService(
     private val vilkårRepository: VilkårRepository,
     private val behandlingService: BehandlingService,
     private val vilkårService: VilkårService,
+    private val vilkårperiodeService: VilkårperiodeService,
 ) {
     fun hentVilkårForBehandling(behandlingId: BehandlingId): List<VilkårDagligReisePiggdekk> =
         vilkårRepository
@@ -49,6 +52,7 @@ class DagligReisePiggdekkVilkårService(
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
+        validerAktivitet(nyttVilkår, behandlingId)
         validerFaktaMotSvar(nyttVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
@@ -66,14 +70,15 @@ class DagligReisePiggdekkVilkårService(
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
+        validerAktivitet(nyttVilkår, behandlingId)
         validerFaktaMotSvar(nyttVilkår)
 
         val eksisterendeVilkår =
             vilkårRepository
                 .findByIdOrThrow(vilkårId)
                 .also {
-                    brukerfeilHvisIkke(it.type == VilkårType.DAGLIG_REISE_PIGGDEKK) {
-                        "Vilkår med id=$vilkårId er ikke et piggdekkvilkår"
+                    brukerfeilHvisIkke(it.behandlingId == behandlingId && it.type == VilkårType.DAGLIG_REISE_PIGGDEKK) {
+                        "Fant ikke piggdekkvilkåret i behandlingen"
                     }
                 }.mapTilVilkårDagligReisePiggdekk()
 
@@ -161,11 +166,20 @@ class DagligReisePiggdekkVilkårService(
             privateBilPerioder.any {
                 val fom = requireNotNull(it.fom) { "Forventer fom på daglig reise-vilkår ${it.id}" }
                 val tom = requireNotNull(it.tom) { "Forventer tom på daglig reise-vilkår ${it.id}" }
-                nyttVilkår.fom >= fom && nyttVilkår.tom <= tom
+                (it.fakta as? FaktaDagligReisePrivatBil)?.aktivitetId == nyttVilkår.fakta.aktivitetId &&
+                    nyttVilkår.fom >= fom && nyttVilkår.tom <= tom
             },
         ) {
-            "Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode"
+            "Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten"
         }
+    }
+
+    private fun validerAktivitet(
+        nyttVilkår: LagreVilkårDagligReisePiggdekk,
+        behandlingId: BehandlingId,
+    ) {
+        val aktivitet = vilkårperiodeService.hentAktivitet(nyttVilkår.fakta.aktivitetId, behandlingId)
+        VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
     }
 
     private fun validerFaktaMotSvar(nyttVilkår: LagreVilkårDagligReisePiggdekk) {

@@ -8,7 +8,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.tilDto
 
 object VilkårDagligReisePiggdekkDtoMapper {
-    fun VilkårDagligReisePiggdekk.tilDto() =
+    fun VilkårDagligReisePiggdekk.tilDto(aktivitetType: String?) =
         VilkårDagligReisePiggdekkDto(
             id = this.id,
             behandlingId = this.behandlingId,
@@ -18,15 +18,17 @@ object VilkårDagligReisePiggdekkDtoMapper {
             resultat = this.resultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
-            fakta = this.fakta.tilDto(),
+            fakta = this.fakta.tilDto(aktivitetType),
             slettetKommentar = this.slettetKommentar,
         )
 
-    private fun FaktaDagligReisePiggdekk.tilDto() =
+    private fun FaktaDagligReisePiggdekk.tilDto(aktivitetType: String?) =
         FaktaDagligReisePiggdekkDto(
+            aktivitetId = aktivitetId,
             vurderingBilligsteOblat = vurderingBilligsteOblat,
             typeOblat = typeOblat,
             beløp = beløp,
             begrunnelse = begrunnelse,
+            aktivitetType = aktivitetType,
         )
 }

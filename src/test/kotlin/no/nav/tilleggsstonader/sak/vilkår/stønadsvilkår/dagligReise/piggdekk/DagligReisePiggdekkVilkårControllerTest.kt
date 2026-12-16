@@ -5,6 +5,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.integrasjonstest.Testklient
 import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.kall.expectProblemDetail
 import no.nav.tilleggsstonader.sak.integrasjonstest.opprettBehandlingOgGjennomførBehandlingsløp
 import no.nav.tilleggsstonader.sak.util.dummyReiseId
@@ -19,6 +20,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresult
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SvarOgBegrunnelseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -31,11 +33,13 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val fom = 1 januar 2026
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
-        opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
+        val aktivitetId = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
 
-        val nyttVilkår = lagrePiggdekkDto(fom = 10 januar 2026, tom = 20 januar 2026, beløp = BigDecimal("900"))
+        val nyttVilkår = lagrePiggdekkDto(aktivitetId, fom = 10 januar 2026, tom = 20 januar 2026, beløp = BigDecimal("900"))
 
         val opprettet = kall.vilkårDagligReisePiggdekk.opprettVilkår(behandlingContext.behandlingId, nyttVilkår)
+        assertThat(opprettet.fakta.aktivitetId).isEqualTo(aktivitetId)
+        assertThat(opprettet.fakta.aktivitetType).isEqualTo("TILTAK")
         assertThat(opprettet.fakta.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
         assertThat(opprettet.fakta.beløp).isEqualByComparingTo(BigDecimal("900"))
 
@@ -50,6 +54,9 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val oppdatert = kall.vilkårDagligReisePiggdekk.oppdaterVilkår(oppdatertDto, opprettet.id, behandlingContext.behandlingId)
         assertThat(oppdatert.fakta.typeOblat).isEqualTo(TypeOblat.MÅNEDSOBLAT)
         assertThat(oppdatert.fakta.beløp).isEqualByComparingTo(BigDecimal("1200"))
+        val gjenlest = kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId).single()
+        assertThat(gjenlest.fakta.aktivitetId).isEqualTo(aktivitetId)
+        assertThat(gjenlest.fakta.aktivitetType).isEqualTo(opprettet.fakta.aktivitetType)
 
         val slettet =
             kall.vilkårDagligReisePiggdekk.slettVilkår(
@@ -58,7 +65,35 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                 dto = SlettVilkårRequestDto(),
             )
         assertThat(slettet.slettetPermanent).isTrue
+        assertThat(slettet.vilkår.fakta.aktivitetId).isEqualTo(aktivitetId)
         assertThat(kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId)).isEmpty()
+    }
+
+    @Test
+    fun `skal avvise piggdekkvilkår uten aktivitetsvalg`() {
+        val fom = 1 januar 2026
+        val tom = 31 januar 2026
+        val behandlingContext = opprettDagligReiseBehandling(fom, tom)
+        val aktivitetId = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
+        val gyldigVilkår = lagrePiggdekkDto(aktivitetId, fom, tom, BigDecimal("900"))
+        val forespørselUtenAktivitet =
+            mapOf(
+                "fom" to fom.toString(),
+                "tom" to tom.toString(),
+                "svar" to gyldigVilkår.svar,
+                "fakta" to
+                    mapOf(
+                        "typeOblat" to gyldigVilkår.fakta.typeOblat,
+                        "beløp" to gyldigVilkår.fakta.beløp,
+                        "vurderingBilligsteOblat" to gyldigVilkår.fakta.vurderingBilligsteOblat,
+                        "begrunnelse" to gyldigVilkår.fakta.begrunnelse,
+                    ),
+            )
+
+        Testklient(this)
+            .post("/api/vilkar/daglig-reise/piggdekk/${behandlingContext.behandlingId}", forespørselUtenAktivitet)
+            .expectStatus()
+            .isBadRequest
     }
 
     @Test
@@ -66,15 +101,15 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val fom = 1 januar 2026
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
-        opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
+        val aktivitetId = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
 
-        val utenforPeriode = lagrePiggdekkDto(fom = 1 januar 2027, tom = 31 januar 2027, beløp = BigDecimal("500"))
+        val utenforPeriode = lagrePiggdekkDto(aktivitetId, fom = 1 januar 2027, tom = 31 januar 2027, beløp = BigDecimal("500"))
 
         kall.vilkårDagligReisePiggdekk.apiRespons
             .opprettVilkår(behandlingContext.behandlingId, utenforPeriode)
             .expectProblemDetail(
                 forventetStatus = HttpStatus.BAD_REQUEST,
-                forventetDetail = "Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode",
+                forventetDetail = "Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten",
             )
     }
 
@@ -83,10 +118,11 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val fom = 1 januar 2026
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
-        opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
+        val aktivitetId = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
 
         val nyttVilkår =
             lagrePiggdekkDto(
+                aktivitetId = aktivitetId,
                 fom = 10 januar 2026,
                 tom = 20 januar 2026,
                 beløp = null,
@@ -126,7 +162,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         behandlingId: BehandlingId,
         fom: LocalDate,
         tom: LocalDate,
-    ) {
+    ): VilkårperiodeGlobalId {
         val aktivitet =
             kall.vilkårperiode
                 .hentForBehandling(behandlingId)
@@ -173,9 +209,11 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                         ),
                 ),
         )
+        return aktivitet.globalId
     }
 
     private fun lagrePiggdekkDto(
+        aktivitetId: VilkårperiodeGlobalId,
         fom: LocalDate,
         tom: LocalDate,
         beløp: BigDecimal?,
@@ -196,6 +234,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
             ),
         fakta =
             FaktaDagligReisePiggdekkDto(
+                aktivitetId = aktivitetId,
                 vurderingBilligsteOblat = vurderingBilligsteOblat,
                 typeOblat = typeOblat,
                 beløp = beløp,

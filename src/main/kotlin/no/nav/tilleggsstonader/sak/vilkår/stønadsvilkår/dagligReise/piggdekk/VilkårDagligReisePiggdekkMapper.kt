@@ -52,6 +52,7 @@ object VilkårDagligReisePiggdekkMapper {
 
     private fun FaktaDagligReisePiggdekkDb.mapTilFakta() =
         FaktaDagligReisePiggdekk(
+            aktivitetId = aktivitetId,
             vurderingBilligsteOblat = this.vurderingBilligsteOblat,
             typeOblat = this.typeOblat,
             beløp = this.beløp,
@@ -60,6 +61,7 @@ object VilkårDagligReisePiggdekkMapper {
 
     private fun FaktaDagligReisePiggdekk.mapTilVilkårFakta() =
         FaktaDagligReisePiggdekkDb(
+            aktivitetId = aktivitetId,
             vurderingBilligsteOblat = this.vurderingBilligsteOblat,
             typeOblat = this.typeOblat,
             beløp = this.beløp,

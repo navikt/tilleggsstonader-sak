@@ -7,6 +7,7 @@ import no.nav.tilleggsstonader.sak.tilgang.AuditLoggerEvent
 import no.nav.tilleggsstonader.sak.tilgang.TilgangService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkDtoMapper.tilDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkårDagligReisePiggdekk
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.VilkårDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto.LagreVilkårDagligReisePiggdekkDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto.SlettVilkårDagligReisePiggdekkResultatDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto.SlettVilkårRequestDto
@@ -14,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelstrukturDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggRegelstrukturFraVilkårregel.tilRegelstruktur
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReisePiggdekkRegel
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController
 class DagligReisePiggdekkVilkårController(
     private val tilgangService: TilgangService,
     private val dagligReisePiggdekkVilkårService: DagligReisePiggdekkVilkårService,
+    private val vilkårperiodeService: VilkårperiodeService,
 ) {
     @GetMapping("regler")
     fun regler(): RegelstrukturDto = DagligReisePiggdekkRegel().tilRegelstruktur()
@@ -40,7 +43,7 @@ class DagligReisePiggdekkVilkårController(
         tilgangService.settBehandlingsdetaljerForRequest(behandlingId)
         tilgangService.validerLesetilgangTilBehandling(behandlingId)
 
-        return dagligReisePiggdekkVilkårService.hentVilkårForBehandling(behandlingId).map { it.tilDto() }
+        return dagligReisePiggdekkVilkårService.hentVilkårForBehandling(behandlingId).map { it.tilDtoMedAktivitetType() }
     }
 
     @PostMapping("{behandlingId}")
@@ -55,7 +58,7 @@ class DagligReisePiggdekkVilkårController(
             .opprettNyttVilkår(
                 nyttVilkår = lagreVilkårDto.tilDomene(),
                 behandlingId = behandlingId,
-            ).tilDto()
+            ).tilDtoMedAktivitetType()
     }
 
     @PutMapping("{behandlingId}/{vilkårId}")
@@ -72,7 +75,7 @@ class DagligReisePiggdekkVilkårController(
                 nyttVilkår = lagreVilkårDto.tilDomene(),
                 vilkårId = vilkårId,
                 behandlingId = behandlingId,
-            ).tilDto()
+            ).tilDtoMedAktivitetType()
     }
 
     @DeleteMapping("{behandlingId}/{vilkårId}")
@@ -94,7 +97,12 @@ class DagligReisePiggdekkVilkårController(
 
         return SlettVilkårDagligReisePiggdekkResultatDto(
             slettetPermanent = slettetVilkårResultat.slettetPermanent,
-            vilkår = slettetVilkårResultat.vilkår.mapTilVilkårDagligReisePiggdekk().tilDto(),
+            vilkår = slettetVilkårResultat.vilkår.mapTilVilkårDagligReisePiggdekk().tilDtoMedAktivitetType(),
         )
+    }
+
+    private fun VilkårDagligReisePiggdekk.tilDtoMedAktivitetType(): VilkårDagligReisePiggdekkDto {
+        val aktivitet = vilkårperiodeService.hentAktivitet(fakta.aktivitetId, behandlingId)
+        return tilDto(aktivitetType = aktivitet?.faktaOgVurdering?.type?.vilkårperiodeType?.name)
     }
 }
