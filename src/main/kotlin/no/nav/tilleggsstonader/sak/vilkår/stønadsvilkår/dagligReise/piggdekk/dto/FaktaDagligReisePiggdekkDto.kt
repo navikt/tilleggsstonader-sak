@@ -6,8 +6,8 @@ import java.math.BigDecimal
 
 data class FaktaDagligReisePiggdekkDto(
     val vurderingBilligsteOblat: String,
-    val typeOblat: TypeOblat,
-    val beløp: BigDecimal,
+    val typeOblat: TypeOblat?,
+    val beløp: BigDecimal?,
     val begrunnelse: String?,
 ) {
     fun tilDomene() =

@@ -20,6 +20,8 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårReposit
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SlettVilkårRequest
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReisePiggdekkRegel
@@ -47,6 +49,7 @@ class DagligReisePiggdekkVilkårService(
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
+        validerFaktaMotSvar(nyttVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
         val lagretVilkår = vilkårRepository.insert(vilkår.mapTilVilkår())
@@ -63,6 +66,7 @@ class DagligReisePiggdekkVilkårService(
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
+        validerFaktaMotSvar(nyttVilkår)
 
         val eksisterendeVilkår =
             vilkårRepository
@@ -161,6 +165,25 @@ class DagligReisePiggdekkVilkårService(
             },
         ) {
             "Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode"
+        }
+    }
+
+    private fun validerFaktaMotSvar(nyttVilkår: LagreVilkårDagligReisePiggdekk) {
+        val svar =
+            nyttVilkår
+                .svar[RegelId.HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT]
+                ?.svar
+
+        if (svar == SvarId.JA) {
+            brukerfeilHvisIkke(nyttVilkår.fakta.typeOblat != null) {
+                "Type oblat må settes når bruker har nødvendige utgifter til piggdekkavgift"
+            }
+            brukerfeilHvisIkke(nyttVilkår.fakta.beløp != null) {
+                "Beløp må settes når bruker har nødvendige utgifter til piggdekkavgift"
+            }
+            brukerfeilHvisIkke(nyttVilkår.fakta.vurderingBilligsteOblat.isNotBlank()) {
+                "Vurdering av billigste oblatalternativ må settes når bruker har nødvendige utgifter til piggdekkavgift"
+            }
         }
     }
 }

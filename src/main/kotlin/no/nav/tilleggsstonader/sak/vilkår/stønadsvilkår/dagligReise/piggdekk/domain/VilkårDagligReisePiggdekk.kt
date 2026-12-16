@@ -34,10 +34,12 @@ data class VilkårDagligReisePiggdekk(
         this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))
 
     private fun validerBeløp() {
-        brukerfeilHvis(fakta.beløp <= BigDecimal.ZERO) {
+        val beløp = fakta.beløp ?: return
+
+        brukerfeilHvis(beløp <= BigDecimal.ZERO) {
             "Beløp for piggdekkavgift må være større enn 0"
         }
-        brukerfeilHvis(fakta.beløp > MAKS_BELØP) {
+        brukerfeilHvis(beløp > MAKS_BELØP) {
             "Beløp for piggdekkavgift kan ikke overstige $MAKS_BELØP"
         }
     }

@@ -138,4 +138,48 @@ class DagligReisePiggdekkVilkårServiceTest {
                 )
             }.withMessage("Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode")
     }
+
+    @Test
+    fun `skal opprette piggdekkvilkår med nei-svar uten oblatfelter`() {
+        val behandling =
+            saksbehandling(
+                steg = StegType.VILKÅR,
+                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
+            )
+        val privatBilVilkår =
+            vilkårDagligReise(
+                behandlingId = behandling.id,
+                fom = 1 januar 2025,
+                tom = 31 januar 2025,
+                fakta = faktaPrivatBil(),
+            ).mapTilVilkår()
+
+        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
+        every { vilkårRepository.insert(any<Vilkår>()) } answers { firstArg() }
+
+        val neiVilkår =
+            lagreVilkår.copy(
+                svar =
+                    mapOf(
+                        RegelId.HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT to
+                            SvarOgBegrunnelse(
+                                svar = SvarId.NEI,
+                                begrunnelse = "Ikke nødvendig utgift",
+                            ),
+                    ),
+                fakta =
+                    FaktaDagligReisePiggdekk(
+                        vurderingBilligsteOblat = "",
+                        typeOblat = null,
+                        beløp = null,
+                        begrunnelse = "Ikke nødvendig utgift",
+                    ),
+            )
+
+        val resultat = service.opprettNyttVilkår(neiVilkår, behandling.id)
+
+        assertThat(resultat.fakta.typeOblat).isNull()
+        assertThat(resultat.fakta.beløp).isNull()
+    }
 }

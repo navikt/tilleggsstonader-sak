@@ -15,6 +15,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto.LagreVilkårDagligReisePiggdekkDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto.SlettVilkårRequestDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeOblat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SvarOgBegrunnelseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
@@ -75,6 +76,31 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                 forventetStatus = HttpStatus.BAD_REQUEST,
                 forventetDetail = "Periode for piggdekkavgift må være innenfor en privatbil-reiseperiode",
             )
+    }
+
+    @Test
+    fun `skal kunne lagre piggdekkvilkår med nei-svar uten oblatfelter`() {
+        val fom = 1 januar 2026
+        val tom = 31 januar 2026
+        val behandlingContext = opprettDagligReiseBehandling(fom, tom)
+        opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
+
+        val nyttVilkår =
+            lagrePiggdekkDto(
+                fom = 10 januar 2026,
+                tom = 20 januar 2026,
+                beløp = null,
+                svarId = SvarId.NEI,
+                vurderingBilligsteOblat = "",
+                typeOblat = null,
+                begrunnelse = "Ikke nødvendig utgift",
+            )
+
+        val opprettet = kall.vilkårDagligReisePiggdekk.opprettVilkår(behandlingContext.behandlingId, nyttVilkår)
+
+        assertThat(opprettet.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        assertThat(opprettet.fakta.typeOblat).isNull()
+        assertThat(opprettet.fakta.beløp).isNull()
     }
 
     private fun opprettDagligReiseBehandling(
@@ -152,7 +178,11 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
     private fun lagrePiggdekkDto(
         fom: LocalDate,
         tom: LocalDate,
-        beløp: BigDecimal,
+        beløp: BigDecimal?,
+        svarId: SvarId = SvarId.JA,
+        vurderingBilligsteOblat: String = "Sesongoblat er billigst",
+        typeOblat: TypeOblat? = TypeOblat.SESONGOBLAT,
+        begrunnelse: String = "Nødvendig utgift knyttet til vinterkjøring",
     ) = LagreVilkårDagligReisePiggdekkDto(
         fom = fom,
         tom = tom,
@@ -160,16 +190,16 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
             mapOf(
                 RegelId.HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT to
                     SvarOgBegrunnelseDto(
-                        svar = SvarId.JA,
-                        begrunnelse = "Nødvendig for å møte opp på aktivitet",
+                        svar = svarId,
+                        begrunnelse = begrunnelse,
                     ),
             ),
         fakta =
             FaktaDagligReisePiggdekkDto(
-                vurderingBilligsteOblat = "Sesongoblat er billigst",
-                typeOblat = TypeOblat.SESONGOBLAT,
+                vurderingBilligsteOblat = vurderingBilligsteOblat,
+                typeOblat = typeOblat,
                 beløp = beløp,
-                begrunnelse = "Nødvendig utgift knyttet til vinterkjøring",
+                begrunnelse = begrunnelse,
             ),
     )
 }
