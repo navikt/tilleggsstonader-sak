@@ -170,6 +170,10 @@ object OppdaterVilkår {
                     it
                 }
 
+                VilkårType.DAGLIG_REISE_PIGGDEKK -> {
+                    it
+                }
+
                 else -> error("Har ikke tatt stilling til type dato for ${vilkår.type}")
             }
         }
@@ -193,6 +197,10 @@ object OppdaterVilkår {
                 }
 
                 VilkårType.DAGLIG_REISE -> {
+                    it
+                }
+
+                VilkårType.DAGLIG_REISE_PIGGDEKK -> {
                     it
                 }
 

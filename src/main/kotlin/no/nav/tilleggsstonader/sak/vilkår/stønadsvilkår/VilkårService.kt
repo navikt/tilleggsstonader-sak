@@ -360,7 +360,7 @@ class VilkårService(
     fun hentOppfylteDagligReiseVilkår(behandlingId: BehandlingId): List<Vilkår> =
         vilkårRepository
             .findByBehandlingId(behandlingId)
-            .filter { it.resultat == Vilkårsresultat.OPPFYLT }
+            .filter { it.type == VilkårType.DAGLIG_REISE && it.resultat == Vilkårsresultat.OPPFYLT }
 
     fun hentOppfylteReiseTilSamlingVilkår(behandlingId: BehandlingId): List<Vilkår> =
         vilkårRepository

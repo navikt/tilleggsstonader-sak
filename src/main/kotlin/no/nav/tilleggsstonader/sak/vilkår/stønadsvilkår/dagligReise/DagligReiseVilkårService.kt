@@ -27,6 +27,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.Vi
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SlettVilkårRequest
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
@@ -45,6 +46,7 @@ class DagligReiseVilkårService(
     fun hentVilkårForBehandling(behandlingId: BehandlingId): List<VilkårDagligReise> =
         vilkårRepository
             .findByBehandlingId(behandlingId)
+            .filter { it.type == VilkårType.DAGLIG_REISE }
             .map { it.mapTilVilkårDagligReise() }
             .sortedBy { it.fom }
 

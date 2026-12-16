@@ -77,6 +77,7 @@ object VilkårUtil {
                 VilkårType.LØPENDE_UTGIFTER_EN_BOLIG -> true
                 VilkårType.LØPENDE_UTGIFTER_TO_BOLIGER -> true
                 VilkårType.DAGLIG_REISE -> true
+                VilkårType.DAGLIG_REISE_PIGGDEKK -> false
                 VilkårType.REISE_TIL_SAMLING -> false // TODO: Sjekk om dette er riktig
                 VilkårType.ROAH_OPPSTART_AVSLUTNING -> false
                 VilkårType.ROAH_HJEMREISE -> false
