@@ -121,6 +121,8 @@ spec:
           namespace: nais-system
         - application: veilarboppfolging
           namespace: poao
+        - application: ao-oppfolgingskontor
+          namespace: dab
       external:
         - host: pdl-api.prod-fss-pub.nais.io
         - host: tilleggsstonader-arena.prod-fss-pub.nais.io

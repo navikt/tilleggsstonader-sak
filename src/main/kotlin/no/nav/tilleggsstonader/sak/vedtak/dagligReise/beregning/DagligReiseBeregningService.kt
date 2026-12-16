@@ -48,7 +48,7 @@ class DagligReiseBeregningService(
 
         val brukersNavKontor =
             if (behandling.stønadstype == Stønadstype.DAGLIG_REISE_TSR) {
-                arbeidsfordelingService.hentBrukersNavKontor(behandling.ident).id
+                arbeidsfordelingService.hentBrukersNavKontor(behandling.ident).finnNåværendeNavKontor().id
             } else {
                 null
             }

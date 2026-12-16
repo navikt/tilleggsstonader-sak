@@ -5,6 +5,7 @@ import io.mockk.mockk
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningDto
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningType
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
+import no.nav.tilleggsstonader.sak.arbeidsfordeling.BrukersNavKontor
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.Oppfolgingsenhet
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakPersonService
@@ -58,7 +59,7 @@ class PersonopplysningerServiceTest {
                 null,
             )
         every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-            Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG")
+            BrukersNavKontor(Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG"), historikk = null)
     }
 
     @Nested
@@ -124,7 +125,7 @@ class PersonopplysningerServiceTest {
         @Test
         fun `skal returnere nav-kontor med id og navn`() {
             every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-                Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG")
+                BrukersNavKontor(Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG"), historikk = null)
 
             val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
 
@@ -145,7 +146,7 @@ class PersonopplysningerServiceTest {
         @Test
         fun `skal returnere null for nav-kontor når enhet-id er null`() {
             every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-                Oppfolgingsenhet(id = null, navn = "Nav Ukjent", kilde = "NORG")
+                BrukersNavKontor(Oppfolgingsenhet(id = null, navn = "Nav Ukjent", kilde = "NORG"), historikk = null)
 
             val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
 
