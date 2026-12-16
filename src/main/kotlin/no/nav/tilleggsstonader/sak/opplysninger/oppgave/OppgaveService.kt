@@ -1,6 +1,5 @@
 package no.nav.tilleggsstonader.sak.opplysninger.oppgave
 
-import no.nav.tilleggsstonader.kontrakter.felles.Behandlingstema
 import no.nav.tilleggsstonader.kontrakter.felles.Enhet
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.felles.Tema
@@ -47,7 +46,6 @@ import no.nav.tilleggsstonader.sak.util.DatoFormat
 import no.nav.tilleggsstonader.sak.util.FnrUtil
 import org.slf4j.LoggerFactory
 import org.springframework.cache.CacheManager
-import org.springframework.core.env.Environment
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -64,17 +62,11 @@ class OppgaveService(
     private val ytelseService: YtelseService,
     private val unleashService: UnleashService,
     private val settPåVentRepository: SettPåVentRepository,
-    private val environment: Environment,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     fun hentOppgaver(finnOppgaveRequest: FinnOppgaveRequestDto): FinnOppgaveresultatMedMetadata {
         FnrUtil.validerOptionalIdent(finnOppgaveRequest.ident)
-
-        val visReiseArbeid = visReiseArbeid()
-        if (!visReiseArbeid && finnOppgaveRequest.behandlingstema == Behandlingstema.ReiseArbeid.value) {
-            return FinnOppgaveresultatMedMetadata(antallTreffTotalt = 0, oppgaver = emptyList())
-        }
 
         val aktørId =
             finnOppgaveRequest.ident
@@ -88,35 +80,23 @@ class OppgaveService(
                 klarmappe = finnMappe(enhet, OppgaveMappe.KLAR),
                 ventemappe = finnMappe(enhet, OppgaveMappe.PÅ_VENT),
             )
-        return finnOppgaver(request, visReiseArbeid = visReiseArbeid)
+        return finnOppgaver(request)
     }
 
     fun hentOppgaverForPerson(personIdent: String): FinnOppgaveresultatMedMetadata {
         val aktørId = personService.hentAktørId(personIdent)
         val oppgaveRequest = FinnOppgaveRequest(aktørId = aktørId, tema = listOf(Tema.TSO, Tema.TSR))
 
-        return finnOppgaver(oppgaveRequest, visReiseArbeid = visReiseArbeid())
+        return finnOppgaver(oppgaveRequest)
     }
 
-    private fun visReiseArbeid() = !environment.matchesProfiles("prod") && unleashService.isEnabled(Toggle.VIS_REISE_ARBEID)
-
-    private fun finnOppgaver(
-        request: FinnOppgaveRequest,
-        visReiseArbeid: Boolean,
-    ): FinnOppgaveresultatMedMetadata {
+    private fun finnOppgaver(request: FinnOppgaveRequest): FinnOppgaveresultatMedMetadata {
         val oppgaveResponse = oppgaveClient.hentOppgaver(request)
-        val synligeOppgaver =
-            if (visReiseArbeid) {
-                oppgaveResponse.oppgaver
-            } else {
-                oppgaveResponse.oppgaver.filterNot { it.behandlingstema == Behandlingstema.ReiseArbeid.value }
-            }
 
-        val metadata = finnOppgaveMetadata(synligeOppgaver)
+        val metadata = finnOppgaveMetadata(oppgaveResponse.oppgaver)
         return FinnOppgaveresultatMedMetadata(
-            // Oppgave-API-et paginerer før filtrering. Behold totalen slik at senere sider fortsatt kan nås.
             antallTreffTotalt = oppgaveResponse.antallTreffTotalt,
-            oppgaver = synligeOppgaver.map { OppgaveMedMetadata(it, metadata[it.id]) },
+            oppgaver = oppgaveResponse.oppgaver.map { OppgaveMedMetadata(it, metadata[it.id]) },
         )
     }
 
