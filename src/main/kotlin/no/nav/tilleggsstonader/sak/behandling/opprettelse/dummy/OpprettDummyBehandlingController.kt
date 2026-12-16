@@ -93,6 +93,7 @@ class OpprettDummyBehandlingController(
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> opprettDummySøknadROAH.opprettDummy(fagsak, behandling)
+            Stønadstype.REISE_ARBEID -> error("Testsøknad er ikke støttet for ${fagsak.stønadstype}")
         }
     }
 

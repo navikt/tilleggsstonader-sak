@@ -250,6 +250,7 @@ private fun mapAktiviteter(
 
         Stønadstype.FLYTTING_TSO,
         Stønadstype.FLYTTING_TSR,
+        Stønadstype.REISE_ARBEID,
         -> brukerfeil("Kan ikke registrere aktivitet for ${stønadstype.name}")
     }
 }
@@ -309,6 +310,8 @@ private fun mapMålgruppe(
         Stønadstype.FLYTTING_TSR -> {
             mapMålgruppeFlyttingTsr(type)
         }
+
+        Stønadstype.REISE_ARBEID -> brukerfeil("Kan ikke registrere målgruppe for ${stønadstype.name}")
     }
 }
 

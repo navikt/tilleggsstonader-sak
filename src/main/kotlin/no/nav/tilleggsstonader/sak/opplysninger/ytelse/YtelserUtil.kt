@@ -35,5 +35,6 @@ object YtelserUtil {
                     TypeYtelsePeriode.DAGPENGER,
                     TypeYtelsePeriode.AKTIVITETSPENGER,
                 )
+            Stønadstype.REISE_ARBEID -> error("Ytelsesgrunnlag er ikke støttet for $type")
         }
 }

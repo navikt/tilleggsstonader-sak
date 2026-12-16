@@ -166,6 +166,7 @@ private fun Stønadstype.tilPath(): String =
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
         -> "reise-oppstart-avslutning-hjemreise"
+        Stønadstype.REISE_ARBEID -> error("Vedtak er ikke støttet for $this")
     }
 
 private fun Enhet.tilPath(): String =

@@ -75,6 +75,7 @@ class BehandlingFaktaService(
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> hentFaktaDtoForReiseOppstartAvslutningHjemreise(behandlingId)
+            Stønadstype.REISE_ARBEID -> error("Behandlingsfakta er ikke støttet for reise for å komme i arbeid")
         }
     }
 
