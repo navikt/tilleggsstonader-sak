@@ -72,7 +72,7 @@ class OppfølgingOpprettKontrollerService(
         val tidspunkt = LocalDateTime.now()
         oppfølgingRepository.markerAlleAktiveSomIkkeAktive(tema)
         Stønadstype.entries.forEach { stønadstype ->
-            if (stønadstype != Stønadstype.REISE_ARBEID && stønadstype.tilTema() == tema) {
+            if (stønadstype.tilTema() == tema) {
                 val behandlinger = behandlingRepository.finnGjeldendeIverksatteBehandlinger(stønadstype = stønadstype)
                 taskService.saveAll(behandlinger.map { OppfølgingTask.opprettTask(it.id, tidspunkt) })
             }
