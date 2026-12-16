@@ -1,8 +1,8 @@
 package no.nav.tilleggsstonader.sak.vedtak.forslag
 
+import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.forslag.ForeslåVedtaksperioderBeholdIdUtil.beholdTidligereIdnForVedtaksperioder
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperioder
 import java.time.LocalDate
 
@@ -19,14 +19,14 @@ import java.time.LocalDate
 object ForeslåVedtaksperiode {
     fun finnVedtaksperiode(
         vilkårperioder: Vilkårperioder,
-        vilkår: List<Vilkår>,
+        forenkletVilkår: List<Datoperiode>,
         forrigeVedtaksperioder: List<Vedtaksperiode>,
         tidligsteEndring: LocalDate?,
     ): List<Vedtaksperiode> {
         val forslag =
             ForeslåVedtaksperioderUtil.foreslåPerioder(
                 vilkårperioder = vilkårperioder,
-                vilkår = vilkår,
+                forenkletVilkår = forenkletVilkår,
             )
         return beholdTidligereIdnForVedtaksperioder(
             forrigeVedtaksperioder = forrigeVedtaksperioder,
@@ -37,14 +37,14 @@ object ForeslåVedtaksperiode {
 
     fun finnVedtaksperiodeUtenAktivitet(
         vilkårperioder: Vilkårperioder,
-        vilkår: List<Vilkår>,
+        forenkletVilkår: List<Datoperiode>,
         forrigeVedtaksperioder: List<Vedtaksperiode>,
         tidligsteEndring: LocalDate?,
     ): List<Vedtaksperiode> {
         val forslag =
             ForeslåVedtaksperioderUtil.foreslåPerioderUtenAktivitet(
                 vilkårperioder = vilkårperioder,
-                vilkår = vilkår,
+                forenkletVilkår = forenkletVilkår,
             )
         return beholdTidligereIdnForVedtaksperioder(
             forrigeVedtaksperioder = forrigeVedtaksperioder,

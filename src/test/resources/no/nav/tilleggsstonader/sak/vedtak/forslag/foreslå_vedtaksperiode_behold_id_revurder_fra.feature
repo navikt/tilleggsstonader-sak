@@ -14,8 +14,8 @@ Egenskap: Forslag av vedtaksperioder med behold id for å kunne bruke i revurder
       | 01.01.2023 | 31.03.2023 | AAP  |
 
     Gitt følgende vilkår for vedtaksforslag
-      | Fom        | Tom        | Resultat |
-      | 01.01.2023 | 31.03.2023 | OPPFYLT  |
+      | Fom        | Tom        |
+      | 01.01.2023 | 31.03.2023 |
 
     Gitt følgende tidligere vedtaksperioder for vedtaksforslag
       | Id | Fom        | Tom        | aktivitet | målgruppe           |

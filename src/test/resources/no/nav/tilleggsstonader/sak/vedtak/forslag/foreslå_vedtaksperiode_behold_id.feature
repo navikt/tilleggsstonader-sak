@@ -19,8 +19,8 @@ Egenskap: Skal foreslå vedtaksperioder fra og med minste datoet av første endr
         | 01.01.2023 | 31.12.2023 | AAP  |
 
       Gitt følgende vilkår for vedtaksforslag
-        | Fom        | Tom        | Resultat |
-        | 01.01.2023 | 31.12.2023 | OPPFYLT  |
+        | Fom        | Tom        |
+        | 01.01.2023 | 31.12.2023 |
 
       Gitt følgende tidligere vedtaksperioder for vedtaksforslag
         | Id | Fom        | Tom        | aktivitet | målgruppe           |
