@@ -175,6 +175,51 @@ class UtbetalingerDvhTest {
         assertThat(resultat).isEqualTo(forventetResultat)
     }
 
+    @Test
+    fun `mappes riktig for ROAH`() {
+        val reisedato = 3 januar 2026
+        val utbetalingsdato = 5 januar 2026
+        val stønadsbeløp = 400
+
+        val (vedtaksdata, andelTilkjentYtelse) =
+            lagROAHInnvilgelseMedBeløp(
+                reisedato = reisedato,
+                utbetalingsdato = utbetalingsdato,
+                beløp = stønadsbeløp,
+            )
+
+        val innvilgelse =
+            GeneriskVedtak(
+                behandlingId = defaultBehandling.id,
+                type = TypeVedtak.INNVILGELSE,
+                data = vedtaksdata,
+                gitVersjon = Applikasjonsversjon.versjon,
+                tidligsteEndring = null,
+                opphørsdato = null,
+            )
+
+        val vedtaksperioder = VedtaksperioderDvh.fraDomene(innvilgelse, emptyList(), BehandlingId.random())
+
+        val resultat = UtbetalingerDvh.fraDomene(setOf(andelTilkjentYtelse), innvilgelse, vedtaksperioder.vedtaksperioder)
+
+        val forventetResultat =
+            UtbetalingerDvh.JsonWrapper(
+                utbetalinger =
+                    listOf(
+                        UtbetalingerDvh(
+                            fraOgMed = utbetalingsdato,
+                            tilOgMed = utbetalingsdato,
+                            type = AndelstypeDvh.REISE_OPPSTART_AAP,
+                            beløp = stønadsbeløp,
+                            beløpErBegrensetAvMakssats = null,
+                            vedtaksperiodeIder = vedtaksdata.vedtaksperioder.map { it.id },
+                        ),
+                    ),
+            )
+
+        assertThat(resultat).isEqualTo(forventetResultat)
+    }
+
     // Se kommentar i UtbetalingerDvh.fraDomene
     @Test
     fun `gyldige andeler med beløp 0 blir fjernet`() {

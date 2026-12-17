@@ -145,6 +145,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             assertThat(grunnlag.fom).isEqualTo(1 januar 2025)
             assertThat(beløp).isEqualTo(500.toBigDecimal())
             assertThat(grunnlag.begrunnelse).isEqualTo("Dokumenterte billettutgifter")
+            assertThat(grunnlag.vedtaksperioder.map { it.id }).containsExactlyElementsOf(vedtaksperioder.map { it.id })
         }
 
         val resultatParaply2 = result.perioder.single { it.globalId == paraplyId2 }
@@ -156,8 +157,25 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
         }
 
         val dto = result.tilDto(Beregningsplan(Beregningsomfang.ALLE_PERIODER))
+        val periodeDto =
+            dto.perioder
+                .first()
+                .reiser
+                .single()
+                .grunnlag.vedtaksperioder
+                .single()
+        assertThat(periodeDto.målgruppeType).isEqualTo(vedtaksperioder.single().målgruppe)
+        assertThat(periodeDto.aktivitetType).isEqualTo(vedtaksperioder.single().aktivitet)
         assertThat(dto.perioder.flatMap { it.reiser }.map { it.grunnlag.begrunnelse })
             .containsExactly("Dokumenterte billettutgifter", null)
+        assertThat(
+            dto.perioder
+                .first()
+                .reiser
+                .single()
+                .grunnlag.vedtaksperioder
+                .map { it.id },
+        ).containsExactlyElementsOf(vedtaksperioder.map { it.id })
     }
 
     @Test
@@ -261,9 +279,19 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
             assertThat(beløp).isEqualTo(59.toBigDecimal())
             assertThat(reiseId).isEqualTo(dummyReiseId)
             assertThat(grunnlag.begrunnelse).isEqualTo("Utgifter til privat bil")
+            assertThat(grunnlag.vedtaksperioder.map { it.id }).containsExactlyElementsOf(vedtaksperioder.map { it.id })
         }
 
         val dto = resultat.tilDto(Beregningsplan(Beregningsomfang.ALLE_PERIODER))
+        val periodeDto =
+            dto.perioder
+                .single()
+                .reiser
+                .single()
+                .grunnlag.vedtaksperioder
+                .single()
+        assertThat(periodeDto.målgruppeType).isEqualTo(vedtaksperioder.single().målgruppe)
+        assertThat(periodeDto.aktivitetType).isEqualTo(vedtaksperioder.single().aktivitet)
         assertThat(
             dto.perioder
                 .single()
@@ -271,6 +299,14 @@ class ReiseOppstartAvslutningHjemreiseBeregningServiceTest {
                 .single()
                 .grunnlag.begrunnelse,
         ).isEqualTo("Utgifter til privat bil")
+        assertThat(
+            dto.perioder
+                .single()
+                .reiser
+                .single()
+                .grunnlag.vedtaksperioder
+                .map { it.id },
+        ).containsExactlyElementsOf(vedtaksperioder.map { it.id })
     }
 
     @Test

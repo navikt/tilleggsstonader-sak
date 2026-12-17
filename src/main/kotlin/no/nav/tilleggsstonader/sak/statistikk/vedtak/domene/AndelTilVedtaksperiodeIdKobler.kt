@@ -199,8 +199,18 @@ data object ReiseOppstartAndelTilVedtaksperiodeIdKobler : AndelTilVedtaksperiode
         vedtaksdata: GeneriskVedtak<out Vedtaksdata>,
         vedtaksperioder: List<VedtaksperioderDvh>,
     ): List<VedtaksperioderDvh> {
-        vedtaksdata.data as InnvilgelseEllerOpphørReiseOppstartAvslutningHjemreise
-        TODO("Implementer kobling mellom vedtaksperioder og andeler for ROAH")
+        val vedtak = vedtaksdata.data as InnvilgelseEllerOpphørReiseOppstartAvslutningHjemreise
+        feilHvis(andel.reiseId == null) {
+            "Forventer at reiseId er satt på andeler for ROAH"
+        }
+        val vedtaksperiodeIder =
+            vedtak.beregningsresultat.perioder
+                .flatMap { it.reiser }
+                .single { it.reiseId == andel.reiseId }
+                .grunnlag.vedtaksperioder
+                .map { it.id }
+
+        return vedtaksperioder.filter { it.id in vedtaksperiodeIder }
     }
 }
 

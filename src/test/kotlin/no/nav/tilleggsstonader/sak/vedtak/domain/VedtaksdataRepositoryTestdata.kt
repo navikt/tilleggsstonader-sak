@@ -328,15 +328,7 @@ object VedtaksdataRepositoryTestdata {
                                             typeReiseformål = TypeReiseformål.OPPSTART,
                                             utgifter = BigDecimal("245365"),
                                             begrunnelse = "Dokumenterte billettutgifter",
-                                            vedtaksperioder =
-                                                listOf(
-                                                    VedtaksperiodeBeregning(
-                                                        fom = 20 august 2026,
-                                                        tom = 22 august 2026,
-                                                        målgruppe = FaktiskMålgruppe.NEDSATT_ARBEIDSEVNE,
-                                                        aktivitet = AktivitetType.TILTAK,
-                                                    ),
-                                                ),
+                                            vedtaksperioder = listOf(oppstartVedtaksperiode),
                                         ),
                                     beløp = BigDecimal("245365"),
                                 ),
