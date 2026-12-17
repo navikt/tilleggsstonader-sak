@@ -665,11 +665,10 @@ class InterntVedtakServiceTest {
 
             assertThat(interntVedtak.vilkår).isEmpty()
             val paraplyer = interntVedtak.roahVilkår!!
-            assertThat(paraplyer.map { it.midlertidigBosted.fom }).containsExactly(1 januar 2025, 1 februar 2025)
+            assertThat(paraplyer.map { it.midlertidigBosted.fom }).containsExactly(1 januar 2025)
             assertThat(paraplyer.map { it.reiser.map { reise -> reise.fom } })
                 .containsExactly(
                     listOf(5 januar 2025, 15 januar 2025),
-                    listOf(3 februar 2025, 12 februar 2025),
                 )
 
             val januar = paraplyer[0]
@@ -732,29 +731,6 @@ class InterntVedtakServiceTest {
                         parkering = BigDecimal("12"),
                         piggdekkavgift = BigDecimal("7"),
                         begrunnelse = "Parkering dokumentert særskilt",
-                    ),
-                )
-
-            val februar = paraplyer[1]
-            assertThat(februar.midlertidigBosted.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
-            assertThat(februar.reiser.map { it.resultat }).containsOnly(Vilkårsresultat.IKKE_OPPFYLT)
-            assertThat(februar.midlertidigBosted.fakta)
-                .isEqualTo(
-                    VilkårFaktaROAHMidlertidigBostedInterntVedtak(
-                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
-                        fraAdresse = "Adresse fra februar",
-                        tilAdresse = "Adresse til februar",
-                        antallHjemreiserOrdinærKvote = 7,
-                        begrunnelseAntallHjemreiser = "Sju hjemreiser på grunn av dokumentert behov",
-                    ),
-                )
-            val ubestemt = februar.reiser[1]
-            assertThat(ubestemt.fakta)
-                .isEqualTo(
-                    VilkårFaktaROAHUbestemtInterntVedtak(
-                        reiseId = ReiseId.fromString("701464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
-                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
-                        typeReiseformål = TypeReiseformål.HJEMREISE,
                     ),
                 )
 
@@ -827,7 +803,9 @@ class InterntVedtakServiceTest {
                     resultat = Vilkårsresultat.OPPFYLT,
                     slettetKommentar = null,
                 )
-            every { vilkårService.hentVilkår(behandlingId) } returns data.vilkår + orphan
+            every { roahVilkårService.hentOppfylteParaplyvilkår(behandlingId) } answers {
+                (data.vilkår + orphan).tilParaplyvilkår().filter { it.resultat == Vilkårsresultat.OPPFYLT }
+            }
 
             assertThatThrownBy { service.lagInterntVedtak(behandlingId) }
                 .isInstanceOf(Feil::class.java)
@@ -835,6 +813,8 @@ class InterntVedtakServiceTest {
         }
 
         private fun mock(stønadstype: Stønadstype) {
+            every { roahVilkårService.hentOppfylteParaplyvilkår(behandlingId) } returns
+                data.vilkår.tilParaplyvilkår().filter { it.resultat == Vilkårsresultat.OPPFYLT }
             every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
             every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
             every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata
