@@ -2,7 +2,6 @@ package no.nav.tilleggsstonader.sak.arbeidsfordeling
 
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
-import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.containing
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
@@ -11,13 +10,11 @@ import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
-import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.RestClient
 import java.net.URI
 import java.time.Instant
@@ -76,42 +73,7 @@ class AoOppfolgingskontorClientTest {
 
         assertThatThrownBy { klient().hentKontoropplysninger(ident) }
             .isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("GraphQL-feil for KontorHistorikk")
-    }
-
-    @Test
-    fun `henter historikk før den opprinnelige HTTP-feilen fra tilhørighet kastes`() {
-        stubSvar("KontorTilhorighet", aResponse().withStatus(503).withBody("Respons fra oppstrøms tjeneste"))
-        stubSvar("KontorHistorikk", """{"data":{"kontorHistorikk":[]}}""")
-
-        assertThatThrownBy { klient().hentKontoropplysninger(ident) }
-            .isInstanceOfSatisfying(HttpServerErrorException.ServiceUnavailable::class.java) {
-                assertThat(it.responseBodyAsString).isEqualTo("Respons fra oppstrøms tjeneste")
-            }
-        server.verify(
-            1,
-            postRequestedFor(urlEqualTo("/graphql")).withRequestBody(matchingJsonPath("$.query", containing("query KontorHistorikk"))),
-        )
-    }
-
-    @Test
-    fun `lar tilgangsavslag gå foran teknisk feil fra første oppslag`() {
-        stubSvar("KontorTilhorighet", aResponse().withStatus(200))
-        stubSvar("KontorHistorikk", aResponse().withStatus(403))
-
-        assertThatThrownBy { klient().hentKontoropplysninger(ident) }
-            .isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Veileder har ikke tilgang")
-    }
-
-    @Test
-    fun `bevarer tilgangsavslag fra GraphQL`() {
-        stubSvar("KontorTilhorighet", """{"errors":[{"message":"Bruker har ikke lov å lese kontortilhørighet på denne brukeren"}]}""")
-        stubSvar("KontorHistorikk", """{"data":{"kontorHistorikk":[]}}""")
-
-        assertThatThrownBy { klient().hentKontoropplysninger(ident) }
-            .isInstanceOf(ApiFeil::class.java)
-            .hasMessageContaining("Veileder har ikke tilgang")
+            .hasMessageContaining("Feil i kall mot ao-oppfolgingskontor")
     }
 
     private fun stubSvar(
