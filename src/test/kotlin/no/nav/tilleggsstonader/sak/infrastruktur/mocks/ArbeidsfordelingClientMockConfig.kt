@@ -3,8 +3,11 @@ package no.nav.tilleggsstonader.sak.infrastruktur.mocks
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.tilleggsstonader.sak.arbeidsfordeling.AoOppfolgingskontorClient
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingClient
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.Arbeidsfordelingsenhet
+import no.nav.tilleggsstonader.sak.arbeidsfordeling.Kontoroppslag
+import no.nav.tilleggsstonader.sak.arbeidsfordeling.Kontortilhørighet
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.NavKontor
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.Oppfolgingsenhet
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.OppfolgingsenhetClient
@@ -23,6 +26,17 @@ class ArbeidsfordelingClientMockConfig {
     @Bean
     @Primary
     fun oppfolgingsenhetClient() = mockk<OppfolgingsenhetClient>().apply { resetTilDefault(this) }
+
+    @Bean
+    @Primary
+    fun aoOppfolgingskontorClient() =
+        mockk<AoOppfolgingskontorClient>().apply {
+            every { hentKontoropplysninger(any()) } returns
+                Kontoroppslag(
+                    Kontortilhørighet("1014", "Nav Midt-Agder", "GEOGRAFISK_TILKNYTNING"),
+                    emptyList(),
+                )
+        }
 
     companion object {
         fun resetTilDefault(client: ArbeidsfordelingClient) {

@@ -64,6 +64,7 @@ class PersonopplysningerService(
         try {
             arbeidsfordelingService
                 .hentBrukersNavKontor(ident)
+                .finnNåværendeNavKontor()
                 .let { enhet -> enhet.id?.let { id -> NavKontorDto(enhetId = id, navn = enhet.navn) } }
         } catch (e: Exception) {
             logger.warn("Fant ikke nav-kontor, returnerer null. Se secure-logs for feilmelding")

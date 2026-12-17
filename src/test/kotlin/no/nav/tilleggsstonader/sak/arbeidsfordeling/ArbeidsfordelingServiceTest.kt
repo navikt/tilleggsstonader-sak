@@ -8,6 +8,9 @@ import no.nav.tilleggsstonader.kontrakter.felles.Enhet
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningDto
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningType
+import no.nav.tilleggsstonader.libs.unleash.UnleashService
+import no.nav.tilleggsstonader.libs.utils.dato.januar
+import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.opplysninger.egenansatt.EgenAnsatt
 import no.nav.tilleggsstonader.sak.opplysninger.egenansatt.EgenAnsattService
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.PersonService
@@ -23,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
+import org.springframework.web.client.RestClientException
+import java.time.ZoneOffset
 
 class ArbeidsfordelingServiceTest {
     val cacheManager = ConcurrentMapCacheManager()
@@ -31,6 +36,8 @@ class ArbeidsfordelingServiceTest {
     val egenAnsattService = mockk<EgenAnsattService>()
     val arbeidsfordelingClient = mockk<ArbeidsfordelingClient>()
     val oppfolgingsenhetClient = mockk<OppfolgingsenhetClient>()
+    val aoOppfolgingskontorClient = mockk<AoOppfolgingskontorClient>()
+    val unleashService = mockk<UnleashService>()
 
     val service =
         ArbeidsfordelingService(
@@ -40,6 +47,8 @@ class ArbeidsfordelingServiceTest {
             oppfolgingsenhetClient = oppfolgingsenhetClient,
             personService = personService,
             egenAnsattService = egenAnsattService,
+            aoOppfolgingskontorClient = aoOppfolgingskontorClient,
+            unleashService = unleashService,
         )
 
     val søkerIdent = "søker"
@@ -53,6 +62,7 @@ class ArbeidsfordelingServiceTest {
     fun setUp() {
         kritierieSlot.clear()
         slotEgenAnsatt.clear()
+        every { unleashService.isEnabled(Toggle.BRUK_AO_OPPFOLGINGSKONTOR) } returns false
 
         every { arbeidsfordelingClient.finnArbeidsfordelingsenhet(capture(kritierieSlot)) } answers {
             val diskresjonskodeStrengtFortrolig = AdressebeskyttelseGradering.STRENGT_FORTROLIG.tilDiskresjonskode()
@@ -69,6 +79,57 @@ class ArbeidsfordelingServiceTest {
         every { egenAnsattService.erEgenAnsatt(capture(slotEgenAnsatt)) } answers {
             firstArg<Set<String>>().associateWith { EgenAnsatt(it, false) }
         }
+    }
+
+    @Nested
+    inner class Kontorvalgregler {
+        private val gjeldende = Oppfolgingsenhet("1001", "Gjeldende kontor", "ARENA")
+
+        @Test
+        fun `velger nyeste innslag i høyest prioriterte kontortype ved ulik ID`() {
+            val resultat =
+                BrukersNavKontor(
+                    gjeldende,
+                    listOf(
+                        innslag("2001", "ARBEIDSOPPFOLGING", 2),
+                        innslag("2002", "ARENA", 3),
+                        innslag("2003", "ARBEIDSOPPFOLGING", 1),
+                    ),
+                )
+
+            assertThat(resultat.finnNåværendeNavKontor()).isEqualTo(Oppfolgingsenhet("2001", "2001", "ARBEIDSOPPFOLGING"))
+        }
+
+        @Test
+        fun `beholder gjeldende navn og type ved lik kontor-ID`() {
+            val resultat =
+                BrukersNavKontor(gjeldende, listOf(innslag("1001", "GEOGRAFISK_TILKNYTNING", 1)))
+
+            assertThat(resultat.finnNåværendeNavKontor()).isEqualTo(gjeldende)
+        }
+
+        @Test
+        fun `bruker kontor fra tilgjengelig kilde`() {
+            val fraHistorikk = BrukersNavKontor(null, listOf(innslag("2001", "ARENA", 1)))
+            val fraTilhørighet = BrukersNavKontor(gjeldende, null)
+
+            assertThat(fraHistorikk.finnNåværendeNavKontor().id).isEqualTo("2001")
+            assertThat(fraTilhørighet.finnNåværendeNavKontor()).isEqualTo(gjeldende)
+        }
+
+        @Test
+        fun `melder feil når begge kildene mangler kontor`() {
+            val resultat = BrukersNavKontor(null, emptyList())
+
+            assertThat(Assertions.catchThrowable { resultat.finnNåværendeNavKontor() })
+                .isInstanceOf(IllegalStateException::class.java)
+        }
+
+        private fun innslag(
+            id: String,
+            type: String,
+            dag: Int,
+        ) = Kontorhistorikkinnslag(id, null, type, (dag januar 2026).atStartOfDay(ZoneOffset.UTC))
     }
 
     @AfterEach
@@ -188,14 +249,13 @@ class ArbeidsfordelingServiceTest {
         private val enhet = Oppfolgingsenhet(id = "9999", navn = "NAV Testkontor", kilde = "NORG")
 
         @Test
-        fun `returnerer oppfølgingsenhet med id og navn`() {
-            every { oppfolgingsenhetClient.hentOppfølgingsenhet(søkerIdent) } returns enhet
+        fun `kaster det opprinnelige klientunntaket`() {
+            val klientfeil = RestClientException("Oppslaget feilet")
+            every { unleashService.isEnabled(Toggle.BRUK_AO_OPPFOLGINGSKONTOR) } returns true
+            every { aoOppfolgingskontorClient.hentKontoropplysninger(søkerIdent) } throws klientfeil
 
-            val navKontor = service.hentBrukersNavKontor(søkerIdent)
-
-            assertThat(navKontor.id).isEqualTo("9999")
-            assertThat(navKontor.navn).isEqualTo("NAV Testkontor")
-            verify(exactly = 0) { arbeidsfordelingClient.finnNavKontorForGeografiskOmråde(any(), any(), any()) }
+            assertThat(Assertions.catchThrowable { service.hentBrukersNavKontor(søkerIdent) })
+                .isSameAs(klientfeil)
         }
 
         @Test
@@ -205,6 +265,36 @@ class ArbeidsfordelingServiceTest {
             assertThat(Assertions.catchThrowable { service.hentBrukersNavKontor(søkerIdent) })
                 .hasMessageContaining("Finner ikke oppfølgingsenhet for person")
                 .isInstanceOf(IllegalStateException::class.java)
+            verify(exactly = 0) { aoOppfolgingskontorClient.hentKontoropplysninger(any()) }
+        }
+
+        @Test
+        fun `bytter kilde med varm cache uten å cache historikken`() {
+            val tilhørighet = Kontortilhørighet("1234", "Nav Test", "ARENA")
+            val innslag = Kontorhistorikkinnslag("4321", null, "ARENA", (1 januar 2026).atStartOfDay(ZoneOffset.UTC))
+            val oppslag = Kontoroppslag(tilhørighet, listOf(innslag))
+            var brukAo = false
+            every { unleashService.isEnabled(Toggle.BRUK_AO_OPPFOLGINGSKONTOR) } answers { brukAo }
+            every { oppfolgingsenhetClient.hentOppfølgingsenhet(søkerIdent) } returns enhet
+            every { aoOppfolgingskontorClient.hentKontoropplysninger(søkerIdent) } returns oppslag
+
+            val fraGammelKilde = service.hentBrukersNavKontor(søkerIdent)
+            assertThat(fraGammelKilde.nåværendeTilhørighet).isEqualTo(enhet)
+            assertThat(fraGammelKilde.historikk).isNull()
+            verify(exactly = 0) { aoOppfolgingskontorClient.hentKontoropplysninger(any()) }
+            verify(exactly = 0) { arbeidsfordelingClient.finnNavKontorForGeografiskOmråde(any(), any(), any()) }
+
+            brukAo = true
+            val fraAo = service.hentBrukersNavKontor(søkerIdent)
+            assertThat(fraAo.nåværendeTilhørighet?.id).isEqualTo("1234")
+            assertThat(fraAo.historikk).containsExactly(innslag)
+            service.hentBrukersNavKontor(søkerIdent)
+            verify(exactly = 1) { oppfolgingsenhetClient.hentOppfølgingsenhet(any()) }
+
+            brukAo = false
+            assertThat(service.hentBrukersNavKontor(søkerIdent).nåværendeTilhørighet).isEqualTo(enhet)
+            verify(exactly = 1) { oppfolgingsenhetClient.hentOppfølgingsenhet(søkerIdent) }
+            verify(exactly = 2) { aoOppfolgingskontorClient.hentKontoropplysninger(søkerIdent) }
         }
     }
 

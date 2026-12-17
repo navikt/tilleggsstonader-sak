@@ -11,6 +11,7 @@ enum class Toggle(
     ADMIN_KAN_OPPRETTE_BEHANDLING("sak.admin-kan-opprette-behandling"),
 
     HENT_BEHANDLINGER_FOR_OPPFØLGING("sak.hent-behandlinger-for-oppfoelging"),
+    BRUK_AO_OPPFOLGINGSKONTOR("sak.bruk-ao-oppfolgingskontor"),
 
     SKAL_VALIDERE_ÅRSAK_TIL_AVSLAG("sak.skal-validere-arsak-til-avslag"),
 
