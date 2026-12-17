@@ -17,4 +17,5 @@ class FagsakPersonDto(
     val reiseOppstartAvslutningHjemreiseTsr: FagsakId?,
     val flyttingTso: FagsakId?,
     val flyttingTsr: FagsakId?,
+    val reiseArbeid: FagsakId?,
 )

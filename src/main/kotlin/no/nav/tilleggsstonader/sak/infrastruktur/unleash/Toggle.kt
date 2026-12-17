@@ -26,6 +26,7 @@ enum class Toggle(
 
     KAN_BEHANDLE_REISE_OPPSTART_AVSLUTNING_HJEMREISE("sak.reise-oppstart-avslutning-hjemreise"),
     KAN_BEHANDLE_FLYTTING("sak.flytting"),
+    KAN_BEHANDLE_REISE_ARBEID("sak.reise-arbeid"),
     BOUTGIFTER_EN_BOLIG_MERUTGIFTER_FAKTA("sak.boutgifter-en-bolig-merutgifter-fakta"),
 
     KAN_BRUKE_MÅLGRUPPE_UNGDOMSPROGRAMMET("sak.frontend.kan-bruke-malgruppe-ungdomsprogrammet"),

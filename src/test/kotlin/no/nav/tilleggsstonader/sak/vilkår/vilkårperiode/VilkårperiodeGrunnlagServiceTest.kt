@@ -36,6 +36,8 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.grunnlag.grunnlagYtels
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -56,11 +58,12 @@ class VilkårperiodeGrunnlagServiceTest : CleanDatabaseIntegrationTest() {
 
     val ingenVilkårperioder = Vilkårperioder(emptyList(), emptyList())
 
-    @Test
-    fun `skal lagre arbeidssøkerperioder med faktiske datoer i flytting TSR grunnlag`() {
+    @ParameterizedTest
+    @EnumSource(value = Stønadstype::class, names = ["FLYTTING_TSR", "REISE_ARBEID"])
+    fun `skal lagre arbeidssøkerperioder med faktiske datoer`(stønadstype: Stønadstype) {
         every { ytelseClient.hentYtelser(any()) } answers {
             val request = firstArg<YtelsePerioderRequest>()
-            assertThat(request.typer).contains(TypeYtelsePeriode.ARBEIDSSØKER)
+            assertThat(request.typer).containsExactly(TypeYtelsePeriode.ARBEIDSSØKER)
             YtelsePerioderDto(
                 perioder =
                     listOf(
@@ -72,7 +75,7 @@ class VilkårperiodeGrunnlagServiceTest : CleanDatabaseIntegrationTest() {
                 perioderHentetTom = request.tom,
             )
         }
-        val behandling = testoppsettService.opprettBehandlingMedFagsak(stønadstype = Stønadstype.FLYTTING_TSR)
+        val behandling = testoppsettService.opprettBehandlingMedFagsak(stønadstype = stønadstype)
 
         val grunnlag = requireNotNull(vilkårperiodeGrunnlagService.hentEllerOpprettGrunnlag(behandling.id, ingenVilkårperioder))
 

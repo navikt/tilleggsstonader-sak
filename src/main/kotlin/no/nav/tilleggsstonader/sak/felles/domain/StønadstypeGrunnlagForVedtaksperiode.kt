@@ -17,6 +17,7 @@ val Stønadstype.grunnlagForVedtaksperiode: GrunnlagForVedtaksperiode
             Stønadstype.LÆREMIDLER -> GrunnlagForVedtaksperiode.MÅLGRUPPE_OG_AKTIVITET
             Stønadstype.FLYTTING_TSO,
             Stønadstype.FLYTTING_TSR,
+            Stønadstype.REISE_ARBEID,
             -> GrunnlagForVedtaksperiode.MÅLGRUPPE_OG_VILKÅR
             Stønadstype.BARNETILSYN,
             Stønadstype.BOUTGIFTER,
@@ -27,7 +28,6 @@ val Stønadstype.grunnlagForVedtaksperiode: GrunnlagForVedtaksperiode
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> GrunnlagForVedtaksperiode.MÅLGRUPPE_AKTIVITET_OG_VILKÅR
-            Stønadstype.REISE_ARBEID -> error("Vedtaksperioder er ikke støttet for $this")
         }
 
 val Stønadstype.harAktivitet: Boolean

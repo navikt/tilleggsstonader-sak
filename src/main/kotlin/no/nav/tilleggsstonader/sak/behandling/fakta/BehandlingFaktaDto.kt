@@ -52,12 +52,21 @@ import java.time.LocalDateTime
     ),
     JsonSubTypes.Type(BehandlingFaktaFlyttingDto::class, name = "FLYTTING_TSO"),
     JsonSubTypes.Type(BehandlingFaktaFlyttingDto::class, name = "FLYTTING_TSR"),
+    JsonSubTypes.Type(BehandlingFaktaReiseArbeidDto::class, name = "REISE_ARBEID"),
 )
 sealed interface BehandlingFaktaDto {
     val søknadMottattTidspunkt: LocalDateTime?
     val hovedytelse: FaktaHovedytelse?
     val dokumentasjon: FaktaDokumentasjon?
     val arena: ArenaFakta?
+}
+
+data class BehandlingFaktaReiseArbeidDto(
+    override val arena: ArenaFakta?,
+) : BehandlingFaktaDto {
+    override val søknadMottattTidspunkt: LocalDateTime? = null
+    override val hovedytelse: FaktaHovedytelse? = null
+    override val dokumentasjon: FaktaDokumentasjon? = null
 }
 
 data class BehandlingFaktaPassAvBarnDto(

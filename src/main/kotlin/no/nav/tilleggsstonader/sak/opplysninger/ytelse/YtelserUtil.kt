@@ -6,7 +6,9 @@ import no.nav.tilleggsstonader.kontrakter.ytelse.TypeYtelsePeriode
 object YtelserUtil {
     fun finnRelevanteYtelsesTyper(type: Stønadstype): List<TypeYtelsePeriode> =
         when (type) {
-            Stønadstype.FLYTTING_TSR -> listOf(TypeYtelsePeriode.ARBEIDSSØKER)
+            Stønadstype.FLYTTING_TSR,
+            Stønadstype.REISE_ARBEID,
+            -> listOf(TypeYtelsePeriode.ARBEIDSSØKER)
 
             Stønadstype.BARNETILSYN,
             Stønadstype.LÆREMIDLER,
@@ -35,6 +37,5 @@ object YtelserUtil {
                     TypeYtelsePeriode.DAGPENGER,
                     TypeYtelsePeriode.AKTIVITETSPENGER,
                 )
-            Stønadstype.REISE_ARBEID -> error("Ytelsesgrunnlag er ikke støttet for $type")
         }
 }

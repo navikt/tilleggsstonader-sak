@@ -69,9 +69,9 @@ class MålgruppeTypeTest {
     }
 
     @Test
-    fun `arbeidssøker er bare tilgjengelig for flytting TSR`() {
+    fun `arbeidssøker er tilgjengelig for flytting TSR og reise for å komme i arbeid`() {
         assertThat(Stønadstype.entries.filter { MålgruppeType.ARBEIDSSØKER.kanBrukesForStønad(it) })
-            .containsExactly(Stønadstype.FLYTTING_TSR)
+            .containsExactlyInAnyOrder(Stønadstype.FLYTTING_TSR, Stønadstype.REISE_ARBEID)
     }
 
     @Nested

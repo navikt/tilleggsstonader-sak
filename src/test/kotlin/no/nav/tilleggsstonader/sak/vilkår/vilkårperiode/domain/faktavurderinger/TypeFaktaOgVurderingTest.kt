@@ -36,6 +36,7 @@ val alleEnumTyperFaktaOgVurdering: List<Pair<Stønadstype, TypeFaktaOgVurdering>
             MålgruppeReiseOppstartAvslutningHjemreiseTsrType.entries,
         Stønadstype.FLYTTING_TSO to MålgruppeFlyttingTsoType.entries,
         Stønadstype.FLYTTING_TSR to MålgruppeFlyttingTsrType.entries,
+        Stønadstype.REISE_ARBEID to MålgruppeReiseArbeidType.entries,
     ).flatMap { (stønadstype, enums) -> enums.map { stønadstype to it } }
 
 class TypeFaktaOgVurderingTest {
@@ -57,6 +58,7 @@ class TypeFaktaOgVurderingTest {
                 is TypeFaktaOgVurderingReiseOppstartAvslutningHjemreiseTsr -> type.assertHarRiktigNavn(stønadstype)
                 is TypeFaktaOgVurderingFlyttingTso -> type.assertHarRiktigNavn(stønadstype)
                 is TypeFaktaOgVurderingFlyttingTsr -> type.assertHarRiktigNavn(stønadstype)
+                is MålgruppeReiseArbeidType -> type.assertHarRiktigNavn(stønadstype)
             }
         }
     }
