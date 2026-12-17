@@ -29,6 +29,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalI
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
@@ -62,6 +63,7 @@ class InterntVedtakServiceTest {
     private val faktaGrunnlagService = mockk<FaktaGrunnlagService>()
     private val barnService = mockk<BarnService>()
     private val vilkårService = mockk<VilkårService>()
+    private val roahVilkårService =mockk<ROAHVilkårService>()
     private val vedtakService = mockk<VedtakService>()
 
     val service =
@@ -73,6 +75,7 @@ class InterntVedtakServiceTest {
             faktaGrunnlagService = faktaGrunnlagService,
             barnService = barnService,
             vilkårService = vilkårService,
+            roahVilkårService = roahVilkårService,
             vedtakService = vedtakService,
         )
 

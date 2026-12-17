@@ -45,11 +45,10 @@ data class InterntVedtak(
     val aktiviteter: List<VilkårperiodeInterntVedtak>,
     val vedtaksperioder: List<VedtaksperiodeInterntVedtak>,
     val vilkår: List<VilkårInterntVedtak>,
+    val roahVilkår: List<VilkårROAHInterntVedtak>? = null,
     val vedtak: VedtakInternt?,
     val beregningsresultat: BeregningsresultatInterntVedtakDto?,
     val rammevedtakPrivatBil: RammevedtakPrivatBil?,
-    @get:JsonInclude(JsonInclude.Include.NON_NULL)
-    val roahVilkår: List<VilkårROAHInterntVedtak>? = null,
 )
 
 data class BeregningsresultatInterntVedtakDto(
@@ -60,7 +59,6 @@ data class BeregningsresultatInterntVedtakDto(
     val dagligReise: BeregningsresultatDagligReiseInterntVedtak? = null,
     val reiseTilSamling: BeregningsresultatReiseTilSamlingDto? = null,
     val flytting: BeregningsresultatFlyttingInterntVedtak? = null,
-    @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val reiseOppstartAvslutningHjemreise: BeregningsresultatReiseOppstartAvslutningHjemreiseDto? = null,
 )
 

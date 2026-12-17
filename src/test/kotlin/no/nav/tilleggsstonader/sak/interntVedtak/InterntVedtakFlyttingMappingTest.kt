@@ -42,6 +42,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgi
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperioder
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
@@ -187,6 +188,7 @@ class InterntVedtakFlyttingMappingTest {
         val vilkårperiodeService = mockk<VilkårperiodeService>()
         val søknadService = mockk<SøknadService>()
         val vilkårService = mockk<VilkårService>()
+        val roahVilårService = mockk<ROAHVilkårService>()
         val vedtakService = mockk<VedtakService>()
         val behandlingVilkår =
             fakta?.let {
@@ -222,6 +224,7 @@ class InterntVedtakFlyttingMappingTest {
             søknadService = søknadService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
+            roahVilkårService = roahVilårService
         ).lagInterntVedtak(behandlingId)
     }
 

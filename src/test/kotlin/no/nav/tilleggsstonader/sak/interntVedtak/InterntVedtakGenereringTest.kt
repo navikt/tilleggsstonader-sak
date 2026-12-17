@@ -16,6 +16,7 @@ import no.nav.tilleggsstonader.sak.util.FileUtil.skrivTilFil
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -47,6 +48,7 @@ class InterntVedtakGenereringTest {
     private val faktaGrunnlagService = mockk<FaktaGrunnlagService>()
     private val barnService = mockk<BarnService>()
     private val vilkårService = mockk<VilkårService>()
+    private val roahVilkårService = mockk<ROAHVilkårService>()
     private val vedtakService = mockk<VedtakService>()
 
     val service =
@@ -59,6 +61,7 @@ class InterntVedtakGenereringTest {
             barnService = barnService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
+            roahVilkårService = roahVilkårService
         )
 
     @BeforeEach
@@ -109,10 +112,8 @@ class InterntVedtakGenereringTest {
 //            "BOUTGIFTER",
 //            "DAGLIG_REISE_TSO",
 //            "DAGLIG_REISE_TSR",
-//            "REISE_TIL_SAMLING_TSO",
-//            "REISE_TIL_SAMLING_TSR",
-            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
-            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
+            "REISE_TIL_SAMLING_TSO",
+            "REISE_TIL_SAMLING_TSR",
 //            "FLYTTING_TSO",
 //            "FLYTTING_TSR",
         ],
