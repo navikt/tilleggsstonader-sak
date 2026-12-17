@@ -201,6 +201,14 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
         IngenMålgruppeFlyttingTsr::class,
         name = "INGEN_MÅLGRUPPE_FLYTTING_TSR",
     ),
+    JsonSubTypes.Type(
+        ArbeidssøkerReiseArbeid::class,
+        name = "ARBEIDSSØKER_REISE_ARBEID",
+    ),
+    JsonSubTypes.Type(
+        IngenMålgruppeReiseArbeid::class,
+        name = "INGEN_MÅLGRUPPE_REISE_ARBEID",
+    ),
     failOnRepeatedNames = true,
 )
 sealed interface FaktaOgVurderingJson
