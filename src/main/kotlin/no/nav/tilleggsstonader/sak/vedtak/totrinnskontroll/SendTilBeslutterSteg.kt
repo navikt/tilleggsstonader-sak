@@ -10,7 +10,7 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.BehandlingSteg
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.brev.brevmottaker.BrevmottakereService
-import no.nav.tilleggsstonader.sak.brev.kjørelistebrev.KjørelisteBehandlingBrevRepository
+import no.nav.tilleggsstonader.sak.brev.kjørelistebrev.KjørelisteBehandlingBrevService
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.VedtaksbrevRepository
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
@@ -28,7 +28,7 @@ class SendTilBeslutterSteg(
     private val taskService: TaskService,
     private val behandlingService: BehandlingService,
     private val vedtaksbrevRepository: VedtaksbrevRepository,
-    private val kjørelisteBehandlingBrevRepository: KjørelisteBehandlingBrevRepository,
+    private val kjørelisteBehandlingBrevService: KjørelisteBehandlingBrevService,
     private val oppgaveService: OppgaveService,
     private val totrinnskontrollService: TotrinnskontrollService,
     private val brevmottakereService: BrevmottakereService,
@@ -53,6 +53,7 @@ class SendTilBeslutterSteg(
     ) {
         if (saksbehandling.erKjørelisteBehandling()) {
             brevmottakereService.hentEllerOpprettBrevmottakere(saksbehandling.id)
+            kjørelisteBehandlingBrevService.opprettMetadataHvisDetIkkeFinnes(saksbehandling.id)
         } else {
             validerBrevmottakere(saksbehandling)
         }
@@ -108,16 +109,7 @@ class SendTilBeslutterSteg(
     private fun validerSaksbehandlersignatur(saksbehandling: Saksbehandling) {
         if (saksbehandling.skalIkkeSendeBrev) return
 
-        if (saksbehandling.erKjørelisteBehandling()) {
-            val brev = kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id)
-            brukerfeilHvis(brev == null) {
-                "Brev må lagres før behandling kan sendes til beslutter"
-            }
-            brukerfeilHvis(brev.saksbehandlerIdent != SikkerhetContext.hentSaksbehandler()) {
-                "En annen saksbehandler har signert kjørelistebrevet"
-            }
-            return
-        }
+        if (saksbehandling.erKjørelisteBehandling()) return
 
         val vedtaksbrev = vedtaksbrevRepository.findByIdOrThrow(saksbehandling.id)
         brukerfeilHvis(vedtaksbrev.saksbehandlerIdent != SikkerhetContext.hentSaksbehandler()) {
