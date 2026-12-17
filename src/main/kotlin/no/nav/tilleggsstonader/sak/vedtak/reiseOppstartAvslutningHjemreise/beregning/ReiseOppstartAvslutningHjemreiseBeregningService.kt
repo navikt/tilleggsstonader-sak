@@ -158,9 +158,8 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
         )
     }
 
-    private fun beregnBelopForPrivatBil(grunnlag: BeregningsgrunnlagPrivatBil): BigDecimal {
-        return (grunnlag.kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
-    }
+    private fun beregnBelopForPrivatBil(grunnlag: BeregningsgrunnlagPrivatBil): BigDecimal =
+        (grunnlag.kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
 
     private fun FaktaPrivatBil.finnEkstrakostnader() =
         Ekstrakostnader(

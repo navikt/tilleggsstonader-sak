@@ -5,7 +5,6 @@ import no.nav.tilleggsstonader.kontrakter.felles.gjelderReiseOppstartAvslutningH
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
-import no.nav.tilleggsstonader.sak.behandling.fakta.FaktaROAHReise
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.FaktaGrunnlagService
@@ -77,7 +76,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.tilVilkårType
@@ -284,24 +282,19 @@ class InterntVedtakService(
                     slettetKommentar = vilkår.slettetKommentar,
                     fakta = mapVilkårFakta(vilkår.fakta),
                 )
-            }
-            .sortedWith(compareBy<VilkårInterntVedtak> { it.type }.thenBy { it.fødselsdatoBarn }.thenBy { it.fom })
+            }.sortedWith(compareBy<VilkårInterntVedtak> { it.type }.thenBy { it.fødselsdatoBarn }.thenBy { it.fom })
 
-
-    private fun hentOgMapROAHVilkår(
-        behandling: Saksbehandling
-    ): List<VilkårROAHInterntVedtak>? {
+    private fun hentOgMapROAHVilkår(behandling: Saksbehandling): List<VilkårROAHInterntVedtak>? {
         if (!behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
             return null
         }
         return roahVilkårService.hentOppfylteParaplyvilkår(behandlingId = behandling.id).map { it.tilVilkårROAHInterntVedtak() }
-
     }
 
     private fun VilkårMidlertidigBosted.tilVilkårROAHInterntVedtak(): VilkårROAHInterntVedtak =
         VilkårROAHInterntVedtak(
             midlertidigBosted = this.tilVilkårInterntVedtak(),
-            reiser = this.reiser.map { it.tilVilkårInterntVedtak(this.aktivitetId) }
+            reiser = this.reiser.map { it.tilVilkårInterntVedtak(this.aktivitetId) },
         )
 
     private fun VilkårMidlertidigBosted.tilVilkårInterntVedtak(): VilkårInterntVedtak =
@@ -317,7 +310,7 @@ class InterntVedtakService(
             fakta = mapVilkårFakta(fakta.mapTilVilkårFakta(aktivitetId)),
         )
 
-    private fun  VilkårReise.tilVilkårInterntVedtak(aktivitetId: VilkårperiodeGlobalId): VilkårInterntVedtak =
+    private fun VilkårReise.tilVilkårInterntVedtak(aktivitetId: VilkårperiodeGlobalId): VilkårInterntVedtak =
         VilkårInterntVedtak(
             type = fakta.typeReiseformål.tilVilkårType(),
             resultat = resultat,
@@ -327,12 +320,14 @@ class InterntVedtakService(
             tom = tom,
             utgift = null,
             slettetKommentar = slettetKommentar,
-            fakta = mapVilkårFakta(fakta.mapTilVilkårFakta(
-                reiseId = reiseId,
-                aktivitetId = aktivitetId
-            )),
+            fakta =
+                mapVilkårFakta(
+                    fakta.mapTilVilkårFakta(
+                        reiseId = reiseId,
+                        aktivitetId = aktivitetId,
+                    ),
+                ),
         )
-
 
     private fun mapDelvilkår(delvilkår: Delvilkår) =
         DelvilkårInterntVedtak(

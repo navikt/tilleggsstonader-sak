@@ -71,6 +71,7 @@ data class BeregningsgrunnlagPrivatBil(
     override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAH {
     override val transportmiddel = Transportmiddel.PRIVAT_BIL
+
     @get:JsonIgnore
     val kjøreutgift: BigDecimal get() = totalReiseavstand.multiply(sats)
 }
