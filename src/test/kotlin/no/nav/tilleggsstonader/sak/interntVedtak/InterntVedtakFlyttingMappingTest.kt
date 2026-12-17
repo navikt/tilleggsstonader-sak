@@ -224,7 +224,7 @@ class InterntVedtakFlyttingMappingTest {
             søknadService = søknadService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
-            roahVilkårService = roahVilårService
+            roahVilkårService = roahVilårService,
         ).lagInterntVedtak(behandlingId)
     }
 

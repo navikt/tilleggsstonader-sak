@@ -127,6 +127,7 @@
     },
     "flytting": null,
     "læremidler": null,
+    "reiseOppstartAvslutningHjemreise": null,
     "reiseTilSamling": null,
     "tilsynBarn": null
   },
@@ -267,6 +268,7 @@
       "tiltaksvariant": "GRUPPEAMO"
     } ]
   },
+  "roahVilkår": null,
   "søknad": {
     "mottattTidspunkt": "2025-01-01T00:00:00"
   },

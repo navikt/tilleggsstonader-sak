@@ -63,7 +63,7 @@ class InterntVedtakServiceTest {
     private val faktaGrunnlagService = mockk<FaktaGrunnlagService>()
     private val barnService = mockk<BarnService>()
     private val vilkårService = mockk<VilkårService>()
-    private val roahVilkårService =mockk<ROAHVilkårService>()
+    private val roahVilkårService = mockk<ROAHVilkårService>()
     private val vedtakService = mockk<VedtakService>()
 
     val service =

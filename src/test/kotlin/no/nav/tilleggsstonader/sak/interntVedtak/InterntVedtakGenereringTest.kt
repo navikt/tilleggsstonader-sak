@@ -16,7 +16,9 @@ import no.nav.tilleggsstonader.sak.util.FileUtil.skrivTilFil
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -61,7 +63,7 @@ class InterntVedtakGenereringTest {
             barnService = barnService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
-            roahVilkårService = roahVilkårService
+            roahVilkårService = roahVilkårService,
         )
 
     @BeforeEach
@@ -90,7 +92,8 @@ class InterntVedtakGenereringTest {
     fun `json til htmlify er riktig`(stønadstype: Stønadstype) {
         mock(stønadstype)
         val interntVedtak = service.lagInterntVedtak(behandlingId = behandlingId)
-        assertFileJsonIsEqual("interntVedtak/$stønadstype/internt_vedtak.json", interntVedtak)
+        val json = JsonMapperProvider.jsonMapper.readTree(JsonMapperProvider.jsonMapper.writeValueAsString(interntVedtak))
+        assertFileJsonIsEqual("interntVedtak/$stønadstype/internt_vedtak.json", json)
     }
 
     /**
@@ -107,15 +110,17 @@ class InterntVedtakGenereringTest {
         value = Stønadstype::class,
         names = [
             // Kommenter ut stønadstypene du ikke ønsker å generere internt vedtak for
-//            "BARNETILSYN",
-//            "LÆREMIDLER",
-//            "BOUTGIFTER",
-//            "DAGLIG_REISE_TSO",
-//            "DAGLIG_REISE_TSR",
+            "BARNETILSYN",
+            "LÆREMIDLER",
+            "BOUTGIFTER",
+            "DAGLIG_REISE_TSO",
+            "DAGLIG_REISE_TSR",
             "REISE_TIL_SAMLING_TSO",
             "REISE_TIL_SAMLING_TSR",
-//            "FLYTTING_TSO",
-//            "FLYTTING_TSR",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
+            "FLYTTING_TSO",
+            "FLYTTING_TSR",
         ],
     )
     fun `lag html og pdf`(stønadstype: Stønadstype) {
@@ -233,6 +238,8 @@ class InterntVedtakGenereringTest {
 
     private fun mockReiseOppstartAvslutningHjemreise(stønadstype: Stønadstype) {
         val data = InterntVedtakTestdata.ReiseOppstartAvslutningHjemreise
+        every { roahVilkårService.hentOppfylteParaplyvilkår(behandlingId) } returns
+            data.vilkår.tilParaplyvilkår().filter { it.resultat == Vilkårsresultat.OPPFYLT }
         every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
         every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
         every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata
