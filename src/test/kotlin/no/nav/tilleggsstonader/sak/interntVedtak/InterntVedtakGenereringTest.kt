@@ -16,7 +16,6 @@ import no.nav.tilleggsstonader.sak.util.FileUtil.skrivTilFil
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
@@ -238,8 +237,7 @@ class InterntVedtakGenereringTest {
 
     private fun mockReiseOppstartAvslutningHjemreise(stønadstype: Stønadstype) {
         val data = InterntVedtakTestdata.ReiseOppstartAvslutningHjemreise
-        every { roahVilkårService.hentOppfylteParaplyvilkår(behandlingId) } returns
-            data.vilkår.tilParaplyvilkår().filter { it.resultat == Vilkårsresultat.OPPFYLT }
+        every { roahVilkårService.hentParaplyvilkår(behandlingId) } returns data.vilkår.tilParaplyvilkår()
         every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
         every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
         every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata

@@ -224,6 +224,107 @@
       "type": "ROAH_OPPSTART_AVSLUTNING",
       "utgift": null
     } ]
+  }, {
+    "midlertidigBosted": {
+      "delvilkår": [ {
+        "resultat": "IKKE_OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": "Må bo borte",
+          "regel": "Må bruker midlertidig bo borte hjemmefra for å delta på aktiviteten?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn under 18 år som flytter med?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker barn som ikke har fullført 4. skoleår, som bor hjemme?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": "Sju hjemreiser på grunn av dokumentert behov",
+          "regel": "Har bruker dokumentert andre varige særskilte behov som gir rett på flere hjemreiser?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "antallHjemreiserOrdinærKvote": 7,
+        "begrunnelseAntallHjemreiser": "Sju hjemreiser på grunn av dokumentert behov",
+        "fraAdresse": "Adresse fra februar",
+        "tilAdresse": "Adresse til februar",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED"
+      },
+      "fom": "2025-02-01",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-28",
+      "type": "ROAH_MIDLERTIDIG_BOSTED_PERIODE",
+      "utgift": null
+    },
+    "reiser": [ {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": null,
+          "regel": "Har bruker utgifter til reisen?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker mulighet til å reise med offentlig transport?",
+          "svar": "Ja"
+        }, {
+          "begrunnelse": "Billett til oppstart",
+          "regel": "Har bruker dokumenterte utgifter til reisen?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "begrunnelse": "Billett til oppstart",
+        "nødvendigUtgift": {
+          "begrunnelse": "Dokumentert nødvendig",
+          "erUtgiftenNødvendig": "JA"
+        },
+        "reiseId": "801464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_OFFENTLIG_TRANSPORT",
+        "typeReiseformål": "OPPSTART",
+        "utgifterOffentligTransport": 425.5
+      },
+      "fom": "2025-02-03",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-03",
+      "type": "ROAH_OPPSTART_AVSLUTNING",
+      "utgift": null
+    }, {
+      "delvilkår": [ {
+        "resultat": "OPPFYLT",
+        "vurderinger": [ {
+          "begrunnelse": "Kvote brukt opp",
+          "regel": "Har bruker flere reiser igjen av ordinær kvote?",
+          "svar": "Nei"
+        }, {
+          "begrunnelse": null,
+          "regel": "Har bruker utgifter til reisen?",
+          "svar": "Ja"
+        } ]
+      } ],
+      "fakta": {
+        "aktivitetId": "02c86eca-36e5-451b-a22d-8501a0f7b8ee",
+        "reiseId": "701464ca-20dc-4f6c-b3e8-c83bd98b3e31",
+        "type": "REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT",
+        "typeReiseformål": "HJEMREISE"
+      },
+      "fom": "2025-02-12",
+      "fødselsdatoBarn": null,
+      "resultat": "IKKE_OPPFYLT",
+      "slettetKommentar": null,
+      "tom": "2025-02-15",
+      "type": "ROAH_HJEMREISE",
+      "utgift": null
+    } ]
   } ],
   "søknad": {
     "mottattTidspunkt": "2025-01-01T00:00:00"

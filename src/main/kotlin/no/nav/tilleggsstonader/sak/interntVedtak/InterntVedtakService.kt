@@ -288,7 +288,7 @@ class InterntVedtakService(
         if (!behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
             return null
         }
-        return roahVilkårService.hentOppfylteParaplyvilkår(behandlingId = behandling.id).map { it.tilVilkårROAHInterntVedtak() }
+        return roahVilkårService.hentParaplyvilkår(behandlingId = behandling.id).map { it.tilVilkårROAHInterntVedtak() }
     }
 
     private fun VilkårMidlertidigBosted.tilVilkårROAHInterntVedtak(): VilkårROAHInterntVedtak =
