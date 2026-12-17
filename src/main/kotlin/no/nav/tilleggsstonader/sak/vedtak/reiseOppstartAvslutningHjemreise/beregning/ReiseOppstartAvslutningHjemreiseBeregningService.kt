@@ -159,8 +159,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     }
 
     private fun beregnBelopForPrivatBil(grunnlag: BeregningsgrunnlagPrivatBil): BigDecimal {
-        val kjøreutgift = grunnlag.totalReiseavstand.multiply(grunnlag.sats)
-        return (kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
+        return (grunnlag.kjøreutgift + grunnlag.ekstrakostnader.totalsum).setScale(0, RoundingMode.HALF_UP)
     }
 
     private fun FaktaPrivatBil.finnEkstrakostnader() =
