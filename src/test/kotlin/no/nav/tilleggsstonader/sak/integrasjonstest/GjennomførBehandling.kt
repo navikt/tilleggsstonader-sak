@@ -133,6 +133,7 @@ private fun søknadForStønadstype(
     Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
     Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
     -> søknadROAH(ident = ident)
+    Stønadstype.REISE_ARBEID -> error("Testsøknad er ikke støttet for reise for å komme i arbeid")
 }
 
 fun IntegrationTest.gjennomførBehandlingsløp(

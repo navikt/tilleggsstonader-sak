@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vilkår.vilkårperiode
 
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
+import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.kontrakter.felles.gjelderReiseOppstartAvslutningHjemreise
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feilHvis
@@ -302,6 +303,12 @@ class VilkårperiodeService(
     }
 
     private fun validerFeatureTogglet(behandling: Saksbehandling) {
+        brukerfeilHvis(
+            behandling.stønadstype == Stønadstype.REISE_ARBEID &&
+                !unleashService.isEnabled(Toggle.KAN_BEHANDLE_REISE_ARBEID),
+        ) {
+            "Reise for å komme i arbeid er slått av."
+        }
         if (!behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
             return
         }

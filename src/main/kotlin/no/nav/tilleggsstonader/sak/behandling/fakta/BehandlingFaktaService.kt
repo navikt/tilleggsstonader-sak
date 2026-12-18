@@ -75,6 +75,7 @@ class BehandlingFaktaService(
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> hentFaktaDtoForReiseOppstartAvslutningHjemreise(behandlingId)
+            Stønadstype.REISE_ARBEID -> hentFaktaDtoForReiseArbeid(behandlingId)
         }
     }
 
@@ -225,6 +226,11 @@ class BehandlingFaktaService(
             flyttingDetaljer = søknad?.data?.flyttingDetaljer?.let { mapFlyttingDetaljer(it) },
             erRegistrertSomArbeidssøker = søknad?.data?.arbeidssøker?.erRegistrertSomArbeidssøker,
         )
+    }
+
+    private fun hentFaktaDtoForReiseArbeid(behandlingId: BehandlingId): BehandlingFaktaReiseArbeidDto {
+        val grunnlagsdata = faktaGrunnlagService.hentGrunnlagsdata(behandlingId)
+        return BehandlingFaktaReiseArbeidDto(arena = arenaFakta(grunnlagsdata))
     }
 
     private fun mapFlyttingDetaljer(detaljer: FlyttingDetaljer) =

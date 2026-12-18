@@ -95,6 +95,7 @@ object FaktaVurderingRepositoryTestdata {
                 Stønadstype.FLYTTING_TSO,
                 Stønadstype.FLYTTING_TSR,
                 -> error("Flytting har ikke aktivitetstype: $type")
+                Stønadstype.REISE_ARBEID -> error("Aktivitet er ikke støttet for reise for å komme i arbeid")
             }
 
         else ->

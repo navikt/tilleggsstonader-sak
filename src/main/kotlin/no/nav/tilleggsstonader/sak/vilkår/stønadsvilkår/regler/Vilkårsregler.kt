@@ -56,6 +56,7 @@ fun vilkårsreglerForStønad(stønadstype: Stønadstype): List<Vilkårsregel> =
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
         -> listOf(OppstartAvslutningRegel(), HjemreiseRegel(), MidlertidigBostedPeriodeRegel())
+        Stønadstype.REISE_ARBEID -> emptyList()
     }
 
 private val vilkårstyperPerStønad: Map<Stønadstype, Set<VilkårType>> =

@@ -147,18 +147,7 @@ class HåndterSøknadService(
      * Stønadstyper som ikke kan opprettes automatisk fra en journalpost, f.eks. fordi de foreløpig ikke
      * er togglet på i prod, skal heller ikke være valgbare når saksbehandler skal velge stønadstype manuelt.
      */
-    private fun finnTilgjengeligeStønadstyper(): List<Stønadstype> {
-        val utilgjengeligeStønadstyper = mutableSetOf<Stønadstype>()
-
-        if (!unleashService.isEnabled(Toggle.KAN_BEHANDLE_FLYTTING)) {
-            utilgjengeligeStønadstyper.addAll(Stønadstype.entries.filter { it.gjelderFlytting() })
-        }
-        if (!unleashService.isEnabled(Toggle.KAN_BEHANDLE_REISE_OPPSTART_AVSLUTNING_HJEMREISE)) {
-            utilgjengeligeStønadstyper.addAll(Stønadstype.entries.filter { it.gjelderReiseOppstartAvslutningHjemreise() })
-        }
-
-        return Stønadstype.entries - utilgjengeligeStønadstyper
-    }
+    private fun finnTilgjengeligeStønadstyper(): List<Stønadstype> = Stønadstype.entries.filter(::erSaksbehandlingSkruddPåForStønadstype)
 
     private fun finnStønadstypeForReiseTilSamling(journalpost: Journalpost) =
         bestemStønadstype(
@@ -332,6 +321,7 @@ class HåndterSøknadService(
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             ->
                 unleashService.isEnabled(Toggle.KAN_BEHANDLE_REISE_OPPSTART_AVSLUTNING_HJEMREISE)
+            Stønadstype.REISE_ARBEID -> false
         }
 
     private fun lagOppgavebeskrivelseForJournalføringsoppgave(journalpost: Journalpost): String {

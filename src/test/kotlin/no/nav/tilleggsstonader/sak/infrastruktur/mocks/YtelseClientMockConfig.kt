@@ -31,61 +31,68 @@ class YtelseClientMockConfig {
             every { client.hentYtelser(any()) } answers {
                 val request = firstArg<YtelsePerioderRequest>()
 
+                val iDag = LocalDate.now()
+                val omEnMåned = iDag.plusMonths(1)
+
                 val perioder =
                     request.typer
                         .mapNotNull { type ->
                             when (type) {
                                 TypeYtelsePeriode.DAGPENGER ->
                                     YtelsePeriode.Dagpenger(
-                                        fom = LocalDate.now(),
+                                        fom = iDag,
                                         tom = null,
                                         gjenståendeDagerFraTelleverk =
                                             GjenståendeDagerFraTelleverk(
-                                                dato = LocalDate.now(),
+                                                dato = iDag,
                                                 antallDager = 40,
                                             ),
                                     )
                                 TypeYtelsePeriode.ENSLIG_FORSØRGER ->
                                     YtelsePeriode.EnsligForsørger(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                         ensligForsørgerStønadstype = EnsligForsørgerStønadstype.OVERGANGSSTØNAD,
                                         erNyttRegelverk2026 = false,
                                     )
                                 TypeYtelsePeriode.AAP ->
                                     YtelsePeriode.AAP(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                         aapErFerdigAvklart = false,
                                     )
                                 TypeYtelsePeriode.OMSTILLINGSSTØNAD ->
                                     YtelsePeriode.Omstillingsstønad(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                     )
                                 TypeYtelsePeriode.TILTAKSPENGER_TPSAK ->
                                     YtelsePeriode.TiltakspengerTPSak(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                     )
                                 TypeYtelsePeriode.TILTAKSPENGER_ARENA ->
                                     YtelsePeriode.TiltakspengerArena(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                     )
                                 TypeYtelsePeriode.AKTIVITETSPENGER ->
                                     YtelsePeriode.Aktivitetspenger(
-                                        fom = LocalDate.now(),
-                                        tom = LocalDate.now(),
+                                        fom = iDag,
+                                        tom = omEnMåned,
                                     )
-                                TypeYtelsePeriode.ARBEIDSSØKER -> null
+                                TypeYtelsePeriode.ARBEIDSSØKER ->
+                                    YtelsePeriode.Arbeidssøker(
+                                        fom = iDag,
+                                        tom = omEnMåned,
+                                    )
                             }
                         }.toMutableList()
                 if (request.typer.contains(TypeYtelsePeriode.AAP)) {
                     perioder +=
                         YtelsePeriode.AAP(
-                            fom = LocalDate.now().plusDays(1),
-                            tom = LocalDate.now().plusDays(1),
+                            fom = iDag.plusDays(1),
+                            tom = omEnMåned.plusDays(1),
                             aapErFerdigAvklart = true,
                         )
                 }

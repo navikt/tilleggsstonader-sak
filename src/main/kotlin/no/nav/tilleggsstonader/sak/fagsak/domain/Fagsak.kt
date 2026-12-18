@@ -23,6 +23,7 @@ data class Fagsaker(
     val reiseOppstartAvslutningHjemreiseTsr: Fagsak? = fagsaker[Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR]
     val flyttingTso: Fagsak? = fagsaker[Stønadstype.FLYTTING_TSO]
     val flyttingTsr: Fagsak? = fagsaker[Stønadstype.FLYTTING_TSR]
+    val reiseArbeid: Fagsak? = fagsaker[Stønadstype.REISE_ARBEID]
 
     fun alleFagsaker() = fagsaker.values
 

@@ -140,6 +140,7 @@ class InterntVedtakGenereringTest {
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> TODO("mockReiseOppstartAvslutningHjemreise")
+            Stønadstype.REISE_ARBEID -> error("Internt vedtak er ikke støttet for reise for å komme i arbeid")
         }
     }
 

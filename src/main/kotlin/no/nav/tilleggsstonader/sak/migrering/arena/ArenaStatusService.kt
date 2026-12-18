@@ -76,7 +76,9 @@ class ArenaStatusService(
             Stønadstype.FLYTTING_TSO -> false
             Stønadstype.FLYTTING_TSR -> false
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> false
-            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> false
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            Stønadstype.REISE_ARBEID,
+            -> false
         }
 
     private fun harBehandlingSomIkkeErHenlagt(fagsak: Fagsak): Boolean {
@@ -131,5 +133,6 @@ class ArenaStatusService(
             14621,
             16743,
             21334,
+            31685,
         )
 }

@@ -9,6 +9,9 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.IntegrationTest
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
+import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
+import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockIsEnabled
+import no.nav.tilleggsstonader.sak.integrasjonstest.Testklient
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.SøknadService
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.SøknadDagligReise
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.domain.SøknadFlytting
@@ -46,8 +49,20 @@ class OpprettDummyBehandlingControllerTest : IntegrationTest() {
 
     @AfterEach
     override fun tearDown() {
+        super.tearDown()
         BrukerContextUtil.clearBrukerContext()
         MDC.remove(MDCConstants.MDC_CALL_ID)
+    }
+
+    @Test
+    fun `reise for å komme i arbeid kan ikke opprettes når flagget er av`() {
+        unleashService.mockIsEnabled(Toggle.KAN_BEHANDLE_REISE_ARBEID, value = false)
+        val request = TestBehandlingRequest(FnrGenerator.generer(1 januar 2000), Stønadstype.REISE_ARBEID)
+
+        Testklient(this)
+            .post("/api/test/opprett-behandling", request)
+            .expectStatus()
+            .isBadRequest
     }
 
     @Test

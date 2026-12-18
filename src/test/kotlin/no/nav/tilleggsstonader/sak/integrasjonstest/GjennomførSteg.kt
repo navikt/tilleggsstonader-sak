@@ -307,6 +307,7 @@ fun IntegrationTest.gjennomførBeregningStegKall(
                                 InnvilgelseReiseOppstartAvslutningHjemreiseTsrRequest(
                                     vedtaksperioder = vedtaksperioder,
                                 )
+                            Stønadstype.REISE_ARBEID -> error("Innvilgelse er ikke støttet for reise for å komme i arbeid")
                         },
                 )
         }
@@ -362,6 +363,7 @@ fun IntegrationTest.gjennomførBeregningStegKall(
                             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
                             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
                             -> TODO("AvslagReiseOppstartAvslutningHjemreiseRequest")
+                            Stønadstype.REISE_ARBEID -> error("Avslag er ikke støttet for reise for å komme i arbeid")
                         },
                 )
 
@@ -419,6 +421,7 @@ fun IntegrationTest.gjennomførBeregningStegKall(
                             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
                             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
                             -> TODO("OpphørReiseOppstartAvslutningHjemreiseRequest")
+                            Stønadstype.REISE_ARBEID -> error("Opphør er ikke støttet for reise for å komme i arbeid")
                         },
                 )
     }

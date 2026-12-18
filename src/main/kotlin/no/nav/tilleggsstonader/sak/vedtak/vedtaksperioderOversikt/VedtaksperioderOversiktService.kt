@@ -101,6 +101,7 @@ class VedtaksperioderOversiktService(
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> TODO()
+            Stønadstype.REISE_ARBEID -> error("Vedtaksperioder er ikke støttet for reise for å komme i arbeid")
         }
     }
 
