@@ -51,6 +51,20 @@ spotless {
         jackson()
             .feature("ORDER_MAP_ENTRIES_BY_KEYS", true)
     }
+    format("html") {
+        target("src/test/resources/**/*.html")
+        // Htmlify generates a div inside a p in this fixture, which Prettier cannot parse.
+        targetExclude("src/test/resources/privatBil/kjoreliste_behandling_brev.html")
+        prettier("3.8.1")
+            .config(
+                mapOf(
+                    "htmlWhitespaceSensitivity" to "strict",
+                    "embeddedLanguageFormatting" to "off",
+                    "printWidth" to 120,
+                    "tabWidth" to 4,
+                ),
+            )
+    }
 }
 
 configurations.all {
