@@ -252,7 +252,9 @@ class DagligReisePiggdekkVilkårServiceTest {
     fun `skal feile når ja-svar mangler fakta`() {
         val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns emptyList()
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns
+            listOf(privatBilVilkår(behandling.id, aktivitet.fom, aktivitet.tom, aktivitet.globalId))
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
 
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy { service.opprettNyttVilkår(lagreVilkår.copy(fakta = null), behandling.id) }
@@ -265,7 +267,9 @@ class DagligReisePiggdekkVilkårServiceTest {
     fun `skal feile når nei-svar har fakta`() {
         val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns emptyList()
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns
+            listOf(privatBilVilkår(behandling.id, aktivitet.fom, aktivitet.tom, aktivitet.globalId))
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
         val neiMedFakta =
             lagreVilkår.copy(
                 svar =

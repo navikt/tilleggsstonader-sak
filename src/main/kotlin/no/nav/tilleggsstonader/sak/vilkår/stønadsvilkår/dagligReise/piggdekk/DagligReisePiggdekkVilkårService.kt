@@ -1,6 +1,5 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 
-import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvisIkke
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
@@ -22,8 +21,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårReposit
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SlettVilkårRequest
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.evalutation.RegelEvaluering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.mapping.ByggVilkårFraSvar
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReisePiggdekkRegel
@@ -52,7 +49,6 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
-        validerFaktaMotSvar(nyttVilkår)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
         validerAktivitet(nyttVilkår, behandlingId)
 
@@ -70,7 +66,6 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
-        validerFaktaMotSvar(nyttVilkår)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
         validerAktivitet(nyttVilkår, behandlingId)
 
@@ -188,26 +183,5 @@ class DagligReisePiggdekkVilkårService(
         val fakta = nyttVilkår.fakta ?: return
         val aktivitet = vilkårperiodeService.hentAktivitet(fakta.aktivitetId, behandlingId)
         VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
-    }
-
-    private fun validerFaktaMotSvar(nyttVilkår: LagreVilkårDagligReisePiggdekk) {
-        val svar =
-            nyttVilkår
-                .svar[RegelId.HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT]
-                ?.svar
-
-        if (svar == SvarId.JA) {
-            val fakta = nyttVilkår.fakta
-            brukerfeilHvis(fakta == null) {
-                "Aktivitet, type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift"
-            }
-            brukerfeilHvisIkke(fakta.vurderingBilligsteOblat.isNotBlank()) {
-                "Vurdering av billigste oblatalternativ må settes når bruker har nødvendige utgifter til piggdekkavgift"
-            }
-        } else {
-            brukerfeilHvis(nyttVilkår.fakta != null) {
-                "Fakta for piggdekkavgift skal ikke fylles ut når bruker ikke har nødvendige utgifter"
-            }
-        }
     }
 }

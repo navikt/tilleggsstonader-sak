@@ -9,7 +9,6 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Delvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
-import java.math.BigDecimal
 import java.time.LocalDate
 
 data class VilkårDagligReisePiggdekk(
@@ -27,17 +26,21 @@ data class VilkårDagligReisePiggdekk(
     Mergeable<LocalDate, VilkårDagligReisePiggdekk> {
     init {
         validatePeriode()
-        validerBeløp()
+        validerFaktaMotResultat()
     }
 
     override fun merge(other: VilkårDagligReisePiggdekk): VilkårDagligReisePiggdekk =
         this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))
 
-    private fun validerBeløp() {
-        val beløp = fakta?.beløp ?: return
-
-        brukerfeilHvis(beløp <= BigDecimal.ZERO) {
-            "Beløp for piggdekkavgift må være større enn 0"
+    private fun validerFaktaMotResultat() {
+        if (resultat == Vilkårsresultat.OPPFYLT) {
+            brukerfeilHvis(fakta == null) {
+                "Aktivitet, type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift"
+            }
+        } else {
+            brukerfeilHvis(fakta != null) {
+                "Fakta for piggdekkavgift skal ikke fylles ut når bruker ikke har nødvendige utgifter"
+            }
         }
     }
 }
