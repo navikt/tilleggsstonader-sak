@@ -12,8 +12,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelstrukturD
 class VilkårDagligReisePiggdekkKall(
     private val testklient: Testklient,
 ) {
-    fun hentVilkår(behandlingId: BehandlingId): List<VilkårDagligReisePiggdekkDto> =
-        apiRespons.hentVilkår(behandlingId).expectOkWithBody()
+    fun hentVilkår(behandlingId: BehandlingId): List<VilkårDagligReisePiggdekkDto> = apiRespons.hentVilkår(behandlingId).expectOkWithBody()
 
     fun opprettVilkår(
         behandlingId: BehandlingId,
