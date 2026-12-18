@@ -33,3 +33,8 @@ Slice tests exercise one layer and run faster than full integration tests.
 ## Run tests
 
 Use the repo's test command, for example `./gradlew test` for a Gradle repo.
+
+## Filtered test runs and snapshots
+
+- A filter can make `RunCucumberTest` report “did not discover any tests” if it selects no Cucumber tests. Verify that the selected tests actually ran, and investigate any other failures.
+- After running snapshot tests with `SKRIV_TIL_FIL=true`, run `./gradlew spotlessApply` to format the generated resources.
