@@ -2,8 +2,8 @@ package no.nav.tilleggsstonader.sak.vedtak.dagligReise.beregning
 
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
@@ -24,7 +24,7 @@ class DagligReiseBeregningService(
     private val dagligReiseVedtaksperioderValideringService: DagligReiseVedtaksperioderValideringService,
     private val offentligTransportBeregningService: OffentligTransportBeregningService,
     private val privatBilRammevedtakBeregningService: PrivatBilRammevedtakBeregningService,
-    private val arbeidsfordelingService: ArbeidsfordelingService,
+    private val oppfølgingskontorService: OppfølgingskontorService,
     private val vedtakService: VedtakService,
 ) {
     fun beregnOffentligTransportOgRammevedtak(
@@ -48,7 +48,7 @@ class DagligReiseBeregningService(
 
         val brukersNavKontor =
             if (behandling.stønadstype == Stønadstype.DAGLIG_REISE_TSR) {
-                arbeidsfordelingService.hentBrukersNavKontor(behandling.ident).finnNåværendeNavKontor().id
+                oppfølgingskontorService.hentOppfølgingskontoropplysninger(behandling.ident).hentKontorForUtbetaling().id
             } else {
                 null
             }

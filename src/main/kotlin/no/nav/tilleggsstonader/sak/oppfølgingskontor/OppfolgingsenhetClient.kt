@@ -1,4 +1,4 @@
-package no.nav.tilleggsstonader.sak.arbeidsfordeling
+package no.nav.tilleggsstonader.sak.oppfølgingskontor
 
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.log.SecureLogger.secureLogger
