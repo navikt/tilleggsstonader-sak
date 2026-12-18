@@ -36,6 +36,7 @@ enum class RegelId(
     KAN_REISE_MED_OFFENTLIG_TRANSPORT("Kan søker benytte seg av offentlig transport?"),
     KAN_KJØRE_MED_EGEN_BIL("Kan søker benytte privat bil?"),
     KAN_REISE_MED_TAXI("Kan søker benytte seg av taxi?"),
+    HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT("Har bruker nødvendige utgifter til piggdekkavgift?"),
 
     // REISE TIL SAMLING
     HAR_UTGIFTER_TIL_REISEN("Har bruker utgifter til reisen?"),
