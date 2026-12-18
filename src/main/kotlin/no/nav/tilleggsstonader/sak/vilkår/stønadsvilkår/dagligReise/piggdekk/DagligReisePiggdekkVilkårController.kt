@@ -102,7 +102,7 @@ class DagligReisePiggdekkVilkårController(
     }
 
     private fun VilkårDagligReisePiggdekk.tilDtoMedAktivitetType(): VilkårDagligReisePiggdekkDto {
-        val aktivitet = vilkårperiodeService.hentAktivitet(fakta.aktivitetId, behandlingId)
+        val aktivitet = fakta?.let { vilkårperiodeService.hentAktivitet(it.aktivitetId, behandlingId) }
         return tilDto(
             aktivitetType =
                 aktivitet

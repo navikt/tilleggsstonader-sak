@@ -513,7 +513,6 @@ class InterntVedtakService(
                     vurderingBilligsteOblat = fakta.vurderingBilligsteOblat,
                     typeOblat = fakta.typeOblat,
                     beløp = fakta.beløp,
-                    begrunnelse = fakta.begrunnelse,
                 )
 
             is FaktaReiseTilSamlingOffentligTransport ->

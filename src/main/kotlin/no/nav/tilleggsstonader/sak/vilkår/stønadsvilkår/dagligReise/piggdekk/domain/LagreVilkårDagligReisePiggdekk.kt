@@ -9,5 +9,5 @@ data class LagreVilkårDagligReisePiggdekk(
     override val fom: LocalDate,
     override val tom: LocalDate,
     val svar: Map<RegelId, SvarOgBegrunnelse>,
-    val fakta: FaktaDagligReisePiggdekk,
+    val fakta: FaktaDagligReisePiggdekk?,
 ) : Periode<LocalDate>

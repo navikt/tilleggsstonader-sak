@@ -7,7 +7,6 @@ import java.math.BigDecimal
 data class FaktaDagligReisePiggdekk(
     val aktivitetId: VilkårperiodeGlobalId,
     val vurderingBilligsteOblat: String,
-    val typeOblat: TypeOblat?,
-    val beløp: BigDecimal?,
-    val begrunnelse: String?,
+    val typeOblat: TypeOblat,
+    val beløp: BigDecimal,
 )

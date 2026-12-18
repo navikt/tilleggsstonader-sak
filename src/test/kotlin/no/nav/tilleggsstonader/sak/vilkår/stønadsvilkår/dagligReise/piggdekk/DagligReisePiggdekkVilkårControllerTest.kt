@@ -38,25 +38,25 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val nyttVilkår = lagrePiggdekkDto(aktivitetId, fom = 10 januar 2026, tom = 20 januar 2026, beløp = BigDecimal("900"))
 
         val opprettet = kall.vilkårDagligReisePiggdekk.opprettVilkår(behandlingContext.behandlingId, nyttVilkår)
-        assertThat(opprettet.fakta.aktivitetId).isEqualTo(aktivitetId)
-        assertThat(opprettet.fakta.aktivitetType).isEqualTo("TILTAK")
-        assertThat(opprettet.fakta.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
-        assertThat(opprettet.fakta.beløp).isEqualByComparingTo(BigDecimal("900"))
+        assertThat(opprettet.fakta?.aktivitetId).isEqualTo(aktivitetId)
+        assertThat(opprettet.fakta?.aktivitetType).isEqualTo("TILTAK")
+        assertThat(opprettet.fakta?.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
+        assertThat(opprettet.fakta?.beløp).isEqualByComparingTo(BigDecimal("900"))
 
         val oppdatertDto =
             nyttVilkår.copy(
                 fakta =
-                    nyttVilkår.fakta.copy(
+                    nyttVilkår.fakta!!.copy(
                         typeOblat = TypeOblat.MÅNEDSOBLAT,
                         beløp = BigDecimal("1200"),
                     ),
             )
         val oppdatert = kall.vilkårDagligReisePiggdekk.oppdaterVilkår(oppdatertDto, opprettet.id, behandlingContext.behandlingId)
-        assertThat(oppdatert.fakta.typeOblat).isEqualTo(TypeOblat.MÅNEDSOBLAT)
-        assertThat(oppdatert.fakta.beløp).isEqualByComparingTo(BigDecimal("1200"))
+        assertThat(oppdatert.fakta?.typeOblat).isEqualTo(TypeOblat.MÅNEDSOBLAT)
+        assertThat(oppdatert.fakta?.beløp).isEqualByComparingTo(BigDecimal("1200"))
         val gjenlest = kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId).single()
-        assertThat(gjenlest.fakta.aktivitetId).isEqualTo(aktivitetId)
-        assertThat(gjenlest.fakta.aktivitetType).isEqualTo(opprettet.fakta.aktivitetType)
+        assertThat(gjenlest.fakta?.aktivitetId).isEqualTo(aktivitetId)
+        assertThat(gjenlest.fakta?.aktivitetType).isEqualTo(opprettet.fakta?.aktivitetType)
 
         val slettet =
             kall.vilkårDagligReisePiggdekk.slettVilkår(
@@ -65,7 +65,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                 dto = SlettVilkårRequestDto(),
             )
         assertThat(slettet.slettetPermanent).isTrue
-        assertThat(slettet.vilkår.fakta.aktivitetId).isEqualTo(aktivitetId)
+        assertThat(slettet.vilkår.fakta?.aktivitetId).isEqualTo(aktivitetId)
         assertThat(kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId)).isEmpty()
     }
 
@@ -75,18 +75,17 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
         val aktivitetId = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
-        val gyldigVilkår = lagrePiggdekkDto(aktivitetId, fom, tom, BigDecimal("900"))
+        val gyldigFakta = lagrePiggdekkDto(aktivitetId, fom, tom, BigDecimal("900")).let { it to it.fakta!! }
         val forespørselUtenAktivitet =
             mapOf(
                 "fom" to fom.toString(),
                 "tom" to tom.toString(),
-                "svar" to gyldigVilkår.svar,
+                "svar" to gyldigFakta.first.svar,
                 "fakta" to
                     mapOf(
-                        "typeOblat" to gyldigVilkår.fakta.typeOblat,
-                        "beløp" to gyldigVilkår.fakta.beløp,
-                        "vurderingBilligsteOblat" to gyldigVilkår.fakta.vurderingBilligsteOblat,
-                        "begrunnelse" to gyldigVilkår.fakta.begrunnelse,
+                        "typeOblat" to gyldigFakta.second.typeOblat,
+                        "beløp" to gyldigFakta.second.beløp,
+                        "vurderingBilligsteOblat" to gyldigFakta.second.vurderingBilligsteOblat,
                     ),
             )
 
@@ -114,7 +113,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
     }
 
     @Test
-    fun `skal kunne lagre piggdekkvilkår med nei-svar uten oblatfelter`() {
+    fun `skal kunne lagre piggdekkvilkår med nei-svar uten fakta`() {
         val fom = 1 januar 2026
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
@@ -127,16 +126,13 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                 tom = 20 januar 2026,
                 beløp = null,
                 svarId = SvarId.NEI,
-                vurderingBilligsteOblat = "",
-                typeOblat = null,
                 begrunnelse = "Ikke nødvendig utgift",
             )
 
         val opprettet = kall.vilkårDagligReisePiggdekk.opprettVilkår(behandlingContext.behandlingId, nyttVilkår)
 
         assertThat(opprettet.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
-        assertThat(opprettet.fakta.typeOblat).isNull()
-        assertThat(opprettet.fakta.beløp).isNull()
+        assertThat(opprettet.fakta).isNull()
     }
 
     private fun opprettDagligReiseBehandling(
@@ -219,7 +215,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         beløp: BigDecimal?,
         svarId: SvarId = SvarId.JA,
         vurderingBilligsteOblat: String = "Sesongoblat er billigst",
-        typeOblat: TypeOblat? = TypeOblat.SESONGOBLAT,
+        typeOblat: TypeOblat = TypeOblat.SESONGOBLAT,
         begrunnelse: String = "Nødvendig utgift knyttet til vinterkjøring",
     ) = LagreVilkårDagligReisePiggdekkDto(
         fom = fom,
@@ -233,12 +229,13 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                     ),
             ),
         fakta =
-            FaktaDagligReisePiggdekkDto(
-                aktivitetId = aktivitetId,
-                vurderingBilligsteOblat = vurderingBilligsteOblat,
-                typeOblat = typeOblat,
-                beløp = beløp,
-                begrunnelse = begrunnelse,
-            ),
+            beløp?.let {
+                FaktaDagligReisePiggdekkDto(
+                    aktivitetId = aktivitetId,
+                    vurderingBilligsteOblat = vurderingBilligsteOblat,
+                    typeOblat = typeOblat,
+                    beløp = it,
+                )
+            },
     )
 }

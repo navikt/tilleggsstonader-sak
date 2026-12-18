@@ -37,16 +37,16 @@ object VilkårDagligReisePiggdekkMapper {
             status = this.status,
             type = VilkårType.DAGLIG_REISE_PIGGDEKK,
             delvilkårwrapper = DelvilkårWrapper(this.delvilkårsett),
-            fakta = this.fakta.mapTilVilkårFakta(),
+            fakta = this.fakta?.mapTilVilkårFakta(),
             opphavsvilkår = null,
             erFremtidigUtgift = false,
             gitVersjon = Applikasjonsversjon.versjon,
         )
 
-    private fun VilkårFakta?.mapTilFaktaDagligReisePiggdekk(): FaktaDagligReisePiggdekk =
+    private fun VilkårFakta?.mapTilFaktaDagligReisePiggdekk(): FaktaDagligReisePiggdekk? =
         when (this) {
             is FaktaDagligReisePiggdekkDb -> this.mapTilFakta()
-            null -> feil("Fakta skal aldri være null for daglig reise piggdekk")
+            null -> null
             else -> feil("Ugyldig fakta for daglig reise piggdekk")
         }
 
@@ -56,7 +56,6 @@ object VilkårDagligReisePiggdekkMapper {
             vurderingBilligsteOblat = this.vurderingBilligsteOblat,
             typeOblat = this.typeOblat,
             beløp = this.beløp,
-            begrunnelse = this.begrunnelse,
         )
 
     private fun FaktaDagligReisePiggdekk.mapTilVilkårFakta() =
@@ -65,6 +64,5 @@ object VilkårDagligReisePiggdekkMapper {
             vurderingBilligsteOblat = this.vurderingBilligsteOblat,
             typeOblat = this.typeOblat,
             beløp = this.beløp,
-            begrunnelse = this.begrunnelse,
         )
 }

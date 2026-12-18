@@ -10,13 +10,13 @@ data class LagreVilkårDagligReisePiggdekkDto(
     val fom: LocalDate,
     val tom: LocalDate,
     val svar: Map<RegelId, SvarOgBegrunnelseDto>,
-    val fakta: FaktaDagligReisePiggdekkDto,
+    val fakta: FaktaDagligReisePiggdekkDto?,
 ) : LagreVilkår {
     fun tilDomene() =
         LagreVilkårDagligReisePiggdekk(
             fom = fom,
             tom = tom,
             svar = svar.mapValues { it.value.tilDomene() },
-            fakta = fakta.tilDomene(),
+            fakta = fakta?.tilDomene(),
         )
 }

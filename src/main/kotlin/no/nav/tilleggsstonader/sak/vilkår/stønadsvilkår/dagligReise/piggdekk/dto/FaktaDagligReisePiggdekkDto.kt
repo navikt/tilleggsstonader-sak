@@ -8,9 +8,8 @@ import java.math.BigDecimal
 data class FaktaDagligReisePiggdekkDto(
     val aktivitetId: VilkårperiodeGlobalId,
     val vurderingBilligsteOblat: String,
-    val typeOblat: TypeOblat?,
-    val beløp: BigDecimal?,
-    val begrunnelse: String?,
+    val typeOblat: TypeOblat,
+    val beløp: BigDecimal,
     val aktivitetType: String? = null,
 ) {
     fun tilDomene() =
@@ -19,6 +18,5 @@ data class FaktaDagligReisePiggdekkDto(
             vurderingBilligsteOblat = vurderingBilligsteOblat,
             typeOblat = typeOblat,
             beløp = beløp,
-            begrunnelse = begrunnelse,
         )
 }

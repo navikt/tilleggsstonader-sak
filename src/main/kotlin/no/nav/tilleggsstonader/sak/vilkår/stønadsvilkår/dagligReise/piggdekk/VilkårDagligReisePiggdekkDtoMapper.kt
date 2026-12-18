@@ -18,7 +18,7 @@ object VilkårDagligReisePiggdekkDtoMapper {
             resultat = this.resultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
-            fakta = this.fakta.tilDto(aktivitetType),
+            fakta = this.fakta?.tilDto(aktivitetType),
             slettetKommentar = this.slettetKommentar,
         )
 
@@ -28,7 +28,6 @@ object VilkårDagligReisePiggdekkDtoMapper {
             vurderingBilligsteOblat = vurderingBilligsteOblat,
             typeOblat = typeOblat,
             beløp = beløp,
-            begrunnelse = begrunnelse,
             aktivitetType = aktivitetType,
         )
 }

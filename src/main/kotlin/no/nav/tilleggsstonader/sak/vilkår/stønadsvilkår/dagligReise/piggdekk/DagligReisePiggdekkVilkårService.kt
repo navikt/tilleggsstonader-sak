@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvisIkke
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
@@ -51,9 +52,9 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
+        validerFaktaMotSvar(nyttVilkår)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
         validerAktivitet(nyttVilkår, behandlingId)
-        validerFaktaMotSvar(nyttVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
         val lagretVilkår = vilkårRepository.insert(vilkår.mapTilVilkår())
@@ -69,9 +70,9 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
+        validerFaktaMotSvar(nyttVilkår)
         validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
         validerAktivitet(nyttVilkår, behandlingId)
-        validerFaktaMotSvar(nyttVilkår)
 
         val eksisterendeVilkår =
             vilkårRepository
@@ -152,25 +153,31 @@ class DagligReisePiggdekkVilkårService(
         nyttVilkår: LagreVilkårDagligReisePiggdekk,
         behandlingId: BehandlingId,
     ) {
-        val privateBilPerioder =
+        val privatBilVilkår =
             vilkårRepository
                 .findByBehandlingId(behandlingId)
                 .filter { it.type == VilkårType.DAGLIG_REISE && it.status != VilkårStatus.SLETTET }
                 .filter { it.fakta is FaktaDagligReisePrivatBil }
 
-        brukerfeilHvisIkke(privateBilPerioder.isNotEmpty()) {
+        brukerfeilHvisIkke(privatBilVilkår.isNotEmpty()) {
             "Det finnes ingen aktive privatbil-vilkår å knytte piggdekkavgiften til"
         }
 
+        val aktivitetId = nyttVilkår.fakta?.aktivitetId
         brukerfeilHvisIkke(
-            privateBilPerioder.any {
+            privatBilVilkår.any {
                 val fom = requireNotNull(it.fom) { "Forventer fom på daglig reise-vilkår ${it.id}" }
                 val tom = requireNotNull(it.tom) { "Forventer tom på daglig reise-vilkår ${it.id}" }
-                (it.fakta as? FaktaDagligReisePrivatBil)?.aktivitetId == nyttVilkår.fakta.aktivitetId &&
-                    nyttVilkår.fom >= fom && nyttVilkår.tom <= tom
+                val gjelderAktivitet =
+                    aktivitetId == null || (it.fakta as? FaktaDagligReisePrivatBil)?.aktivitetId == aktivitetId
+                gjelderAktivitet && nyttVilkår.fom >= fom && nyttVilkår.tom <= tom
             },
         ) {
-            "Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten"
+            if (aktivitetId == null) {
+                "Perioden for piggdekkavgift må være innenfor en privatbilperiode"
+            } else {
+                "Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten"
+            }
         }
     }
 
@@ -178,7 +185,8 @@ class DagligReisePiggdekkVilkårService(
         nyttVilkår: LagreVilkårDagligReisePiggdekk,
         behandlingId: BehandlingId,
     ) {
-        val aktivitet = vilkårperiodeService.hentAktivitet(nyttVilkår.fakta.aktivitetId, behandlingId)
+        val fakta = nyttVilkår.fakta ?: return
+        val aktivitet = vilkårperiodeService.hentAktivitet(fakta.aktivitetId, behandlingId)
         VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
     }
 
@@ -189,14 +197,16 @@ class DagligReisePiggdekkVilkårService(
                 ?.svar
 
         if (svar == SvarId.JA) {
-            brukerfeilHvisIkke(nyttVilkår.fakta.typeOblat != null) {
-                "Type oblat må settes når bruker har nødvendige utgifter til piggdekkavgift"
+            val fakta = nyttVilkår.fakta
+            brukerfeilHvis(fakta == null) {
+                "Aktivitet, type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift"
             }
-            brukerfeilHvisIkke(nyttVilkår.fakta.beløp != null) {
-                "Beløp må settes når bruker har nødvendige utgifter til piggdekkavgift"
-            }
-            brukerfeilHvisIkke(nyttVilkår.fakta.vurderingBilligsteOblat.isNotBlank()) {
+            brukerfeilHvisIkke(fakta.vurderingBilligsteOblat.isNotBlank()) {
                 "Vurdering av billigste oblatalternativ må settes når bruker har nødvendige utgifter til piggdekkavgift"
+            }
+        } else {
+            brukerfeilHvis(nyttVilkår.fakta != null) {
+                "Fakta for piggdekkavgift skal ikke fylles ut når bruker ikke har nødvendige utgifter"
             }
         }
     }

@@ -21,7 +21,7 @@ data class VilkårDagligReisePiggdekk(
     val resultat: Vilkårsresultat,
     val status: VilkårStatus?,
     val delvilkårsett: List<Delvilkår>,
-    val fakta: FaktaDagligReisePiggdekk,
+    val fakta: FaktaDagligReisePiggdekk?,
     val slettetKommentar: String? = null,
 ) : Periode<LocalDate>,
     Mergeable<LocalDate, VilkårDagligReisePiggdekk> {
@@ -34,7 +34,7 @@ data class VilkårDagligReisePiggdekk(
         this.copy(fom = minOf(this.fom, other.fom), tom = maxOf(this.tom, other.tom))
 
     private fun validerBeløp() {
-        val beløp = fakta.beløp ?: return
+        val beløp = fakta?.beløp ?: return
 
         brukerfeilHvis(beløp <= BigDecimal.ZERO) {
             "Beløp for piggdekkavgift må være større enn 0"

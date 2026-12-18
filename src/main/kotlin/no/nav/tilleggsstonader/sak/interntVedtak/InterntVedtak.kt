@@ -186,9 +186,8 @@ data class VilkårFaktaPrivatBilInterntVedtak(
 
 data class VilkårFaktaDagligReisePiggdekkInterntVedtak(
     val vurderingBilligsteOblat: String,
-    val typeOblat: TypeOblat?,
-    val beløp: BigDecimal?,
-    val begrunnelse: String?,
+    val typeOblat: TypeOblat,
+    val beløp: BigDecimal,
 ) : VilkårFaktaInterntVedtak {
     override val type = TypeVilkårFakta.DAGLIG_REISE_PIGGDEKK
 }

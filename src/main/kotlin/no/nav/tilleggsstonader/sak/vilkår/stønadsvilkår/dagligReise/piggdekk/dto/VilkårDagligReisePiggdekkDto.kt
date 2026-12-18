@@ -17,6 +17,6 @@ data class VilkårDagligReisePiggdekkDto(
     val resultat: Vilkårsresultat,
     val status: VilkårStatus?,
     val delvilkårsett: List<DelvilkårDto>,
-    val fakta: FaktaDagligReisePiggdekkDto,
+    val fakta: FaktaDagligReisePiggdekkDto?,
     val slettetKommentar: String? = null,
 )
