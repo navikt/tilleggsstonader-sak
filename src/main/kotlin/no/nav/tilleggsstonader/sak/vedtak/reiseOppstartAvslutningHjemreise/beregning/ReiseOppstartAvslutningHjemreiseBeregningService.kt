@@ -8,7 +8,6 @@ import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
-import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.domain.tilVedtaksperiodeBeregning
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseValidering.validerFinnesReiseHeleVedtaksperioden
@@ -50,26 +49,26 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             behandling = behandling,
             typeVedtak = typeVedtak,
         )
-        val vedtaksperioderBeregning =
-            vedtaksperioder.tilVedtaksperiodeBeregning().sorted()
+        val vedtaksperioderSortert =
+            vedtaksperioder.sorted()
 
         val oppfylteParaplyvilkår = roahVilkårService.hentOppfylteParaplyvilkår(behandling.id)
 
-        val vilkårTilBeregning = oppfylteParaplyvilkår.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(vedtaksperioderBeregning)
+        val vilkårTilBeregning = oppfylteParaplyvilkår.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(vedtaksperioderSortert)
 
         validerReiserMotVedtaksperioder(
             vilkårTilBeregning = vilkårTilBeregning,
             typeVedtak = typeVedtak,
-            vedtaksperioder = vedtaksperioderBeregning,
+            vedtaksperioder = vedtaksperioderSortert,
         )
 
         return BeregningsresultatROAH(
-            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderBeregning, behandling.stønadstype) },
+            perioder = vilkårTilBeregning.mapNotNull { it.beregnPeriode(vedtaksperioderSortert, behandling.stønadstype) },
         )
     }
 
     private fun VilkårMidlertidigBosted.beregnPeriode(
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        vedtaksperioder: List<Vedtaksperiode>,
         stønadstype: Stønadstype,
     ): PeriodeMidlertidigBosted? {
         if (this.reiser.isEmpty()) return null
@@ -96,7 +95,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
             ?: feil("Aktivitet knyttet til reise mangler tiltaksvariant. Det må settes for å kunne utbetale stønad.")
     }
 
-    fun VilkårReise.beregnReise(vedtaksperioder: List<VedtaksperiodeBeregning>) =
+    fun VilkårReise.beregnReise(vedtaksperioder: List<Vedtaksperiode>) =
         when (this.fakta) {
             is FaktaOffentligTransport -> beregnOffentligTransport(this, this.fakta, vedtaksperioder)
             is FaktaPrivatBil -> beregnPrivatBil(this, this.fakta, vedtaksperioder)
@@ -106,7 +105,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private fun beregnOffentligTransport(
         reise: VilkårReise,
         fakta: FaktaOffentligTransport,
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        vedtaksperioder: List<Vedtaksperiode>,
     ): BeregningsresultatReiseROAH =
         BeregningsresultatReiseROAH(
             reiseId = reise.reiseId,
@@ -119,7 +118,8 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
                     begrunnelse = fakta.begrunnelse,
                     vedtaksperioder =
                         vedtaksperioder
-                            .filter { it.overlapper(reise) },
+                            .filter { it.overlapper(reise) }
+                            .sorted(),
                 ),
             beløp = fakta.utgifterOffentligTransport,
         )
@@ -127,7 +127,7 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private fun beregnPrivatBil(
         reise: VilkårReise,
         fakta: FaktaPrivatBil,
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        vedtaksperioder: List<Vedtaksperiode>,
     ): BeregningsresultatReiseROAH {
         val sats =
             satsPrivatBilProvider
@@ -147,7 +147,8 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
                 begrunnelse = fakta.begrunnelse,
                 vedtaksperioder =
                     vedtaksperioder
-                        .filter { it.overlapper(reise) },
+                        .filter { it.overlapper(reise) }
+                        .sorted(),
                 ekstrakostnader = fakta.finnEkstrakostnader(),
             )
 
@@ -173,16 +174,15 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
 
     private fun BigDecimal?.utenNullKroner() = this?.takeUnless { it.signum() == 0 }
 
-    private fun List<VilkårMidlertidigBosted>.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
-    ) = this.map { periodeMidlertidigBosted ->
-        periodeMidlertidigBosted.copy(
-            reiser =
-                periodeMidlertidigBosted
-                    .oppfylteReiser()
-                    .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioder),
-        )
-    }
+    private fun List<VilkårMidlertidigBosted>.beholdKunOppfylteReiserSomOverlapperVedtaksperioder(vedtaksperioder: List<Vedtaksperiode>) =
+        this.map { periodeMidlertidigBosted ->
+            periodeMidlertidigBosted.copy(
+                reiser =
+                    periodeMidlertidigBosted
+                        .oppfylteReiser()
+                        .filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(vedtaksperioder.tilVedtaksperiodeBeregning()),
+            )
+        }
 
     /**
      * Reiser (utgifter) og vedtaksperioder er gyldige sammen dersom:
@@ -195,25 +195,26 @@ class ReiseOppstartAvslutningHjemreiseBeregningService(
     private fun validerReiserMotVedtaksperioder(
         vilkårTilBeregning: List<VilkårMidlertidigBosted>,
         typeVedtak: TypeVedtak,
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
+        vedtaksperioder: List<Vedtaksperiode>,
     ) {
+        val vedtaksperioderBeregning = vedtaksperioder.tilVedtaksperiodeBeregning()
         val reisevilkår =
             vilkårTilBeregning.flatMap { it.reiser }
 
         validerFinnesReiseInnenforVedtaksperiodene(
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
             vedtakstype = typeVedtak,
-            vedtaksperioder = vedtaksperioder,
+            vedtaksperioder = vedtaksperioderBeregning,
         )
 
         validerFinnesReiseHeleVedtaksperioden(
-            vedtaksperioder = vedtaksperioder,
+            vedtaksperioder = vedtaksperioderBeregning,
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
         )
 
         validerIngenReiserStrekkerSegUtenforVedtaksperiodene(
             oppfylteReiserInnenforVedtaksperiode = reisevilkår,
-            vedtaksperioder = vedtaksperioder,
+            vedtaksperioder = vedtaksperioderBeregning,
         )
     }
 }
