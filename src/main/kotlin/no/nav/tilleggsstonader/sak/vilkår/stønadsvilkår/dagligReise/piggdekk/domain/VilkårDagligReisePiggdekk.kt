@@ -39,12 +39,5 @@ data class VilkårDagligReisePiggdekk(
         brukerfeilHvis(beløp <= BigDecimal.ZERO) {
             "Beløp for piggdekkavgift må være større enn 0"
         }
-        brukerfeilHvis(beløp > MAKS_BELØP) {
-            "Beløp for piggdekkavgift kan ikke overstige $MAKS_BELØP"
-        }
-    }
-
-    companion object {
-        val MAKS_BELØP: BigDecimal = BigDecimal(1400)
     }
 }

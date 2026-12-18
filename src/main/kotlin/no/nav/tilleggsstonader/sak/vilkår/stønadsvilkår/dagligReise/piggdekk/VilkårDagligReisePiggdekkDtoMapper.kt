@@ -12,7 +12,7 @@ object VilkårDagligReisePiggdekkDtoMapper {
         VilkårDagligReisePiggdekkDto(
             id = this.id,
             behandlingId = this.behandlingId,
-            vilkårType = VilkårType.DAGLIG_REISE,
+            vilkårType = VilkårType.DAGLIG_REISE_PIGGDEKK,
             fom = this.fom,
             tom = this.tom,
             resultat = this.resultat,
