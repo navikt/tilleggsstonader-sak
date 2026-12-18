@@ -13,7 +13,6 @@ import no.nav.tilleggsstonader.libs.utils.dato.november
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsomfang
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
@@ -39,6 +38,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.util.Optional
 
 class BoutgifterBeregningLøpendeUtgifterEnBoligTest {
     val boutgifterUtgiftService = mockk<BoutgifterUtgiftService>()
@@ -219,7 +219,7 @@ class BoutgifterBeregningLøpendeUtgifterEnBoligTest {
             )
 
         every { boutgifterUtgiftService.hentUtgifterTilBeregning(any()) } returns utgifterRevurdering
-        every { vedtakRepository.findByIdOrThrow(any()) } returns innvilgelseBoutgifter
+        every { vedtakRepository.findById(any()) } returns Optional.of(innvilgelseBoutgifter)
 
         val saksbehandling =
             saksbehandling(
@@ -355,7 +355,7 @@ class BoutgifterBeregningLøpendeUtgifterEnBoligTest {
             )
 
         every { boutgifterUtgiftService.hentUtgifterTilBeregning(any()) } returns utgifter
-        every { vedtakRepository.findByIdOrThrow(any()) } returns innvilgelseBoutgifter
+        every { vedtakRepository.findById(any()) } returns Optional.of(innvilgelseBoutgifter)
 
         val saksbehandling =
             saksbehandling(

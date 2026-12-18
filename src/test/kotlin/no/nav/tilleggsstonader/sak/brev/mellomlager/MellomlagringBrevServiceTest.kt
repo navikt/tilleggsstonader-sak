@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.springframework.data.repository.findByIdOrNull
+import java.util.Optional
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MellomlagringBrevServiceTest {
@@ -53,7 +53,7 @@ class MellomlagringBrevServiceTest {
 
     @Test
     fun `hentOgValiderMellomlagretBrev skal returnere mellomlagret brev`() {
-        every { mellomlagerBrevRepository.findByIdOrNull(behandlingId) } returns mellomlagretBrev
+        every { mellomlagerBrevRepository.findById(behandlingId) } returns Optional.of(mellomlagretBrev)
 
         assertThat(
             mellomlagringBrevService.hentMellomlagretBrev(

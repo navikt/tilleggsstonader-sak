@@ -23,7 +23,6 @@ import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.VilkårperiodeRepositoryFake
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.tidligsteendring.UtledTidligsteEndringService
 import no.nav.tilleggsstonader.sak.util.behandling
 import no.nav.tilleggsstonader.sak.util.saksbehandling
@@ -45,6 +44,7 @@ import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Optional
 
 @Suppress("unused", "ktlint:standard:function-naming")
 class PassAvBarnBeregningStepDefinitions {
@@ -73,8 +73,12 @@ class PassAvBarnBeregningStepDefinitions {
     var behandling = behandling(id = behandlingId)
 
     init {
-        every { repository.findByIdOrThrow(any()) } returns
-            innvilgetVedtak(beregningsresultat = BeregningsresultatPassAvBarn(perioder = emptyList()))
+        every { repository.findById(any()) } returns
+            Optional.of(
+                innvilgetVedtak(
+                    beregningsresultat = BeregningsresultatPassAvBarn(perioder = emptyList()),
+                ),
+            )
     }
 
     @Gitt("følgende vedtaksperioder")
@@ -116,8 +120,12 @@ class PassAvBarnBeregningStepDefinitions {
                 val måned = parseÅrMåned(BeregningNøkler.MÅNED, it)
                 beregningsresultatForMåned(måned)
             }
-        every { repository.findByIdOrThrow(any()) } returns
-            innvilgetVedtak(beregningsresultat = BeregningsresultatPassAvBarn(perioder = perioder))
+        every { repository.findById(any()) } returns
+            Optional.of(
+                innvilgetVedtak(
+                    beregningsresultat = BeregningsresultatPassAvBarn(perioder = perioder),
+                ),
+            )
     }
 
     @Når("beregner")

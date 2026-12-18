@@ -13,7 +13,6 @@ import no.nav.tilleggsstonader.sak.brev.BrevUtil.SAKSBEHANDLER_SIGNATUR_PLACEHOL
 import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
 import no.nav.tilleggsstonader.sak.infrastruktur.database.SporbarUtils
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.BehandlerRolle
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
 import no.nav.tilleggsstonader.sak.journalføring.FamilieDokumentClient
@@ -33,6 +32,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus.BAD_REQUEST
 import java.time.LocalDate
+import java.util.Optional
 
 internal class BrevServiceTest {
     private val fagsak = fagsak(setOf(PersonIdent("12345678910")))
@@ -63,7 +63,7 @@ internal class BrevServiceTest {
 
     @Test
     internal fun `lagBeslutterBrev - skal kaste feil hvis behandlingen ikke har riktig steg`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev)
 
         val feil =
             catchThrowableOfType<Feil> {
@@ -80,7 +80,7 @@ internal class BrevServiceTest {
 
     @Test
     internal fun `lagBeslutterBrev - skal kaste feil hvis behandlingen ikke har riktig status`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev)
 
         val feilFerdigstilt =
             catchThrowableOfType<Feil> {
@@ -112,7 +112,7 @@ internal class BrevServiceTest {
 
     @Test
     internal fun `skal kaste feil når det finnes beslutterpdf i forveien`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev.copy(beslutterPdf = Fil("123".toByteArray()))
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev.copy(beslutterPdf = Fil("123".toByteArray())))
 
         val feil =
             catchThrowableOfType<Feil> {
@@ -129,7 +129,7 @@ internal class BrevServiceTest {
     @Test
     internal fun `skal lage brev med innlogget beslutterident beslutterident `() {
         val beslutterIdent = SikkerhetContext.hentSaksbehandler()
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev.copy(beslutterIdent = "tilfeldigvisFeilIdent")
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev.copy(beslutterIdent = "tilfeldigvisFeilIdent"))
         val brevSlot = slot<Vedtaksbrev>()
         every { vedtaksbrevRepository.update(capture(brevSlot)) } returns mockk()
 
@@ -159,7 +159,7 @@ internal class BrevServiceTest {
 
     @Test
     internal fun `hentBesluttetBrev skal feile dersom pdf mangler`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(behandling.id) } returns vedtaksbrev.copy(beslutterPdf = null)
+        every { vedtaksbrevRepository.findById(behandling.id) } returns Optional.of(vedtaksbrev.copy(beslutterPdf = null))
 
         assertThatThrownBy {
             brevService.hentBesluttetBrev(behandling.id)
@@ -200,7 +200,7 @@ internal class BrevServiceTest {
         @Test
         fun `skal generere brev med tom besluttersignatur hvis man ikke har beslutterrolle`() {
             every { tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER) } returns false
-            every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev
+            every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev)
 
             testWithBrukerContext("sak001") {
                 brevService.forhåndsvisBeslutterBrev(saksbehandling())
@@ -212,7 +212,7 @@ internal class BrevServiceTest {
         @Test
         fun `skal generere brev besluttersignatur hvis man har beslutterrolle`() {
             every { tilgangService.harTilgangTilRolle(BehandlerRolle.BESLUTTER) } returns true
-            every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev
+            every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev)
 
             testWithBrukerContext("sak001") {
                 brevService.forhåndsvisBeslutterBrev(saksbehandling())
@@ -236,7 +236,7 @@ internal class BrevServiceTest {
 
     @Test
     fun `skal kaste feil hvis saksbehandlerHtml ikke inneholder placeholder for besluttersignatur`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev.copy(saksbehandlerHtml = "html uten placeholder")
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev.copy(saksbehandlerHtml = "html uten placeholder"))
 
         val feilmelding =
             catchThrowableOfType<Feil> {
@@ -247,14 +247,16 @@ internal class BrevServiceTest {
 
     @Test
     fun `Skal erstatte placeholder med besluttersignatur`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns
-            vedtaksbrev.copy(
-                saksbehandlerHtml =
-                    """
-                    html med placeholder $BESLUTTER_SIGNATUR_PLACEHOLDER, 
-                    vedtaksdato $BREVDATO_PLACEHOLDER 
-                    og en liten avslutning
-                    """.trimIndent(),
+        every { vedtaksbrevRepository.findById(any()) } returns
+            Optional.of(
+                vedtaksbrev.copy(
+                    saksbehandlerHtml =
+                        """
+                        html med placeholder $BESLUTTER_SIGNATUR_PLACEHOLDER, 
+                        vedtaksdato $BREVDATO_PLACEHOLDER 
+                        og en liten avslutning
+                        """.trimIndent(),
+                ),
             )
         every { vedtaksbrevRepository.update(any()) } returns vedtaksbrev
 

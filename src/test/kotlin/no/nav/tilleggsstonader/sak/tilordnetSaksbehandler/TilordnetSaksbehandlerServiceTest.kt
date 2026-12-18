@@ -8,7 +8,6 @@ import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingRepository
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveDomain
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.Oppgavestatus
@@ -22,6 +21,7 @@ import no.nav.tilleggsstonader.sak.util.BrukerContextUtil.testWithBrukerContext
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.Optional
 import java.util.UUID
 
 internal class TilordnetSaksbehandlerServiceTest {
@@ -60,7 +60,7 @@ internal class TilordnetSaksbehandlerServiceTest {
                 enhetsmappeId = 123L,
             )
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns behandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(behandling)
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns oppgave
         every { saksbehandlerClient.hentSaksbehandlerInfo(saksbehandlerInfo.navIdent) } returns saksbehandlerInfo
 
@@ -78,7 +78,7 @@ internal class TilordnetSaksbehandlerServiceTest {
         val behandling =
             iverksattFørstegangsbehandling.copy(steg = StegType.INNGANGSVILKÅR, status = BehandlingStatus.UTREDES)
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns behandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(behandling)
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns null
         every { saksbehandlerClient.hentSaksbehandlerInfo(saksbehandlerInfo.navIdent) } returns saksbehandlerInfo
 
@@ -98,7 +98,7 @@ internal class TilordnetSaksbehandlerServiceTest {
         val behandling =
             iverksattFørstegangsbehandling.copy(steg = StegType.SEND_TIL_BESLUTTER, status = BehandlingStatus.UTREDES)
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns behandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(behandling)
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns null
         every { saksbehandlerClient.hentSaksbehandlerInfo(saksbehandlerInfo.navIdent) } returns saksbehandlerInfo
 
@@ -128,7 +128,7 @@ internal class TilordnetSaksbehandlerServiceTest {
                 enhetsmappeId = 123L,
             )
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns behandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(behandling)
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns oppgave
         every { saksbehandlerClient.hentSaksbehandlerInfo(saksbehandlerInfo.navIdent) } returns saksbehandlerInfo
 
@@ -149,7 +149,7 @@ internal class TilordnetSaksbehandlerServiceTest {
                 status = BehandlingStatus.FERDIGSTILT,
             )
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns ferdigstiltBehandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(ferdigstiltBehandling)
 
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns null
 
@@ -190,7 +190,7 @@ internal class TilordnetSaksbehandlerServiceTest {
 
         every { saksbehandlerClient.hentSaksbehandlerInfo(saksbehandlerInfo.navIdent) } returns saksbehandlerInfo
 
-        every { behandlingRepository.findByIdOrThrow(behandlingId) } returns behandling
+        every { behandlingRepository.findById(behandlingId) } returns Optional.of(behandling)
         every { oppgaveService.hentÅpenBehandlingsoppgave(behandlingId) } returns oppgave
 
         testWithBrukerContext(innloggetSaksbehandlerSomIkkeEierBehandling.navIdent) {

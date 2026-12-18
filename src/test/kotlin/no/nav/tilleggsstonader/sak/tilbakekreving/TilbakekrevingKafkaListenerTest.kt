@@ -10,7 +10,6 @@ import no.nav.tilleggsstonader.sak.behandling.domain.EksternBehandlingId
 import no.nav.tilleggsstonader.sak.behandling.domain.EksternBehandlingIdRepository
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.hendelser.ConsumerRecordUtil
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.tilbakekreving.hendelse.TilbakekrevingFagsysteminfoBehov
 import no.nav.tilleggsstonader.sak.tilbakekreving.håndter.FagsysteminfoBehovHåndterer
@@ -23,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.support.Acknowledgment
 import java.time.LocalDateTime
+import java.util.Optional
 import java.util.UUID
 import kotlin.random.Random
 
@@ -75,8 +75,8 @@ class TilbakekrevingKafkaListenerTest {
             )
 
         every { fagsakService.hentFagsakPåEksternIdHvisEksisterer(payload.eksternFagsakId.toLong()) } returns fagsak()
-        every { eksternBehandlingIdRepository.findByIdOrThrow(eksternBehandlingId) } returns
-            EksternBehandlingId(eksternBehandlingId, behandling.id)
+        every { eksternBehandlingIdRepository.findById(eksternBehandlingId) } returns
+            Optional.of(EksternBehandlingId(eksternBehandlingId, behandling.id))
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
 
         val consumerRecord = ConsumerRecordUtil.lagConsumerRecord(UUID.randomUUID().toString(), jsonMapper.writeValueAsString(payload))

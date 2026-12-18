@@ -25,7 +25,6 @@ import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Endret
 import no.nav.tilleggsstonader.sak.infrastruktur.database.Sporbar
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.infrastruktur.sikkerhet.SikkerhetContext
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockUnleashService
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
@@ -43,6 +42,7 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpStatus
 import java.time.LocalDateTime
+import java.util.Optional
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class BehandlingServiceTest {
@@ -101,8 +101,8 @@ internal class BehandlingServiceTest {
 
         private fun henleggOgForventOk(behandling: Behandling) {
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             behandlingService.henleggBehandling(behandling.id, HenlagtDto(FEILREGISTRERT))
             assertThat(behandlingSlot.captured.status).isEqualTo(BehandlingStatus.FERDIGSTILT)
@@ -145,8 +145,8 @@ internal class BehandlingServiceTest {
             henlagtÅrsak: HenlagtÅrsak,
         ) {
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             val feil: ApiFeil =
                 assertThrows {
@@ -161,8 +161,8 @@ internal class BehandlingServiceTest {
             val behandling =
                 behandling(fagsak(), type = BehandlingType.FØRSTEGANGSBEHANDLING, status = BehandlingStatus.UTREDES)
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             behandlingService.henleggBehandling(behandling.id, HenlagtDto(HenlagtÅrsak.ALLEREDE_BEHANDLET))
             assertThat(behandlingSlot.captured.henlagtÅrsak).isEqualTo(HenlagtÅrsak.ALLEREDE_BEHANDLET)
@@ -173,8 +173,8 @@ internal class BehandlingServiceTest {
             val behandling =
                 behandling(fagsak(), type = BehandlingType.FØRSTEGANGSBEHANDLING, status = BehandlingStatus.UTREDES)
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             behandlingService.henleggBehandling(
                 behandling.id,
@@ -188,8 +188,8 @@ internal class BehandlingServiceTest {
             val behandling =
                 behandling(fagsak(), type = BehandlingType.FØRSTEGANGSBEHANDLING, status = BehandlingStatus.UTREDES)
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             val feil: ApiFeil =
                 assertThrows {
@@ -204,8 +204,8 @@ internal class BehandlingServiceTest {
             val behandling =
                 behandling(fagsak(), type = BehandlingType.FØRSTEGANGSBEHANDLING, status = BehandlingStatus.UTREDES)
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling)
 
             val feil: ApiFeil =
                 assertThrows {
@@ -223,16 +223,16 @@ internal class BehandlingServiceTest {
         @Test
         internal fun `skal sette vedtakstidspunkt når man setter resultat`() {
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling.copy(resultat = BehandlingResultat.IKKE_SATT)
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling.copy(resultat = BehandlingResultat.IKKE_SATT))
             behandlingService.oppdaterResultatPåBehandling(BehandlingId.random(), BehandlingResultat.INNVILGET)
         }
 
         @Test
         internal fun `skal feile hvis resultatet på behandlingen allerede er satt`() {
             every {
-                behandlingRepository.findByIdOrThrow(any())
-            } returns behandling.copy(resultat = BehandlingResultat.INNVILGET)
+                behandlingRepository.findById(any())
+            } returns Optional.of(behandling.copy(resultat = BehandlingResultat.INNVILGET))
             assertThatThrownBy {
                 behandlingService.oppdaterResultatPåBehandling(BehandlingId.random(), BehandlingResultat.INNVILGET)
             }.hasMessageContaining("Kan ikke endre resultat på behandling når resultat")

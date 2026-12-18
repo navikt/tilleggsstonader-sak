@@ -5,7 +5,6 @@ import io.mockk.mockk
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsomfang
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
@@ -29,6 +28,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.util.Optional
 
 class BoutgifterBeregningMidlertidigUtgiftTest {
     val boutgifterUtgiftService = mockk<BoutgifterUtgiftService>()
@@ -262,13 +262,15 @@ class BoutgifterBeregningMidlertidigUtgiftTest {
             )
 
         every { boutgifterUtgiftService.hentUtgifterTilBeregning(any()) } returns utgifterRevurdering
-        every { vedtakRepository.findByIdOrThrow(any()) } returns
-            innvilgelseBoutgifter(
-                beregningsresultat =
-                    BeregningsresultatBoutgifter(
-                        beregningsresultatFørstegangsbehandlingMidlertidigOvernatting,
-                    ),
-                vedtaksperioder = vedtaksperioder,
+        every { vedtakRepository.findById(any()) } returns
+            Optional.of(
+                innvilgelseBoutgifter(
+                    beregningsresultat =
+                        BeregningsresultatBoutgifter(
+                            beregningsresultatFørstegangsbehandlingMidlertidigOvernatting,
+                        ),
+                    vedtaksperioder = vedtaksperioder,
+                ),
             )
 
         val saksbehandling =

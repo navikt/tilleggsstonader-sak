@@ -10,7 +10,6 @@ import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.util.vilkår
@@ -39,6 +38,7 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinge
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.Optional
 
 /**
  * Tester kombinasjonslogikken i [ReiseTilSamlingBeregningService.beregn] for revurdering,
@@ -192,9 +192,11 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
 
         every { vilkårService.hentOppfylteReiseTilSamlingVilkår(behandling.id) } returns
             listOf(drosjeVilkår(reiseId, 1 januar 2025, 31 januar 2025, beløp))
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat(
-                drosjeResultater = listOf(forrigeDrosjeResultat(reiseId, 1 januar 2025, 31 januar 2025, beløp)),
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns
+            Optional.of(
+                forrigeVedtakMedResultat(
+                    drosjeResultater = listOf(forrigeDrosjeResultat(reiseId, 1 januar 2025, 31 januar 2025, beløp)),
+                ),
             )
 
         val result =
@@ -221,9 +223,11 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
                 offentligTransportVilkår(uendretReiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
                 offentligTransportVilkår(nyReiseId, 1 februar 2025, 28 februar 2025, beløp = 300),
             )
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat(
-                forrigeResultat(uendretReiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns
+            Optional.of(
+                forrigeVedtakMedResultat(
+                    forrigeResultat(uendretReiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
+                ),
             )
 
         val result =
@@ -258,8 +262,7 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
             )
         // Ingen stubbing av forrige vedtak sitt resultat nødvendig her, ettersom reisen skal reberegnes
         // og aldri slår opp i forrige vedtak sitt beregningsresultat.
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat()
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns Optional.of(forrigeVedtakMedResultat())
 
         val result =
             beregningService.beregn(
@@ -282,8 +285,7 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
             listOf(
                 offentligTransportVilkår(reiseId, beregnFra, 28 februar 2025, beløp = 300),
             )
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat()
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns Optional.of(forrigeVedtakMedResultat())
 
         val result =
             beregningService.beregn(
@@ -306,9 +308,11 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
             listOf(
                 offentligTransportVilkår(reiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
             )
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat(
-                forrigeResultat(reiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns
+            Optional.of(
+                forrigeVedtakMedResultat(
+                    forrigeResultat(reiseId, 1 januar 2025, 31 januar 2025, beløp = 500),
+                ),
             )
 
         val result =
@@ -329,10 +333,12 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
         val reiseId1 = ReiseId.random()
         val reiseId2 = ReiseId.random()
 
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat(
-                forrigeResultat(reiseId1, 1 januar 2025, 31 januar 2025, beløp = 500),
-                forrigeResultat(reiseId2, 1 februar 2025, 28 februar 2025, beløp = 300),
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns
+            Optional.of(
+                forrigeVedtakMedResultat(
+                    forrigeResultat(reiseId1, 1 januar 2025, 31 januar 2025, beløp = 500),
+                    forrigeResultat(reiseId2, 1 februar 2025, 28 februar 2025, beløp = 300),
+                ),
             )
 
         val result =
@@ -380,9 +386,11 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
             )
         // Forrige vedtak sitt beregningsresultat mangler reisen med uendretReiseId - skal ikke skje i praksis,
         // men koden skal kaste en tydelig feil i stedet for å feile stille (f.eks. NoSuchElementException).
-        every { vedtakRepository.findByIdOrThrow(forrigeBehandlingId) } returns
-            forrigeVedtakMedResultat(
-                forrigeResultat(ReiseId.random(), 1 desember 2024, 31 desember 2024, beløp = 100),
+        every { vedtakRepository.findById(forrigeBehandlingId) } returns
+            Optional.of(
+                forrigeVedtakMedResultat(
+                    forrigeResultat(ReiseId.random(), 1 desember 2024, 31 desember 2024, beløp = 100),
+                ),
             )
 
         val feil =

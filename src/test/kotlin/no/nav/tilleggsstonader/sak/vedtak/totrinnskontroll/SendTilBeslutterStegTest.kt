@@ -20,7 +20,6 @@ import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.Vedtaksbrev
 import no.nav.tilleggsstonader.sak.brev.vedtaksbrev.VedtaksbrevRepository
 import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.OppgaveService
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.tasks.FerdigstillOppgaveTask
 import no.nav.tilleggsstonader.sak.opplysninger.oppgave.tasks.OpprettOppgaveTask
@@ -40,8 +39,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.data.repository.findByIdOrNull
 import tools.jackson.module.kotlin.readValue
+import java.util.Optional
 import java.util.Properties
 
 class SendTilBeslutterStegTest {
@@ -107,7 +106,7 @@ class SendTilBeslutterStegTest {
             taskService.save(capture(taskSlot))
         } returns Task("", "", Properties())
 
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev
+        every { vedtaksbrevRepository.findById(any()) } returns Optional.of(vedtaksbrev)
 
         every { vedtaksbrevRepository.existsById(any()) } returns true
         every { oppgaveService.finnBehandleSakOppgaveDomainSomIkkeErFerdigstilt(any()) } returns oppgave(behandling.id)
@@ -215,7 +214,8 @@ class SendTilBeslutterStegTest {
 
     @Test
     internal fun `Skal feile hvis saksbehandlersignatur i vedtaksbrev er ulik saksbehandleren som sendte til beslutter`() {
-        every { vedtaksbrevRepository.findByIdOrThrow(any()) } returns vedtaksbrev.copy(saksbehandlersignatur = "Saksbehandler A")
+        every { vedtaksbrevRepository.findById(any()) } returns
+            Optional.of(vedtaksbrev.copy(saksbehandlersignatur = "Saksbehandler A"))
         mockBrukerContext("Saksbehandler B")
 
         assertThat(catchThrowableOfType<ApiFeil> { beslutteVedtakSteg.validerSteg(behandling) })
@@ -230,7 +230,7 @@ class SendTilBeslutterStegTest {
         beslutteVedtakSteg.validerSteg(behandling)
 
         verify(exactly = 0) {
-            vedtaksbrevRepository.findByIdOrNull(any())
+            vedtaksbrevRepository.findById(any())
         }
     }
 

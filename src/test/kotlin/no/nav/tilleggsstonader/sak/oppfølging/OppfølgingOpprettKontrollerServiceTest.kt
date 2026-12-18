@@ -14,7 +14,6 @@ import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakMetadata
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.OppfølgingRepositoryFake
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.oppfølging.domain.OppfølgingInngangsvilkårMålgruppe
 import no.nav.tilleggsstonader.sak.opplysninger.aktivitet.ArenaKontraktUtil.aktivitetArenaDto
 import no.nav.tilleggsstonader.sak.opplysninger.aktivitet.RegisterAktivitetService
@@ -45,6 +44,7 @@ import org.junit.jupiter.params.provider.EnumSource
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.util.Optional
 
 class OppfølgingOpprettKontrollerServiceTest {
     val behandling =
@@ -95,7 +95,7 @@ class OppfølgingOpprettKontrollerServiceTest {
         oppfølgingRepository.deleteAll()
         every { vilkårperiodeRepository.findByBehandlingIdAndResultat(any(), any()) } returns
             listOf(målgruppe, aktivitet)
-        every { behandlingRepository.findByIdOrThrow(behandling.id) } returns behandling
+        every { behandlingRepository.findById(behandling.id) } returns Optional.of(behandling)
         every { fagsakService.hentMetadata(any()) } answers {
             val fagsakIds = firstArg<List<FagsakId>>()
             fagsakIds.associateWith { FagsakMetadata(it, 1, Stønadstype.BARNETILSYN, "1") }

@@ -10,7 +10,6 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.tilUkeIÅr
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
 import no.nav.tilleggsstonader.sak.privatbil.KjørelisteDag
 import no.nav.tilleggsstonader.sak.privatbil.KjørelisteId
 import no.nav.tilleggsstonader.sak.privatbil.KjørelisteService
@@ -33,6 +32,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.util.Optional
 import java.util.UUID
 
 class AvklartKjørelisteServiceTest {
@@ -331,7 +331,7 @@ class AvklartKjørelisteServiceTest {
         val forrigeId = if (harForrigeBehandling) forrigeBehandlingId else null
         val behandling = behandling(id = behandlingId, forrigeIverksatteBehandlingId = forrigeId)
 
-        every { avklartKjørtUkeRepository.findByIdOrThrow(eksisterendeUke.id) } returns eksisterendeUke
+        every { avklartKjørtUkeRepository.findById(eksisterendeUke.id) } returns Optional.of(eksisterendeUke)
 
         val innsendtKjøreliste =
             KjørelisteUtil.kjøreliste(

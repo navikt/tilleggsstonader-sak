@@ -65,10 +65,10 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import org.springframework.data.repository.findByIdOrNull
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Year
+import java.util.Optional
 
 internal class VilkårServiceTest {
     private val behandlingService = mockk<BehandlingService>()
@@ -252,7 +252,7 @@ internal class VilkårServiceTest {
         @Test
         fun `faktavariant kan endres etter at toggle slås av men kan ikke miste fakta`() {
             val eksisterende = vilkårService.opprettNyttVilkår(opprett())
-            every { vilkårRepository.findByIdOrNull(eksisterende.id) } returns eksisterende
+            every { vilkårRepository.findById(eksisterende.id) } returns Optional.of(eksisterende)
             every { unleashService.isEnabled(Toggle.BOUTGIFTER_EN_BOLIG_MERUTGIFTER_FAKTA) } returns false
 
             val oppdatering = svar(eksisterende).copy(boutgifterEnBolig = BoutgifterEnBoligDto(5000, 7000))
@@ -274,7 +274,7 @@ internal class VilkårServiceTest {
                     fom = 1 januar 2026,
                     tom = 31 januar 2026,
                 )
-            every { vilkårRepository.findByIdOrNull(eksisterende.id) } returns eksisterende
+            every { vilkårRepository.findById(eksisterende.id) } returns Optional.of(eksisterende)
             val oppdatering = svar(eksisterende).copy(boutgifterEnBolig = null, utgift = 6000)
 
             val resultat = vilkårService.oppdaterVilkår(oppdatering)
@@ -338,7 +338,7 @@ internal class VilkårServiceTest {
         @Test
         internal fun `kan ikke oppdatere vilkår koblet til en behandling som ikke finnes`() {
             val vilkårId = VilkårId.random()
-            every { vilkårRepository.findByIdOrNull(vilkårId) } returns null
+            every { vilkårRepository.findById(vilkårId) } returns Optional.empty()
             assertThat(
                 catchThrowable {
                     vilkårService.oppdaterVilkår(
@@ -442,7 +442,7 @@ internal class VilkårServiceTest {
         @Test
         internal fun `skal kunne slette vilkår opprettet i denne behandlingen`() {
             val vilkår = vilkår(behandlingId = behandlingId, type = VilkårType.PASS_BARN)
-            every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+            every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
 
             vilkårService.slettVilkår(SlettVilkårRequest(vilkår.id, behandlingId))
 
@@ -459,7 +459,7 @@ internal class VilkårServiceTest {
                     opphavsvilkår = Opphavsvilkår(BehandlingId.random(), LocalDateTime.now()),
                     status = VilkårStatus.UENDRET,
                 )
-            every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+            every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
             every { vilkårRepository.update(capture(slotOppdaterVilkår)) } answers { firstArg() }
 
             vilkårService.slettVilkår(SlettVilkårRequest(vilkår.id, behandlingId, "En kommentar"))
@@ -479,7 +479,7 @@ internal class VilkårServiceTest {
                     opphavsvilkår = Opphavsvilkår(BehandlingId.random(), LocalDateTime.now()),
                     status = VilkårStatus.UENDRET,
                 )
-            every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+            every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
 
             assertThatThrownBy {
                 vilkårService.slettVilkår(SlettVilkårRequest(vilkår.id, behandlingId))
@@ -496,7 +496,7 @@ internal class VilkårServiceTest {
                     status = VilkårStatus.UENDRET,
                     erFremtidigUtgift = true,
                 )
-            every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+            every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
 
             vilkårService.slettVilkår(SlettVilkårRequest(vilkår.id, behandlingId))
 
@@ -520,7 +520,7 @@ internal class VilkårServiceTest {
                 type = VilkårType.PASS_BARN,
                 resultat = IKKE_TATT_STILLING_TIL,
             )
-        every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+        every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
 
         assertThat(
             catchThrowable {
@@ -557,7 +557,7 @@ internal class VilkårServiceTest {
                 type = VilkårType.PASS_BARN,
                 resultat = IKKE_TATT_STILLING_TIL,
             )
-        every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+        every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
 
         assertThat(
             catchThrowable {
@@ -587,7 +587,7 @@ internal class VilkårServiceTest {
                 delvilkår = ikkeOppfylteDelvilkårPassBarn(),
                 type = VilkårType.PASS_BARN,
             )
-        every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+        every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
         every { vilkårRepository.findByBehandlingId(behandlingId) } returns listOf(vilkår)
         every { vilkårRepository.update(capture(lagretVilkår)) } answers { it.invocation.args.first() as Vilkår }
         return vilkår
@@ -601,7 +601,7 @@ internal class VilkårServiceTest {
                 delvilkår = ikkeOppfylteDelvilkårUtgifterOvernatting(),
                 type = VilkårType.UTGIFTER_OVERNATTING,
             )
-        every { vilkårRepository.findByIdOrNull(vilkår.id) } returns vilkår
+        every { vilkårRepository.findById(vilkår.id) } returns Optional.of(vilkår)
         every { vilkårRepository.findByBehandlingId(behandlingId) } returns listOf(vilkår)
         every { vilkårRepository.update(capture(lagretVilkår)) } answers { it.invocation.args.first() as Vilkår }
         return vilkår
