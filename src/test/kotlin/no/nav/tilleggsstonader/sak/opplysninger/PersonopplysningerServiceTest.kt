@@ -4,12 +4,11 @@ import io.mockk.every
 import io.mockk.mockk
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningDto
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningType
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.BrukersNavKontor
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.Oppfolgingsenhet
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakPersonService
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakPersonId
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.Oppfolgingsenhet
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.opplysninger.dto.Adressebeskyttelse
 import no.nav.tilleggsstonader.sak.opplysninger.egenansatt.EgenAnsattService
 import no.nav.tilleggsstonader.sak.opplysninger.fullmakt.FullmaktService
@@ -32,7 +31,7 @@ class PersonopplysningerServiceTest {
     private val personService = mockk<PersonService>()
     private val fullmaktService = mockk<FullmaktService>()
     private val egenAnsattService = mockk<EgenAnsattService>()
-    private val arbeidsfordelingService = mockk<ArbeidsfordelingService>()
+    private val oppfølgingskontorService = mockk<OppfølgingskontorService>()
 
     private val service =
         PersonopplysningerService(
@@ -41,7 +40,7 @@ class PersonopplysningerServiceTest {
             personService = personService,
             fullmaktService = fullmaktService,
             egenAnsattService = egenAnsattService,
-            arbeidsfordelingService = arbeidsfordelingService,
+            oppfølgingskontorService = oppfølgingskontorService,
         )
 
     @BeforeEach
@@ -58,8 +57,8 @@ class PersonopplysningerServiceTest {
                 null,
                 null,
             )
-        every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-            BrukersNavKontor(Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG"), historikk = null)
+        every { oppfølgingskontorService.hentNåværendeKontor(any()) } returns
+            Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG")
     }
 
     @Nested
@@ -124,8 +123,8 @@ class PersonopplysningerServiceTest {
     inner class NavKontorMapping {
         @Test
         fun `skal returnere nav-kontor med id og navn`() {
-            every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-                BrukersNavKontor(Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG"), historikk = null)
+            every { oppfølgingskontorService.hentNåværendeKontor(any()) } returns
+                Oppfolgingsenhet(id = "1014", navn = "Nav Midt-Agder", kilde = "NORG")
 
             val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
 
@@ -134,8 +133,17 @@ class PersonopplysningerServiceTest {
         }
 
         @Test
-        fun `skal returnere null for nav-kontor når oppfølgingsenhet ikke finnes`() {
-            every { arbeidsfordelingService.hentBrukersNavKontor(any()) } throws
+        fun `skal returnere null for nav-kontor når bruker ikke har nåværende kontor`() {
+            every { oppfølgingskontorService.hentNåværendeKontor(any()) } returns null
+
+            val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
+
+            assertThat(result.navKontor).isNull()
+        }
+
+        @Test
+        fun `skal returnere null for nav-kontor når oppslag av kontor feiler`() {
+            every { oppfølgingskontorService.hentNåværendeKontor(any()) } throws
                 IllegalStateException("Finner ikke oppfølgingsenhet for person")
 
             val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
@@ -145,8 +153,8 @@ class PersonopplysningerServiceTest {
 
         @Test
         fun `skal returnere null for nav-kontor når enhet-id er null`() {
-            every { arbeidsfordelingService.hentBrukersNavKontor(any()) } returns
-                BrukersNavKontor(Oppfolgingsenhet(id = null, navn = "Nav Ukjent", kilde = "NORG"), historikk = null)
+            every { oppfølgingskontorService.hentNåværendeKontor(any()) } returns
+                Oppfolgingsenhet(id = null, navn = "Nav Ukjent", kilde = "NORG")
 
             val result = service.hentPersonopplysningerForFagsakPerson(FagsakPersonId.random())
 

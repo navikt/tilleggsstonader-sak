@@ -2,11 +2,11 @@ package no.nav.tilleggsstonader.sak.opplysninger
 
 import no.nav.tilleggsstonader.kontrakter.pdl.GeografiskTilknytningType
 import no.nav.tilleggsstonader.libs.log.SecureLogger.secureLogger
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakPersonService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakPersonId
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.opplysninger.dto.Adressebeskyttelse
 import no.nav.tilleggsstonader.sak.opplysninger.dto.NavKontorDto
 import no.nav.tilleggsstonader.sak.opplysninger.dto.NavnDto
@@ -27,7 +27,7 @@ class PersonopplysningerService(
     private val personService: PersonService,
     private val fullmaktService: FullmaktService,
     private val egenAnsattService: EgenAnsattService,
-    private val arbeidsfordelingService: ArbeidsfordelingService,
+    private val oppfølgingskontorService: OppfølgingskontorService,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -62,10 +62,9 @@ class PersonopplysningerService(
 
     private fun hentNavKontor(ident: String): NavKontorDto? =
         try {
-            arbeidsfordelingService
-                .hentBrukersNavKontor(ident)
-                .finnNåværendeNavKontor()
-                .let { enhet -> enhet.id?.let { id -> NavKontorDto(enhetId = id, navn = enhet.navn) } }
+            oppfølgingskontorService
+                .hentNåværendeKontor(ident)
+                ?.let { enhet -> enhet.id?.let { id -> NavKontorDto(enhetId = id, navn = enhet.navn) } }
         } catch (e: Exception) {
             logger.warn("Fant ikke nav-kontor, returnerer null. Se secure-logs for feilmelding")
             secureLogger.warn("Fant ikke navkontor for person $ident", e)

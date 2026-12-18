@@ -7,8 +7,8 @@ import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.test.assertions.catchThrowableOfType
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.libs.utils.dato.tilUkeIÅr
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.privatbil.KjørelisteId
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørtUke
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.assertDoesNotThrow
 class KjørelisteStegTest {
     private val privatBilBeregningService = mockk<PrivatBilBeregningService>(relaxed = true)
     private val vedtakService = mockk<VedtakService>(relaxed = true)
-    private val arbeidsfordelingService = mockk<ArbeidsfordelingService>(relaxed = true)
+    private val oppfølgingskontorService = mockk<OppfølgingskontorService>(relaxed = true)
     private val dagligReiseVedtakService = mockk<DagligReiseVedtakService>(relaxed = true)
     private val avklartKjørelisteService = mockk<AvklartKjørelisteService>()
     private val satsPrivatBilProvider = mockk<SatsPrivatBilProvider>()
@@ -36,7 +36,7 @@ class KjørelisteStegTest {
         KjørelisteSteg(
             privatBilBeregningService = privatBilBeregningService,
             vedtakService = vedtakService,
-            arbeidsfordelingService = arbeidsfordelingService,
+            oppfølgingskontorService = oppfølgingskontorService,
             dagligReiseVedtakService = dagligReiseVedtakService,
             avklartKjørelisteService = avklartKjørelisteService,
             satsPrivatBilProvider = satsPrivatBilProvider,

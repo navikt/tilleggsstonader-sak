@@ -1,4 +1,4 @@
-package no.nav.tilleggsstonader.sak.arbeidsfordeling
+package no.nav.tilleggsstonader.sak.oppfølgingskontor
 
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
@@ -30,8 +30,10 @@ class AoOppfolgingskontorClient(
                 ),
             ).build()
 
+    fun hentKontortilhørighet(ident: String): Kontortilhørighet? = spør(ident, TILHØRIGHET) { it.kontorTilhorighet }
+
     fun hentKontoropplysninger(ident: String): Kontoroppslag {
-        val tilhørighet = spør(ident, TILHØRIGHET) { it.kontorTilhorighet }
+        val tilhørighet = hentKontortilhørighet(ident)
         val historikk =
             spør(ident, HISTORIKK) { data ->
                 data.kontorHistorikk ?: throw UgyldigKontorsvar("Kontorhistorikk mangler i GraphQL-svaret")
