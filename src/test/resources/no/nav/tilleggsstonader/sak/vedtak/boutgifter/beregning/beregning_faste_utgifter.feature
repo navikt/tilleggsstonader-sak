@@ -124,6 +124,28 @@ Egenskap: Beregning av faste utgifter
       | 01.02.2025 | 28.02.2025 | 1000         | 4953      | 01.02.2025      | NEDSATT_ARBEIDSEVNE | UTDANNING |
 
   Regel: Dersom deler av en utgiftsperiode går inn i en ny løpende måned, skal hele utgiften utbetales (opp til makssats)
+    Scenario: Boutgifter over makssatsen avkortes med riktig sats på hver side av årsskiftet 2026–2027
+      Gitt følgende oppfylte aktiviteter for behandling=1
+        | Fom        | Tom        | Aktivitet |
+        | 01.12.2026 | 31.01.2027 | UTDANNING |
+
+      Og følgende oppfylte målgrupper for behandling=1
+        | Fom        | Tom        | Målgruppe |
+        | 01.12.2026 | 31.01.2027 | AAP       |
+
+      Og følgende boutgifter av type LØPENDE_UTGIFTER_EN_BOLIG for behandling=1
+        | Fom        | Tom        | Utgift |
+        | 01.12.2026 | 31.01.2027 | 6000   |
+
+      Når vi innvilger boutgifter for behandling=1 med følgende vedtaksperioder
+        | Fom        | Tom        | Aktivitet | Målgruppe           |
+        | 01.12.2026 | 31.01.2027 | UTDANNING | NEDSATT_ARBEIDSEVNE |
+
+      Så kan vi forvente følgende beregningsresultat for behandling=1
+        | Fom        | Tom        | Stønadsbeløp | Maks sats | Utbetalingsdato | Målgruppe           | Aktivitet |
+        | 01.12.2026 | 31.12.2026 | 5062         | 5062      | 01.12.2026      | NEDSATT_ARBEIDSEVNE | UTDANNING |
+        | 01.01.2027 | 31.01.2027 | 5199         | 5199      | 01.01.2027      | NEDSATT_ARBEIDSEVNE | UTDANNING |
+
     Scenario: Bruker tar utdanning fra 15. april til 20. juni, og leier bolig på utdanningsstedet
 
       Gitt følgende boutgifter av type LØPENDE_UTGIFTER_EN_BOLIG for behandling=1

@@ -31,6 +31,11 @@ private val MAX = LocalDate.of(2099, 12, 31)
 private val bekreftedeSatser: List<SatsPrivatBil> =
     listOf(
         SatsPrivatBil(
+            fom = 1 januar 2027,
+            tom = 31 desember 2027,
+            beløp = BigDecimal("3.02"),
+        ),
+        SatsPrivatBil(
             fom = 1 januar 2026,
             tom = 31 desember 2026,
             beløp = BigDecimal("2.94"),

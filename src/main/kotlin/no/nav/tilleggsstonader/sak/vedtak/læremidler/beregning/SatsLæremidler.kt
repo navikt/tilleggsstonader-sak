@@ -1,6 +1,8 @@
 package no.nav.tilleggsstonader.sak.vedtak.læremidler.beregning
 
 import no.nav.tilleggsstonader.kontrakter.felles.Periode
+import no.nav.tilleggsstonader.libs.utils.dato.desember
+import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.domain.Studienivå
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -28,6 +30,11 @@ private val MAX = LocalDate.of(2099, 12, 31)
 
 val bekreftedeSatser =
     listOf(
+        SatsLæremidler(
+            fom = 1 januar 2027,
+            tom = 31 desember 2027,
+            beløp = mapOf(Studienivå.VIDEREGÅENDE to 473, Studienivå.HØYERE_UTDANNING to 946),
+        ),
         SatsLæremidler(
             fom = LocalDate.of(2026, 1, 1),
             tom = LocalDate.of(2026, 12, 31),
