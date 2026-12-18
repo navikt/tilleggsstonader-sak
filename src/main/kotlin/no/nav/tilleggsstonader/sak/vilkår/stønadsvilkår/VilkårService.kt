@@ -53,6 +53,7 @@ class VilkårService(
     @Transactional
     fun oppdaterVilkår(svarPåVilkårDto: SvarPåVilkårDto): Vilkår {
         val vilkår = vilkårRepository.findByIdOrThrow(svarPåVilkårDto.id)
+        validerKanLagresFraFellesEndepunkt(vilkår.type)
         val behandlingId = vilkår.behandlingId
 
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
@@ -66,6 +67,7 @@ class VilkårService(
 
     @Transactional
     fun opprettNyttVilkår(opprettVilkårDto: OpprettVilkårDto): Vilkår {
+        validerKanLagresFraFellesEndepunkt(opprettVilkårDto.vilkårType)
         val behandlingId = opprettVilkårDto.behandlingId
 
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
@@ -167,12 +169,22 @@ class VilkårService(
             setOf(Stønadstype.BARNETILSYN, Stønadstype.LÆREMIDLER, Stønadstype.BOUTGIFTER)
 
     @Transactional
-    fun slettVilkår(slettVilkårRequest: SlettVilkårRequest): SlettetVilkårResultat {
-        val vilkårId = slettVilkårRequest.id
-        val vilkår = vilkårRepository.findByIdOrThrow(vilkårId)
-        val behandlingId = vilkår.behandlingId
+    fun slettVilkår(slettVilkårRequest: SlettVilkårRequest): SlettetVilkårResultat =
+        slettVilkår(
+            behandlingId = slettVilkårRequest.behandlingId,
+            vilkårId = slettVilkårRequest.id,
+            kommentar = slettVilkårRequest.kommentar,
+        )
 
-        validerBehandlingIdErLikIRequestOgIVilkåret(behandlingId, slettVilkårRequest.behandlingId)
+    @Transactional
+    fun slettVilkår(
+        behandlingId: BehandlingId,
+        vilkårId: VilkårId,
+        kommentar: String?,
+    ): SlettetVilkårResultat {
+        val vilkår = vilkårRepository.findByIdOrThrow(vilkårId)
+
+        validerBehandlingIdErLikIRequestOgIVilkåret(vilkår.behandlingId, behandlingId)
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
         brukerfeilHvis(vilkår.status == VilkårStatus.SLETTET) {
@@ -180,7 +192,7 @@ class VilkårService(
         }
 
         if (vilkår.kanSlettesPemanent()) {
-            require(slettVilkårRequest.kommentar.isNullOrBlank()) {
+            require(kommentar.isNullOrBlank()) {
                 "Skal ikka ha kommentar når vilkår slettes permanent"
             }
             vilkårRepository.deleteById(vilkårId)
@@ -189,11 +201,10 @@ class VilkårService(
                 vilkår = vilkår,
             )
         } else {
-            val slettetKommentar = slettVilkårRequest.kommentar
-            require(!slettetKommentar.isNullOrBlank()) {
+            require(!kommentar.isNullOrBlank()) {
                 "Kommentar er påkrevd for å slettemarkere vilkår"
             }
-            val oppdatertVilkår = vilkårRepository.update(vilkår.markerSlettet(slettetKommentar = slettetKommentar))
+            val oppdatertVilkår = vilkårRepository.update(vilkår.markerSlettet(slettetKommentar = kommentar))
             return SlettetVilkårResultat(
                 slettetPermanent = false,
                 vilkår = oppdatertVilkår,
@@ -204,6 +215,7 @@ class VilkårService(
     @Transactional
     fun settVilkårTilSkalIkkeVurderes(oppdaterVilkårDto: OppdaterVilkårDto): VilkårDto {
         val vilkår = vilkårRepository.findByIdOrThrow(oppdaterVilkårDto.id)
+        validerKanLagresFraFellesEndepunkt(vilkår.type)
         val behandlingId = vilkår.behandlingId
 
         validerBehandlingIdErLikIRequestOgIVilkåret(behandlingId, oppdaterVilkårDto.behandlingId)
@@ -237,6 +249,12 @@ class VilkårService(
     private fun hentHovedregelMetadata(behandling: Saksbehandling): HovedregelMetadata {
         val barn = barnService.finnBarnPåBehandling(behandling.id)
         return HovedregelMetadata(barn, behandling)
+    }
+
+    private fun validerKanLagresFraFellesEndepunkt(vilkårType: VilkårType) {
+        brukerfeilHvis(vilkårType == VilkårType.REISE_ARBEID) {
+            "Vilkår for reise til arbeid kan ikke lagres via felles vilkårsendepunkt"
+        }
     }
 
     private fun validerBehandlingOgVilkårType(

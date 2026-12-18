@@ -8,13 +8,21 @@ import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
 import no.nav.tilleggsstonader.sak.behandling.opprettelse.dummy.TestBehandlingRequest
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegController
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.fagsak.domain.PersonIdent
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.mockIsEnabled
 import no.nav.tilleggsstonader.sak.integrasjonstest.Testklient
 import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.kall.expectOkWithBody
+import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.opprettOgTilordneOppgaveForBehandling
 import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.tasks.kjørTasksKlareForProsessering
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.SøknadService
+import no.nav.tilleggsstonader.sak.util.behandling
+import no.nav.tilleggsstonader.sak.util.vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseArbeidUbestemt
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.MålgruppeType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.FaktaOgSvarMålgruppeDto
@@ -27,6 +35,9 @@ import java.time.LocalDate
 class ReiseArbeidIntegrationTest : IntegrationTest() {
     @Autowired
     private lateinit var søknadService: SøknadService
+
+    @Autowired
+    private lateinit var vilkårRepository: VilkårRepository
 
     @Test
     fun `reise for å komme i arbeid kan opprettes uten søknad og ferdigstille inngangsvilkår uten aktivitet`() {
@@ -96,5 +107,36 @@ class ReiseArbeidIntegrationTest : IntegrationTest() {
             dto = StegController.FerdigstillStegRequest(steg = StegType.INNGANGSVILKÅR),
         )
         assertThat(kall.behandling.hent(behandlingId).steg).isEqualTo(StegType.VILKÅR)
+        kall.steg.ferdigstill(behandlingId = behandlingId, dto = StegController.FerdigstillStegRequest(steg = StegType.VILKÅR))
+        assertThat(kall.behandling.hent(behandlingId).steg).isEqualTo(StegType.BEREGNE_YTELSE)
+    }
+
+    @Test
+    fun `kan ferdigstille vilkårssteget med flere reiser på samme dato`() {
+        unleashService.mockIsEnabled(Toggle.KAN_BEHANDLE_REISE_ARBEID, value = true)
+        val behandling =
+            testoppsettService.opprettBehandlingMedFagsak(
+                behandling = behandling(steg = StegType.VILKÅR),
+                stønadstype = Stønadstype.REISE_ARBEID,
+                identer = setOf(PersonIdent(FnrGenerator.generer())),
+            )
+        opprettOgTilordneOppgaveForBehandling(behandling.id)
+        val reisedato = 5 januar 2026
+        repeat(2) {
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.REISE_ARBEID,
+                    resultat = Vilkårsresultat.IKKE_OPPFYLT,
+                    fom = reisedato,
+                    tom = reisedato,
+                    fakta = FaktaReiseArbeidUbestemt(adresse = "Reiseveien 1"),
+                ),
+            )
+        }
+
+        kall.steg.ferdigstill(behandlingId = behandling.id, dto = StegController.FerdigstillStegRequest(steg = StegType.VILKÅR))
+
+        assertThat(kall.behandling.hent(behandling.id).steg).isEqualTo(StegType.BEREGNE_YTELSE)
     }
 }
