@@ -10,6 +10,7 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.util.dummyAktivitetId
 import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.faktaPrivatBil
 import no.nav.tilleggsstonader.sak.util.saksbehandling
@@ -34,6 +35,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.Optional
 
 class DagligReisePiggdekkVilkårServiceTest {
@@ -104,12 +106,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
             )
         val privatBilVilkår =
-            vilkårDagligReise(
-                behandlingId = behandling.id,
-                fom = 1 januar 2025,
-                tom = 31 januar 2025,
-                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
-            ).mapTilVilkår()
+            privatBilVilkår(behandlingId = behandling.id, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
 
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
@@ -137,12 +134,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
             )
         val privatBilVilkår =
-            vilkårDagligReise(
-                behandlingId = behandlingId,
-                fom = 1 januar 2025,
-                tom = 31 januar 2025,
-                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
-            ).mapTilVilkår()
+            privatBilVilkår(behandlingId = behandlingId, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
 
         every { behandlingService.hentSaksbehandling(behandlingId) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandlingId) } returns listOf(privatBilVilkår)
@@ -162,19 +154,14 @@ class DagligReisePiggdekkVilkårServiceTest {
     fun `skal ikke godta at privatbilvilkår for en annen aktivitet dekker perioden`() {
         val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
         val privatBilVilkår =
-            vilkårDagligReise(
-                behandlingId = behandling.id,
-                fom = aktivitet.fom,
-                tom = aktivitet.tom,
-                fakta = faktaPrivatBil(),
-            ).mapTilVilkår()
+            privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom)
         val slettetMedRiktigAktivitet =
-            vilkårDagligReise(
+            privatBilVilkår(
                 behandlingId = behandling.id,
                 fom = aktivitet.fom,
                 tom = aktivitet.tom,
-                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
-            ).mapTilVilkår().copy(status = VilkårStatus.SLETTET)
+                aktivitetId = aktivitet.globalId,
+            ).copy(status = VilkårStatus.SLETTET, slettetKommentar = "Slettet")
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår, slettetMedRiktigAktivitet)
 
@@ -189,12 +176,7 @@ class DagligReisePiggdekkVilkårServiceTest {
         val nyAktivitet = aktivitet.copy(behandlingId = behandling.id, globalId = VilkårperiodeGlobalId.random())
         val privatBilVilkår =
             listOf(aktivitet.globalId, nyAktivitet.globalId).map { aktivitetId ->
-                vilkårDagligReise(
-                    behandlingId = behandling.id,
-                    fom = aktivitet.fom,
-                    tom = aktivitet.tom,
-                    fakta = faktaPrivatBil().copy(aktivitetId = aktivitetId),
-                ).mapTilVilkår()
+                privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom, aktivitetId = aktivitetId)
             }
         val opprinneligVilkår = slot<Vilkår>()
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
@@ -217,12 +199,7 @@ class DagligReisePiggdekkVilkårServiceTest {
     fun `skal avvise aktivitet som ikke finnes i behandlingen eller ikke er oppfylt`() {
         val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
         val privatBilVilkår =
-            vilkårDagligReise(
-                behandlingId = behandling.id,
-                fom = aktivitet.fom,
-                tom = aktivitet.tom,
-                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
-            ).mapTilVilkår()
+            privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom, aktivitetId = aktivitet.globalId)
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
         every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns null
@@ -245,12 +222,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
             )
         val privatBilVilkår =
-            vilkårDagligReise(
-                behandlingId = behandling.id,
-                fom = 1 januar 2025,
-                tom = 31 januar 2025,
-                fakta = faktaPrivatBil().copy(aktivitetId = aktivitet.globalId),
-            ).mapTilVilkår()
+            privatBilVilkår(behandlingId = behandling.id, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
 
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
@@ -307,4 +279,19 @@ class DagligReisePiggdekkVilkårServiceTest {
             .isThrownBy { service.opprettNyttVilkår(neiMedFakta, behandling.id) }
             .withMessage("Fakta for piggdekkavgift skal ikke fylles ut når bruker ikke har nødvendige utgifter")
     }
+
+    private fun privatBilVilkår(
+        behandlingId: BehandlingId,
+        fom: LocalDate,
+        tom: LocalDate,
+        aktivitetId: VilkårperiodeGlobalId = dummyAktivitetId,
+    ) = vilkårDagligReise(
+        behandlingId = behandlingId,
+        fom = fom,
+        tom = tom,
+        fakta =
+            faktaPrivatBil(
+                reiseperioder = listOf(faktaPrivatBil().faktaDelperioder.first().copy(fom = fom, tom = tom)),
+            ).copy(aktivitetId = aktivitetId),
+    ).mapTilVilkår()
 }

@@ -1,0 +1,17 @@
+{
+  "HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT": {
+    "erHovedregel": true,
+    "reglerSomMåNullstilles": [ ],
+    "svaralternativer": [ {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "JA",
+      "tilhørendeFaktaType": "DAGLIG_REISE_PIGGDEKK"
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI",
+      "tilhørendeFaktaType": "DAGLIG_REISE_PIGGDEKK"
+    } ]
+  }
+}
