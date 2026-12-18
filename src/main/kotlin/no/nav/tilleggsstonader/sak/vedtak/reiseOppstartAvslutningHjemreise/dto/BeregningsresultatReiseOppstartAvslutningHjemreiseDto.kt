@@ -73,6 +73,7 @@ data class BeregningsgrunnlagPrivatBilDto(
     override val vedtaksperioder: List<VedtaksperiodeBeregning>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
+    val kjøreutgift: BigDecimal,
     val ekstrakostnader: EkstrakostnaderDto,
     override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAHDto {
@@ -80,6 +81,7 @@ data class BeregningsgrunnlagPrivatBilDto(
 }
 
 data class EkstrakostnaderDto(
+    val totalsum: BigDecimal,
     val bompenger: BigDecimal? = null,
     val fergekostnad: BigDecimal? = null,
     val parkering: BigDecimal? = null,
@@ -129,9 +131,11 @@ private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
                 vedtaksperioder = this.vedtaksperioder,
                 sats = this.sats,
                 totalReiseavstand = this.totalReiseavstand,
+                kjøreutgift = this.kjøreutgift,
                 begrunnelse = this.begrunnelse,
                 ekstrakostnader =
                     EkstrakostnaderDto(
+                        totalsum = this.ekstrakostnader.totalsum,
                         bompenger = this.ekstrakostnader.bompenger,
                         fergekostnad = this.ekstrakostnader.fergekostnad,
                         parkering = this.ekstrakostnader.parkering,
