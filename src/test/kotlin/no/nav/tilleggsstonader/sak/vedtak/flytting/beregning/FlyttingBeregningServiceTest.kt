@@ -101,7 +101,6 @@ class FlyttingBeregningServiceTest {
                             dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                             adresse = "Flytteveien 1",
                             nødvendigUtgift = nødvendigUtgift,
-                            beløpSomKanDekkes = null,
                         ),
                 ),
             )
@@ -119,7 +118,6 @@ class FlyttingBeregningServiceTest {
                         ),
                     erUtgifterDokumentert = true,
                     erUtgiftNødvendig = true,
-                    beløpSomKanDekkes = null,
                 ),
             )
         assertThat(resultat.målgruppe).isEqualTo(periode.målgruppe)
@@ -127,7 +125,7 @@ class FlyttingBeregningServiceTest {
     }
 
     @Test
-    fun `flyttebyrå bruker avrundet beløp som kan dekkes når hele utgiften ikke er nødvendig`() {
+    fun `flyttebyrå bruker laveste godkjente tilbud når hele utgiften ikke er nødvendig`() {
         val periode = vedtaksperiode(fom = 1 januar 2025, tom = 31 januar 2025)
         every { flyttingVilkårService.hentOppfylteVilkårforBehandling(behandling.id) } returns
             listOf(
@@ -135,15 +133,14 @@ class FlyttingBeregningServiceTest {
                     flyttedato = 1 januar 2025,
                     fakta =
                         faktaFlyttebyrå().copy(
-                            nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Deler av utgiften er ikke nødvendig"),
-                            beløpSomKanDekkes = BigDecimal("80.6"),
+                            nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Pris endret for Tilbud 1"),
                         ),
                 ),
             )
 
         val resultat = beregningService.beregn(behandling, listOf(periode)).resultater.single()
 
-        assertThat(resultat.beløp).isEqualByComparingTo("81")
+        assertThat(resultat.beløp).isEqualByComparingTo("123")
         assertThat(resultat.grunnlag)
             .isEqualTo(
                 BeregningsgrunnlagFlyttebyrå(
@@ -154,7 +151,6 @@ class FlyttingBeregningServiceTest {
                         ),
                     erUtgifterDokumentert = true,
                     erUtgiftNødvendig = false,
-                    beløpSomKanDekkes = BigDecimal("80.6"),
                 ),
             )
     }
@@ -690,7 +686,6 @@ class FlyttingBeregningServiceTest {
         dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
         adresse = "Flytteveien 1",
         nødvendigUtgift = nødvendigUtgift,
-        beløpSomKanDekkes = null,
     )
 
     private fun faktaFlytteSelv(
@@ -732,7 +727,6 @@ class FlyttingBeregningServiceTest {
                     ),
                 erUtgifterDokumentert = true,
                 erUtgiftNødvendig = true,
-                beløpSomKanDekkes = null,
             ),
     )
 
