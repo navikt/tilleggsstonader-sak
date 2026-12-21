@@ -138,30 +138,30 @@ Egenskap: Beregning av rammevedtak for kjøring med privat bil daglig reise
   Scenario: periode innvilget frem i tid hvor sats ikke er bekreftet blir markert med sats ubekreftet
     Gitt følgende vedtaksperioder for daglig reise privat bil
       | Fom        | Tom        | Målgruppe           | Aktivitet |
-      | 01.12.2026 | 15.01.2027 | NEDSATT_ARBEIDSEVNE | TILTAK    |
+      | 01.12.2027 | 15.01.2028 | NEDSATT_ARBEIDSEVNE | TILTAK    |
 
     Gitt følgende vilkår for daglig reise med privat bil
       | Reisenr | Fom        | Tom        | Total reiseavstand |
-      | 1       | 01.12.2026 | 15.01.2027 | 20           |
+      | 1       | 01.12.2027 | 15.01.2028 | 20           |
 
     Gitt følgende delperioder for vilkår daglig reise med privat bil
       | Reisenr | Fom        | Tom        | Antall reisedager per uke |
-      | 1       | 01.12.2026 | 15.01.2027 | 5                         |
+      | 1       | 01.12.2027 | 15.01.2028 | 5                         |
 
     Når beregner for daglig reise privat bil
 
     Så forventer vi rammevedtak for følgende periode
       | Reisenr | Fom        | Tom        | Total reiseavstand |
-      | 1       | 01.12.2026 | 15.01.2027 | 20           |
+      | 1       | 01.12.2027 | 15.01.2028 | 20           |
 
     Og vi forventer følgende delperioder for rammevedtak
       | Reisenr | Fom        | Tom        | Antall reisedager per uke |
-      | 1       | 01.12.2026 | 15.01.2027 | 5                         |
+      | 1       | 01.12.2027 | 15.01.2028 | 5                         |
 
     Og vi forventer følgende satser for delperioder
       | Reisenr | DelperiodeNr | Fom        | Tom        | Dagsats uten parkering | Kilometersats | Sats bekreftet |
-      | 1       | 1            | 01.12.2026 | 31.12.2026 | 58.80                  | 2.94          | Ja             |
-      | 1       | 1            | 01.01.2027 | 15.01.2027 | 58.80                  | 2.94          | Nei            |
+      | 1       | 1            | 01.12.2027 | 31.12.2027 | 60.40                  | 3.02          | Ja             |
+      | 1       | 1            | 01.01.2028 | 15.01.2028 | 60.40                  | 3.02          | Nei            |
 
   Scenario: periode med flere delperioder og ulike satser
     Gitt følgende vedtaksperioder for daglig reise privat bil
@@ -199,4 +199,4 @@ Egenskap: Beregning av rammevedtak for kjøring med privat bil daglig reise
       | 1       | 2            | 01.01.2026 | 04.01.2026 | 58.80                  | 2.94          | Ja             |
       | 1       | 3            | 05.01.2026 | 27.09.2026 | 58.80                  | 2.94          | Ja             |
       | 1       | 4            | 28.09.2026 | 31.12.2026 | 58.80                  | 2.94          | Ja             |
-      | 1       | 4            | 01.01.2027 | 15.01.2027 | 58.80                  | 2.94          | Nei            |
+      | 1       | 4            | 01.01.2027 | 15.01.2027 | 60.40                  | 3.02          | Ja             |
