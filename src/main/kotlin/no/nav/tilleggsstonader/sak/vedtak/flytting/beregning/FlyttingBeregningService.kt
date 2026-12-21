@@ -153,16 +153,9 @@ class FlyttingBeregningService(
                 tilbud = tilbud.mapIndexed { indeks, tilbud -> tilbud.copy(erValgt = indeks == valgtTilbudIndeks) },
                 erUtgifterDokumentert = fakta.dokumenterteUtgifter.erUtgifterDokumentert.ja(),
                 erUtgiftNødvendig = fakta.nødvendigUtgift.erUtgiftenNødvendig.ja(),
-                beløpSomKanDekkes = fakta.beløpSomKanDekkes,
             )
 
-        val beløp =
-            if (grunnlag.erUtgiftNødvendig) {
-                tilbud[valgtTilbudIndeks].pris
-            } else {
-                grunnlag.beløpSomKanDekkes
-                    ?: feil("Beløp som kan dekkes må være satt når hele utgiften ikke er nødvendig")
-            }.avrundetStønadsbeløp()
+        val beløp = tilbud[valgtTilbudIndeks].pris.avrundetStønadsbeløp()
 
         return grunnlag to beløp
     }

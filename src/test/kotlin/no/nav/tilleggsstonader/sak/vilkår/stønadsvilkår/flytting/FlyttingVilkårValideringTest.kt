@@ -36,13 +36,12 @@ class FlyttingVilkårValideringTest {
                     adresse = "Flytteveien 1",
                     dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                     nødvendigUtgift = nødvendigUtgift,
-                    beløpSomKanDekkes = null,
                 ),
             )
         }
     }
 
-    private fun faktaFlyttebyråIkkeNødvendig(beløpSomKanDekkes: BigDecimal?) =
+    private fun faktaFlyttebyråIkkeNødvendig() =
         FaktaFlyttebyrå(
             tilbud =
                 listOf(
@@ -52,7 +51,6 @@ class FlyttingVilkårValideringTest {
             adresse = "Flytteveien 1",
             dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
             nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Bare deler av utgiften er nødvendig"),
-            beløpSomKanDekkes = beløpSomKanDekkes,
         )
 
     @Test
@@ -68,7 +66,6 @@ class FlyttingVilkårValideringTest {
                     adresse = "Flytteveien 1",
                     dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                     nødvendigUtgift = nødvendigUtgift,
-                    beløpSomKanDekkes = null,
                 ),
             )
         }
@@ -89,7 +86,6 @@ class FlyttingVilkårValideringTest {
                             dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                             adresse = "Flytteveien 1",
                             nødvendigUtgift = nødvendigUtgift,
-                            beløpSomKanDekkes = null,
                         ),
                     )
                 }
@@ -114,7 +110,6 @@ class FlyttingVilkårValideringTest {
                         adresse = "Flytteveien 1",
                         dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                         nødvendigUtgift = nødvendigUtgift,
-                        beløpSomKanDekkes = null,
                     ),
                 )
             }
@@ -195,7 +190,6 @@ class FlyttingVilkårValideringTest {
                     dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.NEI, "Kvittering fra flyttebyrå"),
                     adresse = adresse,
                     nødvendigUtgift = nødvendigUtgift,
-                    beløpSomKanDekkes = null,
                 ),
             ).forEach { fakta ->
                 val feil =
@@ -241,7 +235,6 @@ class FlyttingVilkårValideringTest {
                             adresse = "Flytteveien 1",
                             dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.NEI, "Kvittering fra flyttebyrå"),
                             nødvendigUtgift = nødvendigUtgift,
-                            beløpSomKanDekkes = null,
                         ),
                 ),
             ),
@@ -274,7 +267,6 @@ class FlyttingVilkårValideringTest {
                                 adresse = "Flytteveien 1",
                                 dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.NEI, "Kvittering fra flyttebyrå"),
                                 nødvendigUtgift = nødvendigUtgift,
-                                beløpSomKanDekkes = null,
                             ),
                     ),
                 ),
@@ -368,7 +360,6 @@ class FlyttingVilkårValideringTest {
                             dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.NEI, "Kvittering fra flyttebyrå"),
                             nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Utgiften er for høy"),
                             adresse = "Flytteveien 1",
-                            beløpSomKanDekkes = BigDecimal("9000"),
                         ),
                 ),
             ),
@@ -376,7 +367,7 @@ class FlyttingVilkårValideringTest {
     }
 
     @Test
-    fun `skal ikke være fullstendig når beløp som kan dekkes mangler for unødvendig flytteutgift`() {
+    fun `skal være fullstendig når flytteutgiften ikke er nødvendig`() {
         assertThat(
             FlyttingVilkårValidering.erFullstendig(
                 lagreVilkår(
@@ -385,10 +376,10 @@ class FlyttingVilkårValideringTest {
                             *oppfylteSvarFremTilFlyttemåte,
                             RegelId.HVORDAN_SKAL_BRUKER_FLYTTE to SvarOgBegrunnelse(SvarId.FLYTTEBYRÅ),
                         ),
-                    fakta = faktaFlyttebyråIkkeNødvendig(beløpSomKanDekkes = null),
+                    fakta = faktaFlyttebyråIkkeNødvendig(),
                 ),
             ),
-        ).isFalse()
+        ).isTrue()
     }
 
     private val oppfylteSvarFremTilFlyttemåte =
