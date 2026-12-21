@@ -114,6 +114,8 @@ data class Vilkår(
             VilkårType.FLYTTING_TSR,
             -> Unit
 
+            VilkårType.REISE_ARBEID -> require(fom == tom) { "Reise til arbeid må ha én reisedato" }
+
             VilkårType.EKSEMPEL -> {
                 // Dette er kun for tester foreløpig
             }
@@ -314,6 +316,10 @@ enum class VilkårType(
     FLYTTING_TSR(
         "Flytting for TSR",
         listOf(Stønadstype.FLYTTING_TSR),
+    ),
+    REISE_ARBEID(
+        "Reise for å komme i arbeid",
+        listOf(Stønadstype.REISE_ARBEID),
     ),
     ;
 

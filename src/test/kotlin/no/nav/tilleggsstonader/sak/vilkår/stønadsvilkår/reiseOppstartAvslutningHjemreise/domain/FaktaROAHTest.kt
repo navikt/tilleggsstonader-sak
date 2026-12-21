@@ -1,7 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain
 
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
-import no.nav.tilleggsstonader.libs.feil.Feil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.NødvendigUtgiftDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHOffentligTransportDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.dto.FaktaROAHPrivatBilDto
@@ -54,7 +53,7 @@ class FaktaROAHTest {
     @Test
     fun `skal avvise GAMMEL_MANGLER_DATA i nødvendig utgift`() {
         val feil =
-            assertThrows<Feil> {
+            assertThrows<ApiFeil> {
                 FaktaROAHPrivatBilDto(
                     typeReiseformål = TypeReiseformål.OPPSTART,
                     nødvendigUtgift = NødvendigUtgiftDto(erUtgiftenNødvendig = SvarJaNei.GAMMEL_MANGLER_DATA, begrunnelse = null),

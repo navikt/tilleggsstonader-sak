@@ -1,0 +1,162 @@
+{
+  "FORELIGGER_DET_UNNTAK_FOR_REISEN": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "FORMÅL_MED_REISE_ARBEID", "REISEAVSTAND_MINST_50_KM_HVER_VEI", "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT", "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI", "FORMÅL_MED_REISE_VED_FORMIDLING_FRA_UTLANDET" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "FORMÅL_MED_REISE_ARBEID",
+      "svarId": "JA_MANGLENDE_ORIENTERING_OM_REISESTØNAD",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "FORMÅL_MED_REISE_VED_FORMIDLING_FRA_UTLANDET",
+      "svarId": "JA_FORMIDLET_FRA_UTLANDET_TIL_ARBEID_I_NORGE",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI_INGEN_UNNTAK",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "FORMÅL_MED_REISE_ARBEID": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "REISEAVSTAND_MINST_50_KM_HVER_VEI", "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT", "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "REISEAVSTAND_MINST_50_KM_HVER_VEI",
+      "svarId": "INNKALLING_TIL_NAV_FOR_OPPFØLGING",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "REISEAVSTAND_MINST_50_KM_HVER_VEI",
+      "svarId": "JOBBINTERVJU_ANNET_STED_ENN_BOSTEDET",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "REISEAVSTAND_MINST_50_KM_HVER_VEI",
+      "svarId": "TILTREDELSE_PÅ_NYTT_ARBEIDSSTED",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "ANNET_REISEFORMÅL",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "FORMÅL_MED_REISE_VED_FORMIDLING_FRA_UTLANDET": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "REISEAVSTAND_MINST_50_KM_HVER_VEI", "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT", "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "INNKALLING_TIL_NAV_FOR_OPPFØLGING",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "JOBBINTERVJU_ANNET_STED_ENN_BOSTEDET",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "REISEAVSTAND_MINST_50_KM_HVER_VEI",
+      "svarId": "TILTREDELSE_PÅ_NYTT_ARBEIDSSTED",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "ANNET_REISEFORMÅL",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "REISEAVSTAND_MINST_50_KM_HVER_VEI": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT", "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT",
+      "svarId": "JA",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "ROAH_BENYTTET_TAXI": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": null,
+      "svarId": "JA",
+      "tilhørendeFaktaType": "REISE_ARBEID_TAXI"
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": null,
+      "svarId": "JA",
+      "tilhørendeFaktaType": "REISE_ARBEID_OFFENTLIG_TRANSPORT"
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": null,
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "ROAH_KAN_BENYTTE_PRIVAT_BIL": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "ROAH_BENYTTET_TAXI" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": null,
+      "svarId": "JA",
+      "tilhørendeFaktaType": "REISE_ARBEID_PRIVAT_BIL"
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "ROAH_BENYTTET_TAXI",
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT": {
+    "erHovedregel": false,
+    "reglerSomMåNullstilles": [ "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN",
+      "svarId": "JA",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "ROAH_KAN_BENYTTE_PRIVAT_BIL",
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  },
+  "SØKER_FØR_REISEN": {
+    "erHovedregel": true,
+    "reglerSomMåNullstilles": [ "FORMÅL_MED_REISE_ARBEID", "REISEAVSTAND_MINST_50_KM_HVER_VEI", "ROAH_KAN_REISE_MED_OFFENTLIG_TRANSPORT", "ROAH_HAR_DOKUMENTERTE_UTGIFTER_TIL_REISEN", "ROAH_KAN_BENYTTE_PRIVAT_BIL", "ROAH_BENYTTET_TAXI", "FORELIGGER_DET_UNNTAK_FOR_REISEN", "FORMÅL_MED_REISE_VED_FORMIDLING_FRA_UTLANDET" ],
+    "svaralternativer": [ {
+      "begrunnelseType": "VALGFRI",
+      "nesteRegelId": "FORMÅL_MED_REISE_ARBEID",
+      "svarId": "JA",
+      "tilhørendeFaktaType": null
+    }, {
+      "begrunnelseType": "PÅKREVD",
+      "nesteRegelId": "FORELIGGER_DET_UNNTAK_FOR_REISEN",
+      "svarId": "NEI",
+      "tilhørendeFaktaType": null
+    } ]
+  }
+}

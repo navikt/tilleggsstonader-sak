@@ -31,6 +31,18 @@ enum class SvarId(
     ),
     NEI_INGEN_UNNTAK("Nei, foreligger ingen unntak"),
 
+    // REISE_ARBEID
+    JA_MANGLENDE_ORIENTERING_OM_REISESTØNAD(
+        "Ja, bruker har ikke fått tilstrekkelig orientering fra Nav om muligheten til å få stønad til reisen",
+    ),
+    JA_FORMIDLET_FRA_UTLANDET_TIL_ARBEID_I_NORGE(
+        "Ja, bruker er formidlet av Nav fra et annet land til arbeid i Norge og skal tiltre på et nytt arbeidssted",
+    ),
+    INNKALLING_TIL_NAV_FOR_OPPFØLGING("Innkalling til Nav for oppfølging for å komme i arbeid"),
+    JOBBINTERVJU_ANNET_STED_ENN_BOSTEDET("Jobbintervju et annet sted enn bostedet"),
+    TILTREDELSE_PÅ_NYTT_ARBEIDSSTED("Tiltredelse på nytt arbeidssted"),
+    ANNET_REISEFORMÅL("Annet"),
+
     // PASS_BARN
     FORSØRGER_HAR_LANGVARIG_ELLER_UREGELMESSIG_ARBEIDSTID(
         "Ja, tiltak/utdanningssted har dokumentert at søker er borte fra hjemmet utover vanlig arbeidstid",
