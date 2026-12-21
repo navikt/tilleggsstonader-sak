@@ -1,4 +1,4 @@
-package no.nav.tilleggsstonader.sak.arbeidsfordeling
+package no.nav.tilleggsstonader.sak.oppfølgingskontor
 
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
@@ -50,6 +50,19 @@ class AoOppfolgingskontorClientTest {
         assertThat(innslag.kontorNavn).isNull()
         assertThat(innslag.endretTidspunkt.toInstant()).isEqualTo(Instant.parse("2026-01-01T10:34:56Z"))
         server.verify(2, postRequestedFor(urlEqualTo("/graphql")))
+    }
+
+    @Test
+    fun `henter kun tilhørighet uten å spørre etter historikk`() {
+        stubSvar(
+            "KontorTilhorighet",
+            """{"data":{"kontorTilhorighet":{"kontorId":"0123","kontorNavn":"Nav Test","kontorType":"ARENA"}}}""",
+        )
+
+        val resultat = klient().hentKontortilhørighet(ident)
+
+        assertThat(resultat?.kontorId).isEqualTo("0123")
+        server.verify(1, postRequestedFor(urlEqualTo("/graphql")))
     }
 
     @Test

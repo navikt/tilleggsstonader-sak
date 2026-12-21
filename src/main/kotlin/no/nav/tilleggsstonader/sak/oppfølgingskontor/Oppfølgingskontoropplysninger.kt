@@ -1,6 +1,6 @@
-package no.nav.tilleggsstonader.sak.arbeidsfordeling
+package no.nav.tilleggsstonader.sak.oppfølgingskontor
 
-class BrukersNavKontor(
+class Oppfølgingskontoropplysninger(
     val nåværendeTilhørighet: Oppfolgingsenhet?,
     // null betyr at historikken ikke er tilgjengelig, ikke at oppslaget ga en tom liste.
     val historikk: List<Kontorhistorikkinnslag>?,
@@ -25,7 +25,7 @@ class BrukersNavKontor(
         }
     }
 
-    fun finnNåværendeNavKontor(): Oppfolgingsenhet =
+    fun hentKontorForUtbetaling(): Oppfolgingsenhet =
         nyesteAktuelleKontor()
             ?.takeIf { it.kontorId != nåværendeTilhørighet?.id }
             ?.let { Oppfolgingsenhet(it.kontorId, it.kontorNavn ?: it.kontorId, it.kontorType) }
