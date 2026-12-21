@@ -59,7 +59,7 @@ class ReiseArbeidVilkårControllerTest : IntegrationTest() {
     private val bil =
         FaktaReiseArbeidPrivatBilDto(
             adresse = "Reiseveien 3",
-            reiseavstand = BigDecimal(110),
+            totalReiseavstand = BigDecimal(110),
             nødvendigUtgift = nødvendigUtgift,
             bompenger = BigDecimal(45),
         )
@@ -131,7 +131,14 @@ class ReiseArbeidVilkårControllerTest : IntegrationTest() {
         assertThat(andre.status).isEqualTo(VilkårStatus.NY)
         assertThat(hentReiser()).containsExactlyInAnyOrder(første, andre)
 
-        val oppdatert = klient.put("$url/${andre.id}", reiseMedBil).expectOkWithBody<ReiseArbeidVilkårDto>()
+        val oppdateringsrespons = klient.put("$url/${andre.id}", reiseMedBil)
+        oppdateringsrespons
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .jsonPath("$.fakta.totalReiseavstand")
+            .isEqualTo(110)
+        val oppdatert = oppdateringsrespons.expectOkWithBody<ReiseArbeidVilkårDto>()
         assertThat(oppdatert.id).isEqualTo(andre.id)
         assertThat(oppdatert.fakta).isEqualTo(bil)
         assertThat(oppdatert.status).isEqualTo(VilkårStatus.NY)

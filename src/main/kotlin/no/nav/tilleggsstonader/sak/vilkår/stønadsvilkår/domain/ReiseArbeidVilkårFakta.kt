@@ -22,7 +22,7 @@ sealed interface ReiseArbeidVilkårFakta : VilkårFakta {
             }
 
             is FaktaReiseArbeidPrivatBil -> {
-                brukerfeilHvis(reiseavstand <= BigDecimal.ZERO) { "Reiseavstanden må være større enn 0" }
+                brukerfeilHvis(totalReiseavstand <= BigDecimal.ZERO) { "Samlet kjøreavstand tur/retur må være større enn 0" }
                 brukerfeilHvis(listOfNotNull(bompenger, fergekostnad, parkering, piggdekkavgift).any { it < BigDecimal.ZERO }) {
                     "Ekstrautgifter kan ikke være negative"
                 }
@@ -46,7 +46,7 @@ data class FaktaReiseArbeidOffentligTransport(
 
 data class FaktaReiseArbeidPrivatBil(
     override val adresse: String,
-    val reiseavstand: BigDecimal,
+    val totalReiseavstand: BigDecimal,
     val nødvendigUtgift: NødvendigUtgift,
     val bompenger: BigDecimal? = null,
     val fergekostnad: BigDecimal? = null,

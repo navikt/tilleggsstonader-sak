@@ -47,7 +47,7 @@ private fun ReiseArbeidVilkårFaktaDto.tilDomene(): ReiseArbeidVilkårFakta =
         is FaktaReiseArbeidPrivatBilDto ->
             FaktaReiseArbeidPrivatBil(
                 adresse = adresse,
-                reiseavstand = reiseavstand,
+                totalReiseavstand = totalReiseavstand,
                 nødvendigUtgift = nødvendigUtgift.tilReiseArbeidDomene(),
                 bompenger = bompenger,
                 fergekostnad = fergekostnad,
@@ -75,7 +75,7 @@ private fun ReiseArbeidVilkårFakta.tilDto(): ReiseArbeidVilkårFaktaDto =
         is FaktaReiseArbeidPrivatBil ->
             FaktaReiseArbeidPrivatBilDto(
                 adresse = adresse,
-                reiseavstand = reiseavstand,
+                totalReiseavstand = totalReiseavstand,
                 nødvendigUtgift = nødvendigUtgift.tilDto(),
                 bompenger = bompenger,
                 fergekostnad = fergekostnad,

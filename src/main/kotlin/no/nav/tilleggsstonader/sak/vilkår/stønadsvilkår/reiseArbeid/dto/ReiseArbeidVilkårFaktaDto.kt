@@ -25,7 +25,7 @@ data class FaktaReiseArbeidOffentligTransportDto(
 
 data class FaktaReiseArbeidPrivatBilDto(
     override val adresse: String,
-    val reiseavstand: BigDecimal,
+    val totalReiseavstand: BigDecimal,
     val nødvendigUtgift: NødvendigUtgiftDto,
     val bompenger: BigDecimal? = null,
     val fergekostnad: BigDecimal? = null,
