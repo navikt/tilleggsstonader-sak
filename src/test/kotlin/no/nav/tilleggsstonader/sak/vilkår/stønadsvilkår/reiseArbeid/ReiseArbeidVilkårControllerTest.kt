@@ -205,6 +205,13 @@ class ReiseArbeidVilkårControllerTest : IntegrationTest() {
             .expectProblemDetail(HttpStatus.BAD_REQUEST, "Skriv inn adressen brukeren skal reise til")
         klient.post(url, reiseMedOffentligTransport.copy(fakta = utenTransport)).expectStatus().isBadRequest
         klient.post(url, reiseMedOffentligTransport.copy(svar = emptyMap())).expectStatus().isBadRequest
+        val faktaMedUgyldigSvar =
+            offentligTransport.copy(
+                nødvendigUtgift = nødvendigUtgift.copy(erUtgiftenNødvendig = SvarJaNei.NEI_IMPLISITT),
+            )
+        klient
+            .post(url, reiseMedOffentligTransport.copy(fakta = faktaMedUgyldigSvar))
+            .expectProblemDetail(HttpStatus.BAD_REQUEST, "erUtgiftenNødvendig må være JA eller NEI")
         klient
             .post(url, reiseMedOffentligTransport.copy(fakta = offentligTransport.copy(utgifterOffentligTransport = BigDecimal.ZERO)))
             .expectStatus()

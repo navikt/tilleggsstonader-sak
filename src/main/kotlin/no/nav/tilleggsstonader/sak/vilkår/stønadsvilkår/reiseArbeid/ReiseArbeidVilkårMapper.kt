@@ -42,13 +42,13 @@ private fun ReiseArbeidVilkårFaktaDto.tilDomene(): ReiseArbeidVilkårFakta =
             FaktaReiseArbeidOffentligTransport(
                 adresse = adresse,
                 utgifterOffentligTransport = utgifterOffentligTransport,
-                nødvendigUtgift = nødvendigUtgift.tilReiseArbeidDomene(),
+                nødvendigUtgift = nødvendigUtgift.tilDomene(),
             )
         is FaktaReiseArbeidPrivatBilDto ->
             FaktaReiseArbeidPrivatBil(
                 adresse = adresse,
                 totalReiseavstand = totalReiseavstand,
-                nødvendigUtgift = nødvendigUtgift.tilReiseArbeidDomene(),
+                nødvendigUtgift = nødvendigUtgift.tilDomene(),
                 bompenger = bompenger,
                 fergekostnad = fergekostnad,
                 parkering = parkering,
@@ -59,7 +59,7 @@ private fun ReiseArbeidVilkårFaktaDto.tilDomene(): ReiseArbeidVilkårFakta =
                 adresse = adresse,
                 utgifterTaxi = utgifterTaxi,
                 begrunnelse = begrunnelse,
-                nødvendigUtgift = nødvendigUtgift.tilReiseArbeidDomene(),
+                nødvendigUtgift = nødvendigUtgift.tilDomene(),
             )
         is FaktaReiseArbeidUbestemtDto -> FaktaReiseArbeidUbestemt(adresse = adresse)
     }
@@ -91,8 +91,5 @@ private fun ReiseArbeidVilkårFakta.tilDto(): ReiseArbeidVilkårFaktaDto =
             )
         is FaktaReiseArbeidUbestemt -> FaktaReiseArbeidUbestemtDto(adresse = adresse)
     }
-
-private fun NødvendigUtgiftDto.tilReiseArbeidDomene() =
-    NødvendigUtgift(erUtgiftenNødvendig = erUtgiftenNødvendig, begrunnelse = begrunnelse)
 
 private fun NødvendigUtgift.tilDto() = NødvendigUtgiftDto(erUtgiftenNødvendig = erUtgiftenNødvendig, begrunnelse = begrunnelse)

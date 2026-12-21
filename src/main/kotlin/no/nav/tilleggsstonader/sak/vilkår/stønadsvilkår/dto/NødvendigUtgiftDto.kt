@@ -1,6 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto
 
-import no.nav.tilleggsstonader.libs.feil.feilHvis
+import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
 
@@ -9,7 +9,7 @@ data class NødvendigUtgiftDto(
     val begrunnelse: String?,
 ) {
     fun tilDomene(): NødvendigUtgift {
-        feilHvis(erUtgiftenNødvendig != SvarJaNei.JA && erUtgiftenNødvendig != SvarJaNei.NEI) {
+        brukerfeilHvis(erUtgiftenNødvendig != SvarJaNei.JA && erUtgiftenNødvendig != SvarJaNei.NEI) {
             "erUtgiftenNødvendig må være JA eller NEI"
         }
 
