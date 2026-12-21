@@ -164,7 +164,6 @@ class FlyttingAndelTilkjentYtelseMapperTest {
                             ),
                         erUtgifterDokumentert = erUtgifterDokumentert,
                         erUtgiftNødvendig = true,
-                        beløpSomKanDekkes = null,
                     ),
                 beløp = BigDecimal("100"),
                 målgruppe = målgruppe,

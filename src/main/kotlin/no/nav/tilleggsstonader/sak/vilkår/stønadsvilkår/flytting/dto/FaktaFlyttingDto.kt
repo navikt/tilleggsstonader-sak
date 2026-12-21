@@ -32,7 +32,6 @@ data class FaktaFlyttebyråDto(
     val dokumenterteUtgifter: DokumenterteUtgifterDto,
     val nødvendigUtgift: NødvendigUtgiftDto,
     override val adresse: String,
-    val beløpSomKanDekkes: BigDecimal?,
 ) : FaktaFlyttingDto {
     override val type = TypeFaktaFlytting.FLYTTING_FLYTTEBYRÅ
 }

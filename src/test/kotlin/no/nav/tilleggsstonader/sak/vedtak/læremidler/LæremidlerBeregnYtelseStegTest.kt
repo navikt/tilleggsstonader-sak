@@ -121,10 +121,10 @@ class LæremidlerBeregnYtelseStegTest : CleanDatabaseIntegrationTest() {
     // Ved ny sats må man oppdatere datoer her
     @Test
     fun `skal splitte andeler i 2, en for høsten og en for våren som ikke har bekreftet sats ennå`() {
-        val fom = 14 august 2026
-        val tom = 20 april 2027
-        val datoUtbetalingDel1 = 14 august 2026
-        val datoUtbetalingDel2 = 14 januar 2027
+        val fom = 16 august 2027
+        val tom = 20 april 2028
+        val datoUtbetalingDel1 = 16 august 2027
+        val datoUtbetalingDel2 = 17 januar 2028
 
         lagreMålgruppeOgAktivitet(fom, tom)
         val saksbehandling = testoppsettService.hentSaksbehandling(behandling.id)
@@ -142,7 +142,7 @@ class LæremidlerBeregnYtelseStegTest : CleanDatabaseIntegrationTest() {
         with(andeler[0]) {
             assertThat(this.fom).isEqualTo(datoUtbetalingDel1)
             assertThat(this.tom).isEqualTo(datoUtbetalingDel1)
-            assertThat(beløp).isEqualTo(4605)
+            assertThat(beløp).isEqualTo(4730)
             assertThat(type).isEqualTo(TypeAndel.LÆREMIDLER_AAP)
             assertThat(statusIverksetting).isEqualTo(StatusIverksetting.UBEHANDLET)
             assertThat(satstype).isEqualTo(Satstype.DAG)
@@ -150,7 +150,7 @@ class LæremidlerBeregnYtelseStegTest : CleanDatabaseIntegrationTest() {
         with(andeler[1]) {
             assertThat(this.fom).isEqualTo(datoUtbetalingDel2)
             assertThat(this.tom).isEqualTo(datoUtbetalingDel2)
-            assertThat(beløp).isEqualTo(3684)
+            assertThat(beløp).isEqualTo(3784)
             assertThat(type).isEqualTo(TypeAndel.LÆREMIDLER_AAP)
             assertThat(statusIverksetting).isEqualTo(StatusIverksetting.VENTER_PÅ_SATS_ENDRING)
             assertThat(satstype).isEqualTo(Satstype.DAG)

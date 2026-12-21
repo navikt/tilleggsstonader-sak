@@ -8,9 +8,9 @@ import no.nav.tilleggsstonader.libs.test.assertions.catchThrowableOfType
 import no.nav.tilleggsstonader.libs.utils.dato.desember
 import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vedtaksperiode
 import no.nav.tilleggsstonader.sak.util.vilkår
@@ -49,7 +49,7 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
     private val vilkårService = mockk<VilkårService>()
     private val vedtaksperiodeValideringService = mockk<VedtaksperiodeValideringService>()
     private val satsPrivatBilProvider = mockk<SatsPrivatBilProvider>()
-    private val arbeidsfordelingService = mockk<ArbeidsfordelingService>()
+    private val oppfølgingskontorService = mockk<OppfølgingskontorService>()
     private val vedtakRepository = mockk<VedtakRepository>()
 
     private val beregningService =
@@ -57,7 +57,7 @@ class ReiseTilSamlingBeregningServiceRevurderingTest {
             vilkårService,
             vedtaksperiodeValideringService,
             satsPrivatBilProvider,
-            arbeidsfordelingService,
+            oppfølgingskontorService,
             vedtakRepository,
         )
 

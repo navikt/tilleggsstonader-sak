@@ -35,6 +35,7 @@ object VilkårPeriodeValidering {
                 VilkårType.REISE_TIL_SAMLING,
                 VilkårType.ROAH_OPPSTART_AVSLUTNING,
                 VilkårType.ROAH_HJEMREISE,
+                VilkårType.REISE_ARBEID,
             )
         if (overlappendePeriode != null && vilkårType !in vilkårTyperSomKanOverlappe) {
             brukerfeil(

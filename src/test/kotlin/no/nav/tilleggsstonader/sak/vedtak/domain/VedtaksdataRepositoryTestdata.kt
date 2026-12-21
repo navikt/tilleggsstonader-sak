@@ -502,7 +502,6 @@ object VedtaksdataRepositoryTestdata {
                                             ),
                                         erUtgifterDokumentert = true,
                                         erUtgiftNødvendig = true,
-                                        beløpSomKanDekkes = null,
                                     ),
                             ),
                         ),

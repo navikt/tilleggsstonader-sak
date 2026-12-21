@@ -80,4 +80,11 @@ enum class RegelId(
     MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
     MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT("Må bruker flytte fra hjemstedet for å starte i arbeid på et annet sted?"),
     FORELIGGER_DET_UNNTAK("Foreligger det unntak fra kravet om at søknaden må ha blitt fremmet før flyttingen fant sted?"),
+
+    // REISE_ARBEID
+    SØKER_FØR_REISEN("Er søknaden fremmet før reisen finner sted?"),
+    FORELIGGER_DET_UNNTAK_FOR_REISEN("Foreligger det unntak fra kravet om at søknaden må ha blitt fremmet før reisen fant sted?"),
+    FORMÅL_MED_REISE_ARBEID("Hvorfor må bruker reise?"),
+    FORMÅL_MED_REISE_VED_FORMIDLING_FRA_UTLANDET("Hvorfor må bruker reise?"),
+    REISEAVSTAND_MINST_50_KM_HVER_VEI("Er reiseavstanden 50 kilometer eller mer hver vei?"),
 }

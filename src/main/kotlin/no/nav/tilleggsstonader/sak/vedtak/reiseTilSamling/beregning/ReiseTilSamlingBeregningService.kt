@@ -4,10 +4,10 @@ import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsomfang
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
@@ -46,7 +46,7 @@ class ReiseTilSamlingBeregningService(
     private val vilkårService: VilkårService,
     private val vedtaksperiodeValideringService: VedtaksperiodeValideringService,
     private val satsPrivatBilProvider: SatsPrivatBilProvider,
-    private val arbeidsfordelingService: ArbeidsfordelingService,
+    private val oppfølgingskontorService: OppfølgingskontorService,
     private val vedtakRepository: VedtakRepository,
 ) {
     fun beregn(
@@ -85,7 +85,7 @@ class ReiseTilSamlingBeregningService(
 
         val brukersNavKontor =
             if (behandling.stønadstype == Stønadstype.REISE_TIL_SAMLING_TSR) {
-                arbeidsfordelingService.hentBrukersNavKontor(behandling.ident).finnNåværendeNavKontor().id
+                oppfølgingskontorService.hentOppfølgingskontoropplysninger(behandling.ident).hentKontorForUtbetaling().id
             } else {
                 null
             }

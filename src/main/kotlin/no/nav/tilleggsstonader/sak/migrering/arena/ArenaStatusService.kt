@@ -134,5 +134,6 @@ class ArenaStatusService(
             16743,
             21334,
             31685,
+            26647,
         )
 }
