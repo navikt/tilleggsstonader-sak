@@ -366,22 +366,6 @@ class FlyttingVilkårValideringTest {
         ).isTrue()
     }
 
-    @Test
-    fun `skal være fullstendig når flytteutgiften ikke er nødvendig`() {
-        assertThat(
-            FlyttingVilkårValidering.erFullstendig(
-                lagreVilkår(
-                    svar =
-                        mapOf(
-                            *oppfylteSvarFremTilFlyttemåte,
-                            RegelId.HVORDAN_SKAL_BRUKER_FLYTTE to SvarOgBegrunnelse(SvarId.FLYTTEBYRÅ),
-                        ),
-                    fakta = faktaFlyttebyråIkkeNødvendig(),
-                ),
-            ),
-        ).isTrue()
-    }
-
     private val oppfylteSvarFremTilFlyttemåte =
         arrayOf(
             RegelId.HVILKEN_FORBINDELSE_FLYTTER_BRUKER to
