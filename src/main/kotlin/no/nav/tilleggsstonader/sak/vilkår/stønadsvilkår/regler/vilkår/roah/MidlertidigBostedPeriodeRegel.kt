@@ -6,6 +6,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.NesteRegel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelSteg
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SluttSvarRegel.Companion.IKKE_OPPFYLT_MED_PÅKREVD_BEGRUNNELSE
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SluttSvarRegel.Companion.OPPFYLT_MED_PÅKREVD_BEGRUNNELSE
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SluttSvarRegel.Companion.OPPFYLT_MED_VALGFRI_BEGRUNNELSE
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.Vilkårsregel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.jaNeiSvarRegel
@@ -29,7 +30,7 @@ class MidlertidigBostedPeriodeRegel :
                     erHovedregel = false,
                     svarMapping =
                         jaNeiSvarRegel(
-                            hvisJa = NesteRegel(RegelId.ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME, BegrunnelseType.VALGFRI),
+                            hvisJa = NesteRegel(RegelId.ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME, BegrunnelseType.PÅKREVD),
                             hvisNei = NesteRegel(RegelId.ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME, BegrunnelseType.VALGFRI),
                         ),
                 ),
@@ -38,7 +39,7 @@ class MidlertidigBostedPeriodeRegel :
                     erHovedregel = false,
                     svarMapping =
                         jaNeiSvarRegel(
-                            hvisJa = NesteRegel(RegelId.ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER, BegrunnelseType.VALGFRI),
+                            hvisJa = NesteRegel(RegelId.ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER, BegrunnelseType.PÅKREVD),
                             hvisNei = NesteRegel(RegelId.ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER, BegrunnelseType.VALGFRI),
                         ),
                 ),
@@ -47,7 +48,7 @@ class MidlertidigBostedPeriodeRegel :
                     erHovedregel = false,
                     svarMapping =
                         jaNeiSvarRegel(
-                            hvisJa = OPPFYLT_MED_VALGFRI_BEGRUNNELSE,
+                            hvisJa = OPPFYLT_MED_PÅKREVD_BEGRUNNELSE,
                             hvisNei = OPPFYLT_MED_VALGFRI_BEGRUNNELSE,
                         ),
                 ),
