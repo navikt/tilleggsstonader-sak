@@ -19,6 +19,6 @@ data class VilkårDagligReisePiggdekkDto(
     val status: VilkårStatus?,
     val delvilkårsett: List<DelvilkårDto>,
     val fakta: FaktaDagligReisePiggdekkDto?,
-    val parentVilkår: VilkårGlobalId,
+    val privatBilVilkårGlobalId: VilkårGlobalId,
     val slettetKommentar: String? = null,
 )

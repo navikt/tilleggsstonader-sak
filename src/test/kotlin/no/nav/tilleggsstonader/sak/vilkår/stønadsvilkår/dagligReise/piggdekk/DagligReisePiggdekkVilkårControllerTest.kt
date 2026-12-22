@@ -36,12 +36,12 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         val tom = 31 januar 2026
         val behandlingContext = opprettDagligReiseBehandling(fom, tom)
         val privatBil = opprettPrivatBilVilkår(behandlingContext.behandlingId, fom, tom)
-        val parentVilkår = privatBil.globalId!!
+        val privatBilVilkårGlobalId = privatBil.globalId!!
 
-        val nyttVilkår = lagrePiggdekkDto(parentVilkår, fom = 10 januar 2026, tom = 20 januar 2026, beløp = BigDecimal("900"))
+        val nyttVilkår = lagrePiggdekkDto(privatBilVilkårGlobalId, fom = 10 januar 2026, tom = 20 januar 2026, beløp = BigDecimal("900"))
 
         val opprettet = kall.vilkårDagligReisePiggdekk.opprettVilkår(behandlingContext.behandlingId, nyttVilkår)
-        assertThat(opprettet.parentVilkår).isEqualTo(parentVilkår)
+        assertThat(opprettet.privatBilVilkårGlobalId).isEqualTo(privatBilVilkårGlobalId)
         assertThat(opprettet.fakta?.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
         assertThat(opprettet.fakta?.beløp).isEqualByComparingTo(BigDecimal("900"))
 
@@ -57,7 +57,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
         assertThat(oppdatert.fakta?.typeOblat).isEqualTo(TypeOblat.MÅNEDSOBLAT)
         assertThat(oppdatert.fakta?.beløp).isEqualByComparingTo(BigDecimal("1200"))
         val gjenlest = kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId).single()
-        assertThat(gjenlest.parentVilkår).isEqualTo(parentVilkår)
+        assertThat(gjenlest.privatBilVilkårGlobalId).isEqualTo(privatBilVilkårGlobalId)
 
         val slettet =
             kall.vilkårDagligReisePiggdekk.slettVilkår(
@@ -66,7 +66,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                 dto = SlettVilkårRequestDto(),
             )
         assertThat(slettet.slettetPermanent).isTrue
-        assertThat(slettet.vilkår.parentVilkår).isEqualTo(parentVilkår)
+        assertThat(slettet.vilkår.privatBilVilkårGlobalId).isEqualTo(privatBilVilkårGlobalId)
         assertThat(kall.vilkårDagligReisePiggdekk.hentVilkår(behandlingContext.behandlingId)).isEmpty()
     }
 
@@ -117,7 +117,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
 
         val nyttVilkår =
             lagrePiggdekkDto(
-                parentVilkår = privatBil.globalId!!,
+                privatBilVilkårGlobalId = privatBil.globalId!!,
                 fom = 10 januar 2026,
                 tom = 20 januar 2026,
                 beløp = null,
@@ -273,7 +273,7 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
     }
 
     private fun lagrePiggdekkDto(
-        parentVilkår: VilkårGlobalId,
+        privatBilVilkårGlobalId: VilkårGlobalId,
         fom: LocalDate,
         tom: LocalDate,
         beløp: BigDecimal?,
@@ -300,6 +300,6 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                     beløp = it,
                 )
             },
-        parentVilkår = parentVilkår,
+        privatBilVilkårGlobalId = privatBilVilkårGlobalId,
     )
 }

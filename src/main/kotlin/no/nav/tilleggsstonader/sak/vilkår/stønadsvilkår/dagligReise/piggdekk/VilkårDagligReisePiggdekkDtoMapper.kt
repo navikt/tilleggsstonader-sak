@@ -19,7 +19,7 @@ object VilkårDagligReisePiggdekkDtoMapper {
             status = this.status,
             delvilkårsett = this.delvilkårsett.map { it.tilDto() },
             fakta = this.fakta?.tilDto(),
-            parentVilkår = this.parentVilkår,
+            privatBilVilkårGlobalId = this.privatBilVilkårGlobalId,
             slettetKommentar = this.slettetKommentar,
         )
 

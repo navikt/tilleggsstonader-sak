@@ -22,7 +22,7 @@ data class VilkårDagligReisePiggdekk(
     val delvilkårsett: List<Delvilkår>,
     val fakta: FaktaDagligReisePiggdekk?,
     /** globalId til privat bil-vilkåret piggdekkavgiften gjelder */
-    val parentVilkår: VilkårGlobalId,
+    val privatBilVilkårGlobalId: VilkårGlobalId,
     val slettetKommentar: String? = null,
 ) : Periode<LocalDate>,
     Mergeable<LocalDate, VilkårDagligReisePiggdekk> {

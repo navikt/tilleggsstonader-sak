@@ -23,14 +23,14 @@ object VilkårDagligReisePiggdekkMapper {
             delvilkårsett = this.delvilkårsett,
             fakta = this.fakta.mapTilFaktaDagligReisePiggdekk(),
             slettetKommentar = this.slettetKommentar,
-            parentVilkår = this.parentVilkår ?: feil("Piggdekkvilkår $id mangler parentVilkår"),
+            privatBilVilkårGlobalId = this.parentVilkår ?: feil("Piggdekkvilkår $id mangler kobling til privat bil-vilkår"),
         )
 
     fun VilkårDagligReisePiggdekk.mapTilVilkår() =
         Vilkår(
             id = this.id,
             globalId = this.globalId,
-            parentVilkår = this.parentVilkår,
+            parentVilkår = this.privatBilVilkårGlobalId,
             behandlingId = this.behandlingId,
             fom = this.fom,
             tom = this.tom,

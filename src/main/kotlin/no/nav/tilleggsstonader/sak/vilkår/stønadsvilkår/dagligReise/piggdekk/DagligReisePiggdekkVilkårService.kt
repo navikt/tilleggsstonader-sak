@@ -3,12 +3,14 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 import no.nav.tilleggsstonader.libs.feil.brukerfeil
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvisIkke
+import no.nav.tilleggsstonader.libs.unleash.UnleashService
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrThrow
+import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.SlettetVilkårResultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
@@ -37,6 +39,7 @@ class DagligReisePiggdekkVilkårService(
     private val vilkårService: VilkårService,
     private val vilkårperiodeService: VilkårperiodeService,
     private val dagligReiseVilkårService: DagligReiseVilkårService,
+    private val unleashService: UnleashService,
 ) {
     fun hentVilkårForBehandling(behandlingId: BehandlingId): List<VilkårDagligReisePiggdekk> =
         vilkårRepository
@@ -120,7 +123,7 @@ class DagligReisePiggdekkVilkårService(
             delvilkårsett = delvilkårsett,
             resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
             fakta = nyttVilkår.fakta,
-            parentVilkår = nyttVilkår.parentVilkår,
+            privatBilVilkårGlobalId = nyttVilkår.privatBilVilkårGlobalId,
         )
     }
 
@@ -132,6 +135,9 @@ class DagligReisePiggdekkVilkårService(
         }
 
     private fun validerBehandling(behandling: Saksbehandling) {
+        feilHvisIkke(unleashService.isEnabled(Toggle.KAN_BEHANDLE_PIGGDEKK)) {
+            "Behandling av piggdekkavgift er ikke aktivert"
+        }
         validerErIVilkårSteg(behandling)
         validerErRedigerbar(behandling)
     }
@@ -153,7 +159,7 @@ class DagligReisePiggdekkVilkårService(
         val privatBilVilkår =
             dagligReiseVilkårService
                 .hentVilkårForBehandling(behandlingId)
-                .singleOrNull { it.globalId == nyttVilkår.parentVilkår && it.status != VilkårStatus.SLETTET }
+                .singleOrNull { it.globalId == nyttVilkår.privatBilVilkårGlobalId && it.status != VilkårStatus.SLETTET }
                 ?: brukerfeil("Fant ikke reisen med privat bil som piggdekkavgiften skal knyttes til")
         val fakta =
             privatBilVilkår.fakta as? FaktaPrivatBil

@@ -12,7 +12,7 @@ data class LagreVilkårDagligReisePiggdekkDto(
     val tom: LocalDate,
     val svar: Map<RegelId, SvarOgBegrunnelseDto>,
     val fakta: FaktaDagligReisePiggdekkDto?,
-    val parentVilkår: VilkårGlobalId,
+    val privatBilVilkårGlobalId: VilkårGlobalId,
 ) : LagreVilkår {
     fun tilDomene() =
         LagreVilkårDagligReisePiggdekk(
@@ -20,6 +20,6 @@ data class LagreVilkårDagligReisePiggdekkDto(
             tom = tom,
             svar = svar.mapValues { it.value.tilDomene() },
             fakta = fakta?.tilDomene(),
-            parentVilkår = parentVilkår,
+            privatBilVilkårGlobalId = privatBilVilkårGlobalId,
         )
 }

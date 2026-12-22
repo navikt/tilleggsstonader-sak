@@ -6,9 +6,12 @@ import io.mockk.verify
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
+import no.nav.tilleggsstonader.libs.feil.Feil
+import no.nav.tilleggsstonader.libs.unleash.UnleashService
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.util.fagsak
 import no.nav.tilleggsstonader.sak.util.faktaOffentligTransport
 import no.nav.tilleggsstonader.sak.util.faktaPrivatBil
@@ -42,6 +45,7 @@ class DagligReisePiggdekkVilkårServiceTest {
     private val behandlingService = mockk<BehandlingService>()
     private val vilkårService = mockk<VilkårService>()
     private val vilkårperiodeService = mockk<VilkårperiodeService>()
+    private val unleashService = mockk<UnleashService> { every { isEnabled(Toggle.KAN_BEHANDLE_PIGGDEKK) } returns true }
     private val aktivitet =
         VilkårperiodeTestUtil.aktivitet(
             fom = 1 januar 2025,
@@ -64,6 +68,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                     vilkårService = vilkårService,
                     vilkårperiodeService = vilkårperiodeService,
                 ),
+            unleashService = unleashService,
         )
 
     private val lagreVilkår =
@@ -84,7 +89,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                     typeOblat = TypeOblat.SESONGOBLAT,
                     beløp = BigDecimal("900"),
                 ),
-            parentVilkår = privatBilGlobalId,
+            privatBilVilkårGlobalId = privatBilGlobalId,
         )
 
     private val behandling =
@@ -97,6 +102,16 @@ class DagligReisePiggdekkVilkårServiceTest {
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findByBehandlingId(behandling.id) } returns vilkår.toList()
         every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
+    }
+
+    @Test
+    fun `skal feile når piggdekk ikke er aktivert`() {
+        mockBehandlingOgVilkår(privatBilVilkår())
+        every { unleashService.isEnabled(Toggle.KAN_BEHANDLE_PIGGDEKK) } returns false
+
+        assertThatExceptionOfType(Feil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Behandling av piggdekkavgift er ikke aktivert")
     }
 
     @Test
@@ -143,7 +158,7 @@ class DagligReisePiggdekkVilkårServiceTest {
 
         assertThat(resultat.fom).isEqualTo(aktivitet.fom)
         assertThat(resultat.tom).isEqualTo(aktivitet.tom)
-        assertThat(resultat.parentVilkår).isEqualTo(privatBilGlobalId)
+        assertThat(resultat.privatBilVilkårGlobalId).isEqualTo(privatBilGlobalId)
         assertThat(resultat.fakta?.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
         assertThat(resultat.fakta?.beløp).isEqualByComparingTo(BigDecimal("900"))
         verify(exactly = 1) { vilkårRepository.insert(match<Vilkår> { it.parentVilkår == privatBilGlobalId }) }
@@ -205,7 +220,7 @@ class DagligReisePiggdekkVilkårServiceTest {
 
         assertThat(resultat.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
         assertThat(resultat.fakta).isNull()
-        assertThat(resultat.parentVilkår).isEqualTo(privatBilGlobalId)
+        assertThat(resultat.privatBilVilkårGlobalId).isEqualTo(privatBilGlobalId)
     }
 
     @Test
