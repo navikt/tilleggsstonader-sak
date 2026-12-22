@@ -2,7 +2,10 @@ package no.nav.tilleggsstonader.sak.interntVedtak
 
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.libs.feil.Feil
+import no.nav.tilleggsstonader.libs.utils.dato.februar
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
@@ -15,10 +18,20 @@ import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.domain.Studienivå
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.dto.tilDto
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.BeregningsgrunnlagOffentligTransportDto
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.BeregningsgrunnlagPrivatBilDto
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaLøpendeUtgifterEnBolig
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.KildeVilkårsperiode
@@ -30,11 +43,17 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetBoutgifte
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetDagligReiseTsoFaktaOgVurderingerDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetLæremidlerFaktaOgVurderingerDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetPassAvBarnFaktaOgVurderingerDto
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetReiseOppstartAvslutningHjemreiseTsoFaktaOgVurderingerDto
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.AktivitetReiseOppstartAvslutningHjemreiseTsrFaktaOgVurderingerDto
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.MålgruppeFaktaOgVurderingerDto
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import java.math.BigDecimal
 
 class InterntVedtakServiceTest {
     private val behandlingService = mockk<BehandlingService>()
@@ -44,6 +63,7 @@ class InterntVedtakServiceTest {
     private val faktaGrunnlagService = mockk<FaktaGrunnlagService>()
     private val barnService = mockk<BarnService>()
     private val vilkårService = mockk<VilkårService>()
+    private val roahVilkårService = mockk<ROAHVilkårService>()
     private val vedtakService = mockk<VedtakService>()
 
     val service =
@@ -55,6 +75,7 @@ class InterntVedtakServiceTest {
             faktaGrunnlagService = faktaGrunnlagService,
             barnService = barnService,
             vilkårService = vilkårService,
+            roahVilkårService = roahVilkårService,
             vedtakService = vedtakService,
         )
 
@@ -579,6 +600,249 @@ class InterntVedtakServiceTest {
                     assertThat(faktiskDelperiode.satser).isEqualTo(forventetDelperiode.satser)
                 }
             }
+        }
+    }
+
+    @Nested
+    inner class ReiseOppstartAvslutningHjemreise {
+        private val data = InterntVedtakTestdata.ReiseOppstartAvslutningHjemreise
+
+        @ParameterizedTest
+        @EnumSource(
+            value = Stønadstype::class,
+            names = ["REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO", "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR"],
+        )
+        fun `vilkår og beregningsresultat skal mappes med foreldreskap og sortering`(stønadstype: Stønadstype) {
+            mock(stønadstype)
+
+            val interntVedtak = service.lagInterntVedtak(behandlingId)
+
+            assertThat(interntVedtak.behandling.stønadstype).isEqualTo(stønadstype)
+            val vilkårperioder = data.vilkårperioder(stønadstype)
+            assertThat(vilkårperioder.målgrupper).isNotEmpty()
+            assertThat(vilkårperioder.aktiviteter).isNotEmpty()
+            assertThat(vilkårperioder.aktiviteter.single().globalId).isEqualTo(data.aktivitetId)
+            assertThat(interntVedtak.målgrupper).hasSize(1)
+            assertThat(interntVedtak.aktiviteter).hasSize(1)
+
+            val målgruppe = interntVedtak.målgrupper.single()
+            assertThat(målgruppe.fom).isEqualTo(1 januar 2025)
+            assertThat(målgruppe.tom).isEqualTo(28 februar 2025)
+            assertThat(målgruppe.resultat).isEqualTo(ResultatVilkårperiode.OPPFYLT)
+
+            val aktivitet = interntVedtak.aktiviteter.single()
+            assertThat(aktivitet.type).isEqualTo(AktivitetType.TILTAK)
+            assertThat(aktivitet.fom).isEqualTo(1 januar 2025)
+            assertThat(aktivitet.tom).isEqualTo(28 februar 2025)
+            assertThat(aktivitet.resultat).isEqualTo(ResultatVilkårperiode.OPPFYLT)
+
+            when (stønadstype) {
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> {
+                    assertThat(målgruppe.type).isEqualTo(MålgruppeType.NEDSATT_ARBEIDSEVNE)
+                    val fakta = målgruppe.faktaOgVurderinger as MålgruppeFaktaOgVurderingerDto
+                    assertThat(fakta.medlemskap!!.svar).isEqualTo(SvarJaNei.JA)
+                    assertThat(fakta.medlemskap.resultat).isEqualTo(ResultatDelvilkårperiode.OPPFYLT)
+                    assertThat(fakta.utgifterDekketAvAnnetRegelverk!!.svar).isEqualTo(SvarJaNei.NEI)
+                    assertThat(fakta.aldersvilkår!!.svar).isEqualTo(SvarJaNei.JA)
+                    assertThat(fakta.aldersvilkår.resultat).isEqualTo(ResultatDelvilkårperiode.OPPFYLT)
+                    assertThat(fakta.mottarSykepengerForFulltidsstilling!!.svar).isEqualTo(SvarJaNei.NEI)
+
+                    val aktivitetsfakta =
+                        aktivitet.faktaOgVurderinger as AktivitetReiseOppstartAvslutningHjemreiseTsoFaktaOgVurderingerDto
+                    assertThat(aktivitetsfakta.lønnet!!.svar).isEqualTo(SvarJaNei.NEI)
+                    assertThat(aktivitetsfakta.lønnet.resultat).isEqualTo(ResultatDelvilkårperiode.OPPFYLT)
+                }
+
+                Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> {
+                    assertThat(målgruppe.type).isEqualTo(MålgruppeType.DAGPENGER)
+                    assertThat(målgruppe.faktaOgVurderinger).isEqualTo(MålgruppeFaktaOgVurderingerDto())
+                    assertThat(aktivitet.faktaOgVurderinger)
+                        .isEqualTo(AktivitetReiseOppstartAvslutningHjemreiseTsrFaktaOgVurderingerDto)
+                }
+
+                else -> error("Ukjent ROAH-stønadstype=$stønadstype")
+            }
+
+            assertThat(interntVedtak.vilkår).isEmpty()
+            val paraplyer = interntVedtak.roahVilkår!!
+            assertThat(paraplyer.map { it.midlertidigBosted.fom }).containsExactly(1 januar 2025, 1 februar 2025)
+            assertThat(paraplyer.map { it.reiser.map { reise -> reise.fom } })
+                .containsExactly(
+                    listOf(5 januar 2025, 15 januar 2025),
+                    listOf(3 februar 2025, 12 februar 2025),
+                )
+
+            val januar = paraplyer[0]
+            assertThat(januar.midlertidigBosted.fakta)
+                .isEqualTo(
+                    VilkårFaktaROAHMidlertidigBostedInterntVedtak(
+                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
+                        fraAdresse = "Adresse fra januar",
+                        tilAdresse = "Adresse til januar",
+                        antallHjemreiserOrdinærKvote = 4,
+                        begrunnelseAntallHjemreiser = "Fire hjemreiser i ordinær kvote",
+                    ),
+                )
+            assertThat(
+                januar.midlertidigBosted.delvilkår
+                    .single()
+                    .vurderinger,
+            ).containsExactly(
+                VurderingInterntVedtak("Må bruker midlertidig bo borte hjemmefra for å delta på aktiviteten?", "Ja", "Må bo borte"),
+                VurderingInterntVedtak("Har bruker barn under 18 år som flytter med?", "Nei", null),
+                VurderingInterntVedtak("Har bruker barn som ikke har fullført 4. skoleår, som bor hjemme?", "Nei", null),
+                VurderingInterntVedtak(
+                    "Har bruker dokumentert andre varige særskilte behov som gir rett på flere hjemreiser?",
+                    "Ja",
+                    "Fire hjemreiser i ordinær kvote",
+                ),
+            )
+
+            val offentligTransport = januar.reiser[0]
+            assertThat(offentligTransport.fakta)
+                .isEqualTo(
+                    VilkårFaktaROAHOffentligTransportInterntVedtak(
+                        reiseId = ReiseId.fromString("501464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
+                        typeReiseformål = TypeReiseformål.OPPSTART,
+                        nødvendigUtgift = NødvendigUtgift(SvarJaNei.JA, "Dokumentert nødvendig"),
+                        utgifterOffentligTransport = BigDecimal("210"),
+                        begrunnelse = "Enkeltbillett til oppstart",
+                    ),
+                )
+            assertThat(offentligTransport.delvilkår.single().vurderinger)
+                .containsExactly(
+                    VurderingInterntVedtak("Har bruker utgifter til reisen?", "Ja", null),
+                    VurderingInterntVedtak("Har bruker mulighet til å reise med offentlig transport?", "Ja", null),
+                    VurderingInterntVedtak("Har bruker dokumenterte utgifter til reisen?", "Ja", "Enkeltbillett til oppstart"),
+                )
+
+            val privatBil = januar.reiser[1]
+            assertThat(privatBil.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(privatBil.fakta)
+                .isEqualTo(
+                    VilkårFaktaROAHPrivatBilInterntVedtak(
+                        reiseId = ReiseId.fromString("601464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
+                        typeReiseformål = TypeReiseformål.AVSLUTNING,
+                        nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Offentlig transport passer ikke"),
+                        reiseavstand = BigDecimal("83.4"),
+                        bompenger = BigDecimal("21.5"),
+                        fergekostnad = BigDecimal("44"),
+                        parkering = BigDecimal("12"),
+                        piggdekkavgift = BigDecimal("7"),
+                        begrunnelse = "Parkering dokumentert særskilt",
+                    ),
+                )
+
+            val februar = paraplyer[1]
+            assertThat(februar.midlertidigBosted.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(februar.reiser.map { it.resultat }).containsOnly(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(februar.midlertidigBosted.fakta)
+                .isEqualTo(
+                    VilkårFaktaROAHMidlertidigBostedInterntVedtak(
+                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
+                        fraAdresse = "Adresse fra februar",
+                        tilAdresse = "Adresse til februar",
+                        antallHjemreiserOrdinærKvote = 7,
+                        begrunnelseAntallHjemreiser = "Sju hjemreiser på grunn av dokumentert behov",
+                    ),
+                )
+            assertThat(februar.reiser[1].fakta)
+                .isEqualTo(
+                    VilkårFaktaROAHUbestemtInterntVedtak(
+                        reiseId = ReiseId.fromString("701464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                        aktivitetId = no.nav.tilleggsstonader.sak.util.dummyAktivitetId,
+                        typeReiseformål = TypeReiseformål.HJEMREISE,
+                    ),
+                )
+
+            val beregningsresultat = interntVedtak.beregningsresultat!!.reiseOppstartAvslutningHjemreise!!
+            assertThat(beregningsresultat.perioder.map { it.fom }).containsExactly(1 januar 2025, 1 februar 2025)
+            assertThat(beregningsresultat.perioder.map { it.adresseOriginaltBosted })
+                .containsExactly("Adresse fra januar", "Adresse fra februar")
+            assertThat(beregningsresultat.perioder.map { it.adresseMidlertidigBosted })
+                .containsExactly("Adresse til januar", "Adresse til februar")
+            assertThat(beregningsresultat.perioder.map { it.tiltaksvariant })
+                .containsExactly(TypeAktivitet.GRUPPEAMO, TypeAktivitet.GRUPPEAMO)
+            assertThat(beregningsresultat.perioder.flatMap { it.reiser.map { reise -> reise.reiseId } })
+                .containsExactly(
+                    ReiseId.fromString("601464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                    ReiseId.fromString("801464ca-20dc-4f6c-b3e8-c83bd98b3e31"),
+                )
+            val privatBilGrunnlag =
+                beregningsresultat.perioder[0]
+                    .reiser
+                    .single()
+                    .grunnlag as BeregningsgrunnlagPrivatBilDto
+            assertThat(privatBilGrunnlag.fom).isEqualTo(15 januar 2025)
+            assertThat(privatBilGrunnlag.tom).isEqualTo(15 januar 2025)
+            assertThat(privatBilGrunnlag.typeReiseformål).isEqualTo(TypeReiseformål.AVSLUTNING)
+            assertThat(privatBilGrunnlag.sats).isEqualTo(BigDecimal("3.5"))
+            assertThat(privatBilGrunnlag.totalReiseavstand).isEqualTo(BigDecimal("83.4"))
+            assertThat(privatBilGrunnlag.ekstrakostnader.bompenger).isEqualTo(BigDecimal("21.5"))
+            assertThat(privatBilGrunnlag.ekstrakostnader.fergekostnad).isEqualTo(BigDecimal("44"))
+            assertThat(privatBilGrunnlag.ekstrakostnader.parkering).isEqualTo(BigDecimal("12"))
+            assertThat(privatBilGrunnlag.ekstrakostnader.piggdekkavgift).isEqualTo(BigDecimal("7"))
+            assertThat(privatBilGrunnlag.begrunnelse).isEqualTo("Kjøring til avslutning")
+            assertThat(privatBilGrunnlag.vedtaksperioder.single().fom).isEqualTo(15 januar 2025)
+            assertThat(privatBilGrunnlag.vedtaksperioder.single().tom).isEqualTo(15 januar 2025)
+            val offentligTransportGrunnlag =
+                beregningsresultat.perioder[1]
+                    .reiser
+                    .single()
+                    .grunnlag as BeregningsgrunnlagOffentligTransportDto
+            assertThat(offentligTransportGrunnlag.fom).isEqualTo(3 februar 2025)
+            assertThat(offentligTransportGrunnlag.tom).isEqualTo(3 februar 2025)
+            assertThat(offentligTransportGrunnlag.typeReiseformål).isEqualTo(TypeReiseformål.OPPSTART)
+            assertThat(offentligTransportGrunnlag.utgifter).isEqualTo(BigDecimal("425.5"))
+            assertThat(offentligTransportGrunnlag.begrunnelse).isEqualTo("Billett til oppstart")
+            assertThat(offentligTransportGrunnlag.vedtaksperioder.single().fom).isEqualTo(3 februar 2025)
+            assertThat(offentligTransportGrunnlag.vedtaksperioder.single().tom).isEqualTo(3 februar 2025)
+            assertThat(
+                beregningsresultat.perioder[1]
+                    .reiser
+                    .single()
+                    .beløp,
+            ).isEqualTo(BigDecimal("425.5"))
+            assertThat(interntVedtak.vedtaksperioder).hasSize(2)
+
+            val reiserMedArvetResultat =
+                data.vilkår
+                    .tilParaplyvilkår()
+                    .single { it.fom == 1 februar 2025 }
+                    .reiser
+            assertThat(reiserMedArvetResultat.map { it.resultat }).containsOnly(Vilkårsresultat.IKKE_OPPFYLT)
+            assertThat(reiserMedArvetResultat.map { it.resultatSomSkalLagres() }).containsOnly(Vilkårsresultat.OPPFYLT)
+        }
+
+        @Test
+        fun `aktiv reise uten paraplyvilkår gir feil`() {
+            mock(Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO)
+            val orphan =
+                data.vilkår[1].copy(
+                    parentVilkår = VilkårGlobalId.random(),
+                    status = VilkårStatus.NY,
+                    resultat = Vilkårsresultat.OPPFYLT,
+                    slettetKommentar = null,
+                )
+            every { roahVilkårService.hentParaplyvilkår(behandlingId) } answers {
+                (data.vilkår + orphan).tilParaplyvilkår()
+            }
+
+            assertThatThrownBy { service.lagInterntVedtak(behandlingId) }
+                .isInstanceOf(Feil::class.java)
+                .hasMessageContaining("Fant reiser som ikke hører til et paraplyvilkår i behandlingen")
+        }
+
+        private fun mock(stønadstype: Stønadstype) {
+            every { roahVilkårService.hentParaplyvilkår(behandlingId) } returns data.vilkår.tilParaplyvilkår()
+            every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
+            every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
+            every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata
+            every { barnService.finnBarnPåBehandling(behandlingId) } returns emptyList()
+            every { vilkårService.hentVilkår(behandlingId) } returns data.vilkår
+            every { vedtakService.hentVedtak(behandlingId) } returns data.innvilgetVedtak(stønadstype)
         }
     }
 }

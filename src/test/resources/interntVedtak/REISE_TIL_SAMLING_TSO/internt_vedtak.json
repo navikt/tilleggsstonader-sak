@@ -46,6 +46,7 @@
     "dagligReise": null,
     "flytting": null,
     "læremidler": null,
+    "reiseOppstartAvslutningHjemreise": null,
     "reiseTilSamling": {
       "beregningsplan": {
         "omfang": "ALLE_PERIODER"
@@ -176,6 +177,7 @@
     "type": "NEDSATT_ARBEIDSEVNE"
   } ],
   "rammevedtakPrivatBil": null,
+  "roahVilkår": null,
   "søknad": {
     "mottattTidspunkt": "2025-01-01T00:00:00"
   },

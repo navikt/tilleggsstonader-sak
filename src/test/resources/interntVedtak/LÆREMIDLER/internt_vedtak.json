@@ -73,6 +73,7 @@
       "tom": "2025-02-28",
       "utbetalingsdato": "2025-01-01"
     } ],
+    "reiseOppstartAvslutningHjemreise": null,
     "reiseTilSamling": null,
     "tilsynBarn": null
   },
@@ -120,6 +121,7 @@
     "type": "OVERGANGSSTØNAD"
   } ],
   "rammevedtakPrivatBil": null,
+  "roahVilkår": null,
   "søknad": {
     "mottattTidspunkt": "2025-01-01T00:00:00"
   },
