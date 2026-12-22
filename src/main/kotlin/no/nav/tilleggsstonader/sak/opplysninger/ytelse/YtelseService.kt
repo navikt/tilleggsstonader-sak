@@ -13,6 +13,8 @@ import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.fagsak.domain.FagsakPersonService
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakPersonId
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.BarnetilsynEF
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.PeriodeBarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.ytelse.YtelserRegisterDtoMapper.tilDto
 import no.nav.tilleggsstonader.sak.opplysninger.ytelse.YtelserUtil.finnRelevanteYtelsesTyper
 import org.springframework.stereotype.Service
@@ -24,6 +26,40 @@ class YtelseService(
     private val ytelseClient: YtelseClient,
     private val behandlingService: BehandlingService,
 ) {
+    fun hentBarnetilsynEF(
+        ident: String,
+        behandlingId: BehandlingId,
+        fom: LocalDate,
+        tom: LocalDate,
+    ): BarnetilsynEF {
+        val ytelser =
+            ytelseClient.hentYtelser(
+                YtelsePerioderRequest(
+                    ident = ident,
+                    fom = fom,
+                    tom = tom,
+                    typer = listOf(TypeYtelsePeriode.ENSLIG_FORSØRGER),
+                ),
+            )
+
+        val resultat = ytelser.kildeResultat.singleOrNull { it.type == TypeYtelsePeriode.ENSLIG_FORSØRGER }?.resultat
+        check(resultat == ResultatKilde.OK) {
+            "Henting av EF-barnetilsyn feilet eller mangler kildestatus for behandling=$behandlingId"
+        }
+
+        return BarnetilsynEF(
+            perioder =
+                ytelser.perioder
+                    .filterIsInstance<YtelsePeriode.EnsligForsørger>()
+                    .filter { it.ensligForsørgerStønadstype == EnsligForsørgerStønadstype.BARNETILSYN }
+                    .map { PeriodeBarnetilsynEF(fom = it.fom, tom = it.tom) }
+                    .distinct()
+                    .sortedBy { it.fom },
+            hentetFom = fom,
+            hentetTom = tom,
+        )
+    }
+
     fun hentYtelser(fagsakPersonId: FagsakPersonId): YtelserRegisterDto {
         val ident = fagsakPersonService.hentAktivIdent(fagsakPersonId)
         val typer =

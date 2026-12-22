@@ -19,7 +19,7 @@ object ReiseTilSamlingValidering {
                 p1.overlapperEllerPåfølgesAv(p2)
             }
 
-    fun validerUtgiftHeleVedtaksperioden(
+    fun validerReiserHeleVedtaksperioden(
         vedtaksperioder: List<Vedtaksperiode>,
         utgifter: List<VilkårReiseTilSamling>,
     ) {
@@ -46,7 +46,7 @@ object ReiseTilSamlingValidering {
         return "$periodetekst mangler oppfylt utgift hele eller deler av perioden."
     }
 
-    fun validerUtgifterStrekkerSegUtenforVedtaksperiodene(
+    fun validerReiserStrekkerSegUtenforVedtaksperiodene(
         utgifter: List<VilkårReiseTilSamling>,
         vedtaksperioder: List<VedtaksperiodeBeregning>,
     ) {
@@ -61,11 +61,4 @@ object ReiseTilSamlingValidering {
             "Vi har foreløpig ikke støtte for å beregne når samlingsperioder strekker seg utenfor vedtaksperiodene."
         }
     }
-
-    fun List<VilkårReiseTilSamling>.filtrerBortUtgifterSomIkkeOverlapperVedtaksperioder(
-        vedtaksperioder: List<VedtaksperiodeBeregning>,
-    ): List<VilkårReiseTilSamling> =
-        filter { vilkår ->
-            vedtaksperioder.any { it.overlapper(vilkår) }
-        }
 }

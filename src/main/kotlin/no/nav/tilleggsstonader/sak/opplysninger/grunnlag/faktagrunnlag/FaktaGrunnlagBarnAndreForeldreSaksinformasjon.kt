@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.kontrakter.felles.mergeSammenhengende
 import no.nav.tilleggsstonader.kontrakter.felles.overlapperEllerPåfølgesAv
@@ -7,6 +8,7 @@ import no.nav.tilleggsstonader.sak.felles.domain.BarnId
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
 import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.GeneriskFaktaGrunnlag
 import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseEllerOpphørPassAvBarn
+import java.time.LocalDate
 
 /**
  *
@@ -33,6 +35,19 @@ data class FaktaGrunnlagAnnenForelderSaksinformasjon(
     val ident: String,
     val harBehandlingUnderArbeid: Boolean,
     val vedtaksperioderBarn: List<Datoperiode>,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val barnetilsynEF: BarnetilsynEF? = null,
+)
+
+data class BarnetilsynEF(
+    val perioder: List<PeriodeBarnetilsynEF>,
+    val hentetFom: LocalDate,
+    val hentetTom: LocalDate,
+)
+
+data class PeriodeBarnetilsynEF(
+    val fom: LocalDate,
+    val tom: LocalDate?,
 )
 
 private typealias IdentBarn = String
@@ -90,10 +105,11 @@ object FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper {
         behandlingId: BehandlingId,
         barnAnnenForelder: Map<IdentBarn, List<IdentAnnenForelder>>,
         behandlingsinformasjonAnnenForelder: List<BehandlingsinformasjonAnnenForelder>,
+        barnetilsynEF: Map<IdentAnnenForelder, BarnetilsynEF> = emptyMap(),
     ): List<GeneriskFaktaGrunnlag<FaktaGrunnlagBarnAndreForeldreSaksinformasjon>> {
         val behandlingsinformasjon = behandlingsinformasjonAnnenForelder.associateBy { it.identForelder }
         return barnAnnenForelder
-            .mapBarnForelderInformasjon(behandlingsinformasjon)
+            .mapBarnForelderInformasjon(behandlingsinformasjon, barnetilsynEF)
             .map { (identBarn, barnForelderInformasjon) ->
                 mapFaktaGrunnlag(behandlingId, identBarn, barnForelderInformasjon)
             }
@@ -101,6 +117,7 @@ object FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper {
 
     private fun Map<IdentBarn, List<IdentAnnenForelder>>.mapBarnForelderInformasjon(
         behandlingsinformasjonAnnenForelder: Map<String, BehandlingsinformasjonAnnenForelder>,
+        barnetilsynEF: Map<IdentAnnenForelder, BarnetilsynEF>,
     ) = this.mapValues { (identBarn, identerAnnenForelder) ->
         identerAnnenForelder.map { identAnnenForelder ->
             val forelderInformasjon = behandlingsinformasjonAnnenForelder[identAnnenForelder]
@@ -110,6 +127,7 @@ object FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper {
                 vedtaksperioderBarn =
                     forelderInformasjon?.iverksattBehandling?.perioderPerBarnIdent?.get(identBarn)
                         ?: emptyList(),
+                barnetilsynEF = barnetilsynEF[identAnnenForelder],
             )
         }
     }
@@ -136,6 +154,7 @@ object FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper {
                     ident = it.identForelder,
                     harBehandlingUnderArbeid = it.finnesIkkeFerdigstiltBehandling,
                     vedtaksperioderBarn = it.vedtaksperioderBarn,
+                    barnetilsynEF = it.barnetilsynEF,
                 )
             },
     )
@@ -144,5 +163,6 @@ object FaktaGrunnlagBarnAndreForeldreSaksinformasjonMapper {
         val identForelder: String,
         val finnesIkkeFerdigstiltBehandling: Boolean,
         val vedtaksperioderBarn: List<Datoperiode>,
+        val barnetilsynEF: BarnetilsynEF?,
     )
 }

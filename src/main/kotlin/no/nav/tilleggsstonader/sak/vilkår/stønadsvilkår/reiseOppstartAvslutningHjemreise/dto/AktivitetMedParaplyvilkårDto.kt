@@ -5,12 +5,11 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.AktivitetType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import java.time.LocalDate
 
-data class AktivitetMedReiserDto(
+data class AktivitetMedParaplyvilkårDto(
     val aktivitetId: VilkårperiodeGlobalId,
     val aktivitetType: AktivitetType,
     val tiltaksvariant: TypeAktivitet?,
     val fom: LocalDate,
     val tom: LocalDate,
-    val reiser: List<VilkårROAHReiseDto>,
     val paraplyvilkår: List<VilkårMidlertidigBostedDto>,
 )

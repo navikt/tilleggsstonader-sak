@@ -14,6 +14,16 @@ class SatsLæremidlerTest {
     private val satsLæremidlerService = SatsLæremidlerService(SatsLæremidlerProvider())
 
     @Test
+    fun `skal bruke bekreftede satser for begge studienivåer fra 1 januar 2027`() {
+        val dato = 1 januar 2027
+        val sats = satsLæremidlerService.finnSatsForPeriode(Datoperiode(dato, dato))
+
+        assertThat(sats.bekreftet).isTrue()
+        assertThat(sats.finnSatsForStudienivå(Studienivå.VIDEREGÅENDE)).isEqualTo(473)
+        assertThat(sats.finnSatsForStudienivå(Studienivå.HØYERE_UTDANNING)).isEqualTo(946)
+    }
+
+    @Test
     fun `høyere utdanning 2024`() {
         val periode =
             vedtaksperiode(
@@ -77,7 +87,7 @@ class SatsLæremidlerTest {
         val sisteBekreftetSats = satsLæremidlerService.alleSatser().filter { it.bekreftet }.maxBy { it.tom }
 
         assertThat(ubekreftedeSatser).hasSize(1)
-        assertThat(ubekreftedeSatser[0].fom).isEqualTo(LocalDate.of(2027, 1, 1))
+        assertThat(ubekreftedeSatser[0].fom).isEqualTo(1 januar 2028)
         assertThat(ubekreftedeSatser[0].tom).isEqualTo(LocalDate.of(2099, 12, 31))
         assertThat(ubekreftedeSatser[0].fom).isEqualTo(sisteBekreftetSats.tom.plusDays(1))
     }

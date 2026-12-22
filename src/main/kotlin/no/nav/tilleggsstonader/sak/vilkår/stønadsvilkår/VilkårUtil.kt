@@ -83,6 +83,7 @@ object VilkårUtil {
                 VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE -> false
                 VilkårType.FLYTTING_TSO -> false
                 VilkårType.FLYTTING_TSR -> false
+                VilkårType.REISE_ARBEID -> false
                 VilkårType.EKSEMPEL2 -> false
                 VilkårType.EKSEMPEL -> false
             }

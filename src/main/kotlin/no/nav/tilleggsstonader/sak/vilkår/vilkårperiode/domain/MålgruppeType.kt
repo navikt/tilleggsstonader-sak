@@ -170,7 +170,9 @@ enum class MålgruppeType(
                         INNSATT_I_FENGSEL,
                     )
 
-            Stønadstype.FLYTTING_TSR ->
+            Stønadstype.FLYTTING_TSR,
+            Stønadstype.REISE_ARBEID,
+            ->
                 this in
                     listOf(
                         INGEN_MÅLGRUPPE,

@@ -102,7 +102,6 @@ class DetaljertVedtaksperiodeFlyttingTest {
                         ),
                     erUtgifterDokumentert = dokumentert,
                     erUtgiftNødvendig = true,
-                    beløpSomKanDekkes = null,
                 )
             },
     )

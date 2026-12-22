@@ -115,6 +115,8 @@ spec:
           namespace: nais-system
         - application: veilarboppfolging
           namespace: poao
+        - application: ao-oppfolgingskontor
+          namespace: dab
       external:
         - host: pdl-api.dev-fss-pub.nais.io
         - host: tilleggsstonader-arena.dev-fss-pub.nais.io
@@ -134,4 +136,3 @@ spec:
       value: Europe/Oslo
     - name: JDK_JAVA_OPTIONS
       value: -XX:MaxRAMPercentage=75
-

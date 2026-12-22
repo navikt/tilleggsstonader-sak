@@ -97,6 +97,7 @@ enum class FaktiskMålgruppe(
             Stønadstype.DAGLIG_REISE_TSR,
             Stønadstype.FLYTTING_TSR,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            Stønadstype.REISE_ARBEID,
             -> error("Kan ikke utlede Typeandel for $stønadstype fra FaktiskMålgruppe")
 
             Stønadstype.FLYTTING_TSO,

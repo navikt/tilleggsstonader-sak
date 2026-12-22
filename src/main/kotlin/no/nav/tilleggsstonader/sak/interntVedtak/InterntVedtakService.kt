@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.interntVedtak
 
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
+import no.nav.tilleggsstonader.kontrakter.felles.gjelderReiseOppstartAvslutningHjemreise
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.barn.BarnService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
@@ -49,6 +50,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.flytting.domain.BeregningsresultatFlytting
 import no.nav.tilleggsstonader.sak.vedtak.læremidler.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.dto.tilDto
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.reiseTilSamling.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
@@ -69,10 +71,18 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilS
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaReiseTilSamlingUbestemt
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseArbeidVilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårMidlertidigBosted
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.tilVilkårType
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperiode
+import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.tilFaktaOgVurderingDto
 import org.springframework.stereotype.Service
 import java.time.LocalDate
@@ -87,6 +97,7 @@ class InterntVedtakService(
     private val vilkårperiodeService: VilkårperiodeService,
     private val søknadService: SøknadService,
     private val vilkårService: VilkårService,
+    private val roahVilkårService: ROAHVilkårService,
     private val vedtakService: VedtakService,
 ) {
     fun lagInterntVedtak(behandlingId: BehandlingId): InterntVedtak {
@@ -110,6 +121,7 @@ class InterntVedtakService(
             vedtak = mapVedtak(vedtak),
             beregningsresultat = mapBeregningsresultatForStønadstype(vedtak, vilkår),
             rammevedtakPrivatBil = mapRammevedtakPrivatBil(vedtak),
+            roahVilkår = hentOgMapROAHVilkår(behandling),
         )
     }
 
@@ -160,6 +172,12 @@ class InterntVedtakService(
                 is InnvilgelseEllerOpphørFlytting ->
                     BeregningsresultatInterntVedtakDto(
                         flytting = data.beregningsresultat.tilInterntVedtak(),
+                    )
+
+                is InnvilgelseReiseOppstartAvslutningHjemreise ->
+                    BeregningsresultatInterntVedtakDto(
+                        reiseOppstartAvslutningHjemreise =
+                            data.beregningsresultat.tilDto(beregningsplan = data.beregningsplan),
                     )
 
                 is Innvilgelse,
@@ -229,6 +247,7 @@ class InterntVedtakService(
             is InnvilgelseBoutgifter -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseDagligReise -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseReiseTilSamling -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
+            is InnvilgelseReiseOppstartAvslutningHjemreise -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is InnvilgelseEllerOpphørFlytting -> mapVedtaksperioder(vedtak.data.vedtaksperioder)
             is Avslag, is Opphør -> emptyList()
             else -> {
@@ -251,6 +270,7 @@ class InterntVedtakService(
         behandlingBarn: Map<BarnId, GrunnlagBarn>,
     ): List<VilkårInterntVedtak> =
         vilkår
+            .filterNot { it.type in VilkårROAHMapper.ROAH_VILKÅRSTYPER }
             .map { vilkår ->
                 VilkårInterntVedtak(
                     type = vilkår.type,
@@ -264,6 +284,51 @@ class InterntVedtakService(
                     fakta = mapVilkårFakta(vilkår.fakta),
                 )
             }.sortedWith(compareBy<VilkårInterntVedtak> { it.type }.thenBy { it.fødselsdatoBarn }.thenBy { it.fom })
+
+    private fun hentOgMapROAHVilkår(behandling: Saksbehandling): List<VilkårROAHInterntVedtak>? {
+        if (!behandling.stønadstype.gjelderReiseOppstartAvslutningHjemreise()) {
+            return null
+        }
+        return roahVilkårService.hentParaplyvilkår(behandlingId = behandling.id).map { it.tilVilkårROAHInterntVedtak() }
+    }
+
+    private fun VilkårMidlertidigBosted.tilVilkårROAHInterntVedtak(): VilkårROAHInterntVedtak =
+        VilkårROAHInterntVedtak(
+            midlertidigBosted = this.tilVilkårInterntVedtak(),
+            reiser = this.reiser.map { it.tilVilkårInterntVedtak(this.aktivitetId) },
+        )
+
+    private fun VilkårMidlertidigBosted.tilVilkårInterntVedtak(): VilkårInterntVedtak =
+        VilkårInterntVedtak(
+            type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+            resultat = resultat,
+            delvilkår = delvilkårsett.map { mapDelvilkår(it) },
+            fødselsdatoBarn = null,
+            fom = fom,
+            tom = tom,
+            utgift = null,
+            slettetKommentar = slettetKommentar,
+            fakta = mapVilkårFakta(fakta.mapTilVilkårFakta(aktivitetId)),
+        )
+
+    private fun VilkårReise.tilVilkårInterntVedtak(aktivitetId: VilkårperiodeGlobalId): VilkårInterntVedtak =
+        VilkårInterntVedtak(
+            type = fakta.typeReiseformål.tilVilkårType(),
+            resultat = resultat,
+            delvilkår = delvilkårsett.map { mapDelvilkår(it) },
+            fødselsdatoBarn = null,
+            fom = fom,
+            tom = tom,
+            utgift = null,
+            slettetKommentar = slettetKommentar,
+            fakta =
+                mapVilkårFakta(
+                    fakta.mapTilVilkårFakta(
+                        reiseId = reiseId,
+                        aktivitetId = aktivitetId,
+                    ),
+                ),
+        )
 
     private fun mapDelvilkår(delvilkår: Delvilkår) =
         DelvilkårInterntVedtak(
@@ -382,7 +447,7 @@ class InterntVedtakService(
             is InnvilgelseReiseOppstartAvslutningHjemreise ->
                 VedtakInnvilgelseInternt(innvilgelseBegrunnelse = vedtak.begrunnelse)
 
-            else -> TODO("Må lage opphør og avslag for reise oppstart, avslutning, hjemreise")
+            else -> error("Internt vedtak støtter ikke avslag eller opphør for reise oppstart, avslutning og hjemreise")
         }
 
     private fun mapVedtakFlytting(vedtak: VedtakFlytting) =
@@ -441,6 +506,8 @@ class InterntVedtakService(
             Stønadstype.DAGLIG_REISE_TSR -> {}
             Stønadstype.REISE_TIL_SAMLING_TSO -> {}
             Stønadstype.REISE_TIL_SAMLING_TSR -> {}
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> {}
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> {}
             Stønadstype.FLYTTING_TSO -> {}
             Stønadstype.FLYTTING_TSR -> {}
 
@@ -462,7 +529,6 @@ class InterntVedtakService(
                     dokumenterteUtgifter = fakta.dokumenterteUtgifter,
                     nødvendigUtgift = fakta.nødvendigUtgift,
                     adresse = fakta.adresse,
-                    beløpSomKanDekkes = fakta.beløpSomKanDekkes,
                 )
 
             is FaktaFlytteSelv ->
@@ -544,10 +610,48 @@ class InterntVedtakService(
                     adresse = fakta.adresse,
                 )
 
-            is FaktaROAHOffentligTransport -> TODO()
-            is FaktaROAHPrivatBil -> TODO()
-            is FaktaROAHUbestemt -> TODO()
-            is FaktaROAHMidlertidigBosted -> TODO()
+            is FaktaROAHOffentligTransport ->
+                VilkårFaktaROAHOffentligTransportInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                    nødvendigUtgift = fakta.nødvendigUtgift,
+                    utgifterOffentligTransport = fakta.utgifterOffentligTransport,
+                    begrunnelse = fakta.begrunnelse,
+                )
+
+            is FaktaROAHPrivatBil ->
+                VilkårFaktaROAHPrivatBilInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                    nødvendigUtgift = fakta.nødvendigUtgift,
+                    reiseavstand = fakta.reiseavstand,
+                    bompenger = fakta.bompenger,
+                    fergekostnad = fakta.fergekostnad,
+                    parkering = fakta.parkering,
+                    piggdekkavgift = fakta.piggdekkavgift,
+                    begrunnelse = fakta.begrunnelse,
+                )
+
+            is FaktaROAHUbestemt ->
+                VilkårFaktaROAHUbestemtInterntVedtak(
+                    reiseId = fakta.reiseId,
+                    aktivitetId = fakta.aktivitetId,
+                    typeReiseformål = fakta.typeReiseformål,
+                )
+
+            is FaktaROAHMidlertidigBosted ->
+                VilkårFaktaROAHMidlertidigBostedInterntVedtak(
+                    aktivitetId = fakta.aktivitetId,
+                    fraAdresse = fakta.fraAdresse,
+                    tilAdresse = fakta.tilAdresse,
+                    antallHjemreiserOrdinærKvote = fakta.antallHjemreiserOrdinærKvote,
+                    begrunnelseAntallHjemreiser = fakta.begrunnelseAntallHjemreiser,
+                )
+
+            is ReiseArbeidVilkårFakta ->
+                error("Internt vedtak støtter ikke reise til arbeid")
 
             null -> null
         }

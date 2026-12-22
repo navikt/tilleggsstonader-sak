@@ -37,6 +37,7 @@ class SettPåVentController(
     ): StatusPåVentDto {
         tilgangService.settBehandlingsdetaljerForRequest(behandlingId)
         tilgangService.validerSkrivetilgangTilBehandling(behandlingId, AuditLoggerEvent.UPDATE)
+        dto.valider()
         return settPåVentService.settPåVent(behandlingId, dto.tilDomene())
     }
 

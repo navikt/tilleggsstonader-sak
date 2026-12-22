@@ -3,7 +3,7 @@
     "erHovedregel": false,
     "reglerSomMåNullstilles": [ "ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER" ],
     "svaralternativer": [ {
-      "begrunnelseType": "VALGFRI",
+      "begrunnelseType": "PÅKREVD",
       "nesteRegelId": "ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER",
       "svarId": "JA",
       "tilhørendeFaktaType": null
@@ -18,7 +18,7 @@
     "erHovedregel": false,
     "reglerSomMåNullstilles": [ "ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME", "ROAH_HAR_DOKUMENTERTE_SÆRSKILTE_BEHOV_FLERE_HJEMREISER" ],
     "svaralternativer": [ {
-      "begrunnelseType": "VALGFRI",
+      "begrunnelseType": "PÅKREVD",
       "nesteRegelId": "ROAH_HAR_BARN_IKKE_FULLFØRT_FJERDE_SKOLEÅR_HJEMME",
       "svarId": "JA",
       "tilhørendeFaktaType": null
@@ -33,7 +33,7 @@
     "erHovedregel": false,
     "reglerSomMåNullstilles": [ ],
     "svaralternativer": [ {
-      "begrunnelseType": "VALGFRI",
+      "begrunnelseType": "PÅKREVD",
       "nesteRegelId": null,
       "svarId": "JA",
       "tilhørendeFaktaType": null

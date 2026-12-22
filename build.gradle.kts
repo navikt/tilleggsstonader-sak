@@ -3,8 +3,8 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 val javaVersion = JavaLanguageVersion.of(25)
 val familieProsesseringVersion = "2.20261102130905_6ecb98d"
-val tilleggsstønaderLibsVersion = "2026.11.12-13.03.14692d2bf4ac"
-val tilleggsstønaderKontrakterVersion = "2026.12.07-20.36.edcb46bfd69b"
+val tilleggsstønaderLibsVersion = "2026.12.08-14.49.ec38e7ba9569"
+val tilleggsstønaderKontrakterVersion = "2026.12.16-19.23.7c22d8daf3df"
 val avroVersion = "1.12.2"
 val confluentVersion = "8.0.1"
 val joarkHendelseVersion = "2.0.0"
@@ -12,7 +12,7 @@ val tokenSupportVersion = "7.1.0"
 val wiremockVersion = "3.13.2"
 val mockkVersion = "1.14.12"
 val testcontainerVersion = "1.21.4"
-val springDocVersion = "3.2.1"
+val springDocVersion = "3.3.0"
 val shedlockVersion = "7.12.0"
 
 group = "no.nav.tilleggsstonader.sak"

@@ -69,9 +69,14 @@
 
         .vilkar-rad-content {
             margin-top: 5px;
+            margin-bottom: 16px;
             margin-left: 5px;
             padding-left: 10px;
             border-left: 2px solid grey;
+        }
+
+        .vilkar-rad-content.uten-kantlinje {
+            border-left: none;
         }
 
         .vilkårsresultat-ikon {
@@ -154,7 +159,6 @@
             vertical-align: top;
             padding: 3px 10px;
         }
-
     </style>
 </head>
 <body class="body">
@@ -253,35 +257,70 @@
 <div class="internt-vedtak-page-break vilkaarperiode"><h2>Aktiviteter</h2></div>
 <div class="internt-vedtak-page-break ">
     <div class="internt-vedtak-page-break "><h2>Vilkår om flytting</h2>
-        <div class="internt-vedtak-page-break vilkar-rad-content"><h3>Vilkårsvurdering: Oppfylt</h3>
-            <div>Periode: 15.01.2025 til 15.01.2025</div>
-            <p>Adresse aktivitet: Flytteveien 1, 1234 Oslo</p>
-            <div class="internt-vedtak-page-break "><strong>Delvilkår</strong>: Oppfylt
-                <div class="vilkårsresultat-ikon"><span style="padding-bottom:20%"><svg aria-labelledby="oppfylt"
-                                                                                        height="24" width="24"
-                                                                                        viewBox="0 0 24 24"
-                                                                                        xmlns="http://www.w3.org/2000/svg"><title
-                        id="oppfylt">Oppfylt</title><g fill="none" fill-rule="nonzero"><path fill="#1C6937"
-                                                                                             d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
-                        fill="#FFF"
-                        d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span>
-                </div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Har bruker utgifter til flyttingen? Ja</div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>I hvilken forbindelse flytter bruker? Flytting ved oppstart eller avslutning av tiltak eller
-                    utdanning
-                </div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Syntetisk begrunnelse</p></div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Må bruker flytte fra/til hjemsted? Ja, flytter til aktivitetssted</div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Syntetisk begrunnelse</p></div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv? Flyttebyrå</div>
+        <div class="internt-vedtak-page-break vilkar-rad-content">
+            <h3>15.01.2025 - 15.01.2025 - Flytteveien 1, 1234 Oslo (<span style="white-space:nowrap"><span
+                    style="vertical-align:middle">Oppfylt</span><span
+                    style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                    aria-labelledby="oppfylt" height="20" width="20" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"><title id="oppfylt">Oppfylt</title><g fill="none"
+                                                                                             fill-rule="nonzero"><path
+                    fill="#1C6937"
+                    d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
+                    fill="#FFF"
+                    d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span></span>)
+            </h3>
+            <div style="margin-top:16px"><h4>Vurderinger</h4>
+                <table class="vilkårvurdering-tabell">
+                    <colgroup>
+                        <col style="width:40%"/>
+                        <col style="width:10%"/>
+                        <col style="width:20%"/>
+                        <col style="width:30%"/>
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>Vurdering</th>
+                        <th>Svar</th>
+                        <th>Resultat</th>
+                        <th>Begrunnelse</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Har bruker utgifter til flyttingen?</td>
+                        <td>Ja</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>I hvilken forbindelse flytter bruker?</td>
+                        <td>Flytting ved oppstart eller avslutning av tiltak eller utdanning</td>
+                        <td>-</td>
+                        <td>Syntetisk begrunnelse</td>
+                    </tr>
+                    <tr>
+                        <td>Må bruker flytte fra/til hjemsted?</td>
+                        <td>Ja, flytter til aktivitetssted</td>
+                        <td>-</td>
+                        <td>Syntetisk begrunnelse</td>
+                    </tr>
+                    <tr>
+                        <td>Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv?</td>
+                        <td>Flyttebyrå</td>
+                        <td><span style="white-space:nowrap"><span style="vertical-align:middle">Oppfylt</span><span
+                                style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                                aria-labelledby="oppfylt" height="16" width="16" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"><title id="oppfylt">Oppfylt</title><g fill="none"
+                                                                                                         fill-rule="nonzero"><path
+                                fill="#1C6937"
+                                d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
+                                fill="#FFF"
+                                d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span></span>
+                        </td>
+                        <td>-</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
             <div style="margin-top:16px"><h4>Fakta flyttebyrå</h4>
                 <div>Tilbud 1: Flyttebyrå A (12 000 kr)</div>
@@ -292,35 +331,70 @@
                 </div>
             </div>
         </div>
-        <div class="internt-vedtak-page-break vilkar-rad-content"><h3>Vilkårsvurdering: Oppfylt</h3>
-            <div>Periode: 15.01.2025 til 15.01.2025</div>
-            <p>Adresse aktivitet: Flytteveien 2, 2345 Oslo</p>
-            <div class="internt-vedtak-page-break "><strong>Delvilkår</strong>: Oppfylt
-                <div class="vilkårsresultat-ikon"><span style="padding-bottom:20%"><svg aria-labelledby="oppfylt"
-                                                                                        height="24" width="24"
-                                                                                        viewBox="0 0 24 24"
-                                                                                        xmlns="http://www.w3.org/2000/svg"><title
-                        id="oppfylt">Oppfylt</title><g fill="none" fill-rule="nonzero"><path fill="#1C6937"
-                                                                                             d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
-                        fill="#FFF"
-                        d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span>
-                </div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Har bruker utgifter til flyttingen? Ja</div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>I hvilken forbindelse flytter bruker? Flytting ved oppstart eller avslutning av tiltak eller
-                    utdanning
-                </div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Syntetisk begrunnelse</p></div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Må bruker flytte fra/til hjemsted? Ja, flytter til aktivitetssted</div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Syntetisk begrunnelse</p></div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv? Flytter selv</div>
+        <div class="internt-vedtak-page-break vilkar-rad-content">
+            <h3>15.01.2025 - 15.01.2025 - Flytteveien 2, 2345 Oslo (<span style="white-space:nowrap"><span
+                    style="vertical-align:middle">Oppfylt</span><span
+                    style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                    aria-labelledby="oppfylt" height="20" width="20" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"><title id="oppfylt">Oppfylt</title><g fill="none"
+                                                                                             fill-rule="nonzero"><path
+                    fill="#1C6937"
+                    d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
+                    fill="#FFF"
+                    d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span></span>)
+            </h3>
+            <div style="margin-top:16px"><h4>Vurderinger</h4>
+                <table class="vilkårvurdering-tabell">
+                    <colgroup>
+                        <col style="width:40%"/>
+                        <col style="width:10%"/>
+                        <col style="width:20%"/>
+                        <col style="width:30%"/>
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>Vurdering</th>
+                        <th>Svar</th>
+                        <th>Resultat</th>
+                        <th>Begrunnelse</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Har bruker utgifter til flyttingen?</td>
+                        <td>Ja</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>I hvilken forbindelse flytter bruker?</td>
+                        <td>Flytting ved oppstart eller avslutning av tiltak eller utdanning</td>
+                        <td>-</td>
+                        <td>Syntetisk begrunnelse</td>
+                    </tr>
+                    <tr>
+                        <td>Må bruker flytte fra/til hjemsted?</td>
+                        <td>Ja, flytter til aktivitetssted</td>
+                        <td>-</td>
+                        <td>Syntetisk begrunnelse</td>
+                    </tr>
+                    <tr>
+                        <td>Skal bruker benytte seg av flyttebyrå, eller flytter bruker selv?</td>
+                        <td>Flytter selv</td>
+                        <td><span style="white-space:nowrap"><span style="vertical-align:middle">Oppfylt</span><span
+                                style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                                aria-labelledby="oppfylt" height="16" width="16" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"><title id="oppfylt">Oppfylt</title><g fill="none"
+                                                                                                         fill-rule="nonzero"><path
+                                fill="#1C6937"
+                                d="M12 0C5.383 0 0 5.384 0 12s5.383 12 12 12c6.616 0 12-5.384 12-12S18.616 0 12 0z"></path><path
+                                fill="#FFF"
+                                d="M9.64 14.441l6.46-5.839a.997.997 0 0 1 1.376.044.923.923 0 0 1-.046 1.334l-7.15 6.464a.993.993 0 0 1-.662.252.992.992 0 0 1-.69-.276l-2.382-2.308a.923.923 0 0 1 0-1.334.997.997 0 0 1 1.377 0l1.717 1.663z"></path></g></svg></span></span>
+                        </td>
+                        <td>-</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
             <div style="margin-top:16px"><h4>Fakta flytting selv</h4>
                 <div>Avstand én vei: 100 km</div>
@@ -336,33 +410,64 @@
                 </div>
             </div>
         </div>
-        <div class="internt-vedtak-page-break vilkar-rad-content"><h3>Vilkårsvurdering: Ikke oppfylt</h3>
-            <div>Periode: 15.01.2025 til 15.01.2025</div>
-            <p>Adresse aktivitet: Flytteveien 3, 3456 Oslo</p>
-            <div class="internt-vedtak-page-break "><strong>Delvilkår</strong>: Ikke oppfylt
-                <div class="vilkårsresultat-ikon"><span style="padding-bottom:20%"><svg aria-labelledby="ikkeOppfylt"
-                                                                                        height="24" width="24"
-                                                                                        viewBox="0 0 24 24"
-                                                                                        xmlns="http://www.w3.org/2000/svg"><title
-                        id="ikkeOppfylt">Ikke oppfylt</title><g fill="none" fill-rule="nonzero"><path fill="#A13A28"
-                                                                                                      d="M11.999 0C5.395 0 .013 5.372 0 11.976a11.923 11.923 0 0 0 3.498 8.493A11.925 11.925 0 0 0 11.977 24H12c6.603 0 11.986-5.373 12-11.978C24.013 5.406 18.64.012 11.999 0z"></path><path
-                        fill="#FFF"
-                        d="M12 10.651l3.372-3.372a.954.954 0 1 1 1.349 1.35L13.349 12l3.372 3.372a.954.954 0 1 1-1.35 1.349L12 13.349 8.628 16.72a.954.954 0 1 1-1.349-1.35L10.651 12 7.28 8.628A.954.954 0 1 1 8.63 7.28L12 10.651z"></path></g></svg></span>
-                </div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Har bruker utgifter til flyttingen? Ja</div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>I hvilken forbindelse flytter bruker? Flytting ved oppstart eller avslutning av tiltak eller
-                    utdanning
-                </div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Syntetisk begrunnelse</p></div>
-            </div>
-            <div class="internt-vedtak-page-break ">
-                <div>Må bruker flytte fra/til hjemsted? Nei</div>
-                <div>Begrunnelse: <p style="white-space:pre-wrap">Flytting er ikke nødvendig for å gjennomføre
-                    aktiviteten.</p></div>
+        <div class="internt-vedtak-page-break vilkar-rad-content">
+            <h3>15.01.2025 - 15.01.2025 - Flytteveien 3, 3456 Oslo (<span style="white-space:nowrap"><span
+                    style="vertical-align:middle">Ikke oppfylt</span><span
+                    style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                    aria-labelledby="ikkeOppfylt" height="20" width="20" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"><title id="ikkeOppfylt">Ikke oppfylt</title><g fill="none"
+                                                                                                      fill-rule="nonzero"><path
+                    fill="#A13A28"
+                    d="M11.999 0C5.395 0 .013 5.372 0 11.976a11.923 11.923 0 0 0 3.498 8.493A11.925 11.925 0 0 0 11.977 24H12c6.603 0 11.986-5.373 12-11.978C24.013 5.406 18.64.012 11.999 0z"></path><path
+                    fill="#FFF"
+                    d="M12 10.651l3.372-3.372a.954.954 0 1 1 1.349 1.35L13.349 12l3.372 3.372a.954.954 0 1 1-1.35 1.349L12 13.349 8.628 16.72a.954.954 0 1 1-1.349-1.35L10.651 12 7.28 8.628A.954.954 0 1 1 8.63 7.28L12 10.651z"></path></g></svg></span></span>)
+            </h3>
+            <div style="margin-top:16px"><h4>Vurderinger</h4>
+                <table class="vilkårvurdering-tabell">
+                    <colgroup>
+                        <col style="width:40%"/>
+                        <col style="width:10%"/>
+                        <col style="width:20%"/>
+                        <col style="width:30%"/>
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>Vurdering</th>
+                        <th>Svar</th>
+                        <th>Resultat</th>
+                        <th>Begrunnelse</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Har bruker utgifter til flyttingen?</td>
+                        <td>Ja</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>I hvilken forbindelse flytter bruker?</td>
+                        <td>Flytting ved oppstart eller avslutning av tiltak eller utdanning</td>
+                        <td>-</td>
+                        <td>Syntetisk begrunnelse</td>
+                    </tr>
+                    <tr>
+                        <td>Må bruker flytte fra/til hjemsted?</td>
+                        <td>Nei</td>
+                        <td><span style="white-space:nowrap"><span
+                                style="vertical-align:middle">Ikke oppfylt</span><span
+                                style="display:inline-block;margin-left:0.25rem;vertical-align:middle;line-height:0"><svg
+                                aria-labelledby="ikkeOppfylt" height="16" width="16" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"><title id="ikkeOppfylt">Ikke oppfylt</title><g
+                                fill="none" fill-rule="nonzero"><path fill="#A13A28"
+                                                                      d="M11.999 0C5.395 0 .013 5.372 0 11.976a11.923 11.923 0 0 0 3.498 8.493A11.925 11.925 0 0 0 11.977 24H12c6.603 0 11.986-5.373 12-11.978C24.013 5.406 18.64.012 11.999 0z"></path><path
+                                fill="#FFF"
+                                d="M12 10.651l3.372-3.372a.954.954 0 1 1 1.349 1.35L13.349 12l3.372 3.372a.954.954 0 1 1-1.35 1.349L12 13.349 8.628 16.72a.954.954 0 1 1-1.349-1.35L10.651 12 7.28 8.628A.954.954 0 1 1 8.63 7.28L12 10.651z"></path></g></svg></span></span>
+                        </td>
+                        <td>Flytting er ikke nødvendig for å gjennomføre aktiviteten.</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
             <div style="margin-top:16px"><h4>Fakta flytting</h4>
                 <div>Adresse: Flytteveien 3, 3456 Oslo</div>

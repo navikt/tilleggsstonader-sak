@@ -10,7 +10,6 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeG
 import java.time.LocalDate
 
 sealed interface LagreVilkårROAH : Periode<LocalDate> {
-    val aktivitetId: VilkårperiodeGlobalId
     val svar: Map<RegelId, SvarOgBegrunnelse>
     val vilkårType: VilkårType
 }
@@ -18,7 +17,7 @@ sealed interface LagreVilkårROAH : Periode<LocalDate> {
 data class LagreVilkårMidlertidigBosted(
     override val fom: LocalDate,
     override val tom: LocalDate,
-    override val aktivitetId: VilkårperiodeGlobalId,
+    val aktivitetId: VilkårperiodeGlobalId,
     override val svar: Map<RegelId, SvarOgBegrunnelse>,
     val fakta: FaktaMidlertidigBosted,
 ) : LagreVilkårROAH {
@@ -29,7 +28,6 @@ data class LagreVilkårROAHReise(
     override val fom: LocalDate,
     override val tom: LocalDate,
     val reiseId: ReiseId,
-    override val aktivitetId: VilkårperiodeGlobalId,
     override val svar: Map<RegelId, SvarOgBegrunnelse>,
     val fakta: FaktaReiseROAH,
     val parentVilkår: VilkårGlobalId,

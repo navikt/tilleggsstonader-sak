@@ -414,7 +414,7 @@ class MottaSøknadIntegrationTest : CleanDatabaseIntegrationTest() {
         every { unleashService.isEnabled(Toggle.KAN_BEHANDLE_REISE_OPPSTART_AVSLUTNING_HJEMREISE) } returns true
         every { ytelseClient.hentYtelser(any()) } returns ytelsePerioderDtoAAP()
 
-        val søknad = søknadROAH(ident = ident)
+        val søknad = søknadROAH(ident = ident, medDokumentasjon = true)
         val vedleggsId =
             søknad.skjema.dokumentasjon
                 .single()
@@ -538,7 +538,7 @@ class MottaSøknadIntegrationTest : CleanDatabaseIntegrationTest() {
         every { unleashService.isEnabled(Toggle.KAN_BEHANDLE_REISE_OPPSTART_AVSLUTNING_HJEMREISE) } returns true
         every { ytelseClient.hentYtelser(any()) } returns ytelsePerioderDtoTiltakspengerTpsak()
 
-        val søknad = søknadROAH(ident = ident)
+        val søknad = søknadROAH(ident = ident, medDokumentasjon = true)
         val vedleggsId =
             søknad.skjema.dokumentasjon
                 .single()

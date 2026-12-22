@@ -27,8 +27,10 @@ import no.nav.tilleggsstonader.kontrakter.søknad.Dokument as KontraktDokument
 import no.nav.tilleggsstonader.kontrakter.søknad.felles.HovedytelseAvsnitt as KontraktHovedytelseAvsnitt
 
 object SøknadROAHUtil {
-    fun søknadROAH(ident: String = "11111122222"): InnsendtSkjema<SøknadsskjemaROAH> {
-        val vedleggsId = UUID.randomUUID()
+    fun søknadROAH(
+        ident: String = "11111122222",
+        medDokumentasjon: Boolean = false,
+    ): InnsendtSkjema<SøknadsskjemaROAH> {
         val skjema =
             SøknadsskjemaROAH(
                 hovedytelse =
@@ -91,13 +93,17 @@ object SøknadROAHUtil {
                         ),
                     ),
                 dokumentasjon =
-                    listOf(
-                        DokumentasjonFelt(
-                            type = Vedleggstype.UTGIFTER_ROAH,
-                            label = "Utgifter",
-                            opplastedeVedlegg = listOf(KontraktDokument(vedleggsId, "reiseutgift.pdf")),
-                        ),
-                    ),
+                    if (medDokumentasjon) {
+                        listOf(
+                            DokumentasjonFelt(
+                                type = Vedleggstype.UTGIFTER_ROAH,
+                                label = "Utgifter",
+                                opplastedeVedlegg = listOf(KontraktDokument(UUID.randomUUID(), "reiseutgift.pdf")),
+                            ),
+                        )
+                    } else {
+                        emptyList()
+                    },
             )
         return InnsendtSkjema(
             ident = ident,

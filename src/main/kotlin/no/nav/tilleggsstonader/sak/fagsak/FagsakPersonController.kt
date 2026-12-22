@@ -52,6 +52,7 @@ class FagsakPersonController(
             reiseOppstartAvslutningHjemreiseTsr = fagsaker.reiseOppstartAvslutningHjemreiseTsr?.id,
             flyttingTso = fagsaker.flyttingTso?.id,
             flyttingTsr = fagsaker.flyttingTsr?.id,
+            reiseArbeid = fagsaker.reiseArbeid?.id,
         )
     }
 }

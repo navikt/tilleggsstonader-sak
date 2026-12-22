@@ -66,4 +66,5 @@ private fun brevkodeForStønadstype(stønadstype: Stønadstype) =
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
         -> DokumentBrevkode.REISE_OPPSTART_AVSLUTNING_ELLER_HJEMREISE
+        Stønadstype.REISE_ARBEID -> error("Dokumentbrevkode er ikke støttet for reise for å komme i arbeid")
     }

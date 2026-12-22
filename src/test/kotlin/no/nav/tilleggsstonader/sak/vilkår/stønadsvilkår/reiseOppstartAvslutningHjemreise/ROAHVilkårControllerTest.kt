@@ -16,8 +16,8 @@ import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.opprettOgTilordne
 import no.nav.tilleggsstonader.sak.integrasjonstest.gjennomførBehandlingsløp
 import no.nav.tilleggsstonader.sak.util.FileUtil.assertFileJsonIsEqual
 import no.nav.tilleggsstonader.sak.util.behandling
-import no.nav.tilleggsstonader.sak.util.dummyReiseId
 import no.nav.tilleggsstonader.sak.util.vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
@@ -70,6 +70,13 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 begrunnelseAntallHjemreiser = "Begrunnelse",
             ),
         )
+        assertThat(paraply).isEqualTo(
+            vilkårKall
+                .hentVilkår(behandling.id)
+                .single()
+                .paraplyvilkår
+                .single(),
+        )
 
         val oppdatert =
             vilkårKall.oppdaterParaplyvilkår(
@@ -79,6 +86,13 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
             )
 
         assertThat(oppdatert.id).isEqualTo(paraply.id)
+        assertThat(oppdatert).isEqualTo(
+            vilkårKall
+                .hentVilkår(behandling.id)
+                .single()
+                .paraplyvilkår
+                .single(),
+        )
         assertThat(oppdatert.fakta).isEqualTo(
             FaktaMidlertidigBostedDto(
                 fraAdresse = "Adresse 3",
@@ -90,26 +104,87 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
-    fun `skal lagre reise med referanse til paraply og hente den tilbake`() {
+    fun `henting gir reiser og paraplyvilkår med samme innhold som da de ble lagret`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-
-        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
-
-        assertThat(reise.parentVilkår).isEqualTo(paraply.globalId)
-        assertThat(reise.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
+        val reise = vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId))
 
         val hentet = vilkårKall.hentVilkår(behandling.id).single()
-        assertThat(hentet.reiser.single().parentVilkår).isEqualTo(paraply.globalId)
+
+        assertThat(hentet.aktivitetId).isEqualTo(aktivitet.globalId)
+        assertThat(hentet.paraplyvilkår).containsExactly(reise)
         assertThat(hentet.paraplyvilkår.single().id).isEqualTo(paraply.id)
+        assertThat(hentet.paraplyvilkår.single().reiser).hasSize(1)
+        assertThat(
+            hentet.paraplyvilkår
+                .single()
+                .reiser
+                .single()
+                .id,
+        ).isEqualTo(reise.reiser.single().id)
+    }
+
+    @Test
+    fun `henting legger reisene under riktig paraplyvilkår for hver aktivitet`() {
+        val fomFørste = 1 januar 2026
+        val tomFørste = 28 februar 2026
+        val fomAndre = 1 mars 2026
+        val tomAndre = 31 mars 2026
+        val behandling =
+            testoppsettService.opprettBehandlingMedFagsak(
+                behandling = behandling(),
+                stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+                identer = setOf(PersonIdent(ident = ident)),
+            )
+        opprettOgTilordneOppgaveForBehandling(behandling.id)
+        gjennomførBehandlingsløp(ident = ident, behandlingId = behandling.id, tilSteg = StegType.VILKÅR) {
+            aktivitet {
+                opprett { aktivitetTiltakTsoReiseTilOppstart(fomFørste, tomFørste) }
+                opprett { aktivitetTiltakTsoReiseTilOppstart(fomAndre, tomAndre) }
+            }
+            målgruppe { opprett { målgruppeAAP(fomFørste, tomAndre) } }
+        }
+        val aktiviteter =
+            kall.vilkårperiode
+                .hentForBehandling(behandling.id)
+                .vilkårperioder.aktiviteter
+                .sortedBy { it.fom }
+        val paraplyFørste =
+            vilkårKall.opprettParaplyvilkår(
+                behandlingId = behandling.id,
+                dto = paraplyvilkår(aktivitetId = aktiviteter[0].globalId, fom = fomFørste, tom = tomFørste),
+            )
+        val paraplyAndre =
+            vilkårKall.opprettParaplyvilkår(
+                behandlingId = behandling.id,
+                dto = paraplyvilkår(aktivitetId = aktiviteter[1].globalId, fom = fomAndre, tom = tomAndre),
+            )
+        val reiseFørste =
+            vilkårKall.opprettVilkår(
+                behandlingId = behandling.id,
+                dto = reise(parentVilkår = paraplyFørste.globalId!!, fom = fomFørste),
+            )
+        val reiseAndre =
+            vilkårKall.opprettVilkår(
+                behandlingId = behandling.id,
+                dto = reise(parentVilkår = paraplyAndre.globalId!!, fom = fomAndre),
+            )
+
+        val hentet = vilkårKall.hentVilkår(behandling.id)
+
+        assertThat(hentet).hasSize(2)
+        assertThat(hentet.single { it.aktivitetId == aktiviteter[0].globalId }.paraplyvilkår)
+            .containsExactly(reiseFørste)
+        assertThat(hentet.single { it.aktivitetId == aktiviteter[1].globalId }.paraplyvilkår)
+            .containsExactly(reiseAndre)
     }
 
     @Test
     fun `reise er ikke oppfylt når paraplyen ikke er oppfylt, og oppfylt igjen når paraplyen endres`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
-        assertThat(reise.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
+        val reise = vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId))
+        assertThat(reise.reiser.single().resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
 
         val ikkeOppfyltParaply =
             vilkårKall.oppdaterParaplyvilkår(
@@ -118,14 +193,15 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 behandlingId = behandling.id,
             )
         assertThat(ikkeOppfyltParaply.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
-        assertThat(resultatTilReise(behandling.id, reise.id)).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        assertThat(ikkeOppfyltParaply.reiser.single().resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+        assertThat(resultatTilReise(behandling.id, reise.reiser.single().id)).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
 
         val reiseOppdatertUnderIkkeOppfyltParaply =
-            vilkårKall.oppdaterVilkår(reise(aktivitet.globalId, paraply.globalId), reise.id, behandling.id)
-        assertThat(reiseOppdatertUnderIkkeOppfyltParaply.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
+            vilkårKall.oppdaterVilkår(reise(paraply.globalId), reise.reiser.single().id, behandling.id)
+        assertThat(reiseOppdatertUnderIkkeOppfyltParaply.reiser.single().resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
 
         vilkårKall.oppdaterParaplyvilkår(paraplyvilkår(aktivitet.globalId), paraply.id, behandling.id)
-        assertThat(resultatTilReise(behandling.id, reise.id)).isEqualTo(Vilkårsresultat.OPPFYLT)
+        assertThat(resultatTilReise(behandling.id, reise.reiser.single().id)).isEqualTo(Vilkårsresultat.OPPFYLT)
     }
 
     @Test
@@ -135,26 +211,29 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         val api = vilkårKall.apiRespons
 
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId, tom = 31 januar 2026))
-        val vanligReise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
+        val vanligReise = vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId))
         val paraplyIAnnenBehandling =
             vilkårKall.opprettParaplyvilkår(annenBehandling.id, paraplyvilkår(annenAktivitet.globalId))
 
         // Ukjent vilkår
         api
-            .opprettVilkår(behandling.id, reise(aktivitet.globalId, VilkårGlobalId.random()))
+            .opprettVilkår(behandling.id, reise(VilkårGlobalId.random()))
             .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Paraply i annen behandling
         api
-            .opprettVilkår(behandling.id, reise(aktivitet.globalId, paraplyIAnnenBehandling.globalId))
+            .opprettVilkår(behandling.id, reise(paraplyIAnnenBehandling.globalId))
             .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Vilkår som ikke er en paraply
         api
-            .opprettVilkår(behandling.id, reise(aktivitet.globalId, vanligReise.globalId))
-            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Referansen peker ikke på et paraplyvilkår")
+            .opprettVilkår(behandling.id, reise(vanligReise.reiser.single().globalId!!))
+            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Reise som refererer til seg selv
         api
-            .oppdaterVilkår(reise(aktivitet.globalId, vanligReise.globalId), vanligReise.id, behandling.id)
-            .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Et vilkår kan ikke referere til seg selv")
+            .oppdaterVilkår(
+                reise(vanligReise.reiser.single().globalId!!),
+                vanligReise.reiser.single().id,
+                behandling.id,
+            ).expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Paraplyvilkåret finnes ikke i behandlingen")
         // Reise kan ikke overskrive et paraplyvilkår
         val annenParaply =
             vilkårKall.opprettParaplyvilkår(
@@ -162,38 +241,35 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
             )
         api
-            .oppdaterVilkår(reise(aktivitet.globalId, annenParaply.globalId, fom = 1 februar 2026), paraply.id, behandling.id)
+            .oppdaterVilkår(reise(annenParaply.globalId, fom = 1 februar 2026), paraply.id, behandling.id)
             .expectProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Kan ikke endre mellom reise og paraplyvilkår")
     }
 
     @Test
-    fun `skal avvise reise med periode utenfor paraplyvilkårets periode`() {
+    fun `reiser må være innenfor perioden hvor bruker bor borte`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply =
             vilkårKall.opprettParaplyvilkår(
                 behandling.id,
-                paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
+                paraplyvilkår(aktivitet.globalId),
             )
-        val melding = "Reisens periode må være innenfor perioden hvor bruker bor borte"
+        val melding = "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen."
 
-        // Aktiviteten gjelder januar til mars, paraplyen bare februar
-        vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 februar 2026))
-        vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 28 februar 2026))
+        vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId, fom = 1 februar 2026))
+        vilkårKall.oppdaterParaplyvilkår(
+            lagreVilkår = paraplyvilkår(aktivitet.globalId, fom = 1 februar 2026, tom = 28 februar 2026),
+            vilkårId = paraply.id,
+            behandlingId = behandling.id,
+        )
+
+        vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId, fom = 28 februar 2026))
 
         vilkårKall.apiRespons
-            .opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 31 januar 2026))
+            .opprettVilkår(behandling.id, reise(paraply.globalId, fom = 31 januar 2026))
             .expectProblemDetail(HttpStatus.BAD_REQUEST, melding)
         vilkårKall.apiRespons
-            .opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 mars 2026))
+            .opprettVilkår(behandling.id, reise(paraply.globalId, fom = 1 mars 2026))
             .expectProblemDetail(HttpStatus.BAD_REQUEST, melding)
-    }
-
-    @Test
-    fun `skal ikke kunne korte ned paraplyen slik at en reise havner utenfor`() {
-        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
-        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-        vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId, fom = 1 februar 2026))
-
         vilkårKall.apiRespons
             .oppdaterVilkår(
                 paraplyvilkår(aktivitet.globalId, fom = 1 mars 2026, tom = 31 mars 2026),
@@ -201,7 +277,7 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
                 behandling.id,
             ).expectProblemDetail(
                 HttpStatus.BAD_REQUEST,
-                "Perioden hvor bruker bor borte kan ikke endres fordi 1 reise(r) ville havnet utenfor. Endre eller slett reisen først.",
+                "Alle reiser må være innenfor perioden hvor bruker bor borte. Endre perioden eller reisen.",
             )
     }
 
@@ -234,12 +310,26 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         val dagligReise = vilkårRepository.insert(vilkår(behandlingId = behandling.id, type = VilkårType.DAGLIG_REISE))
 
         vilkårKall.apiRespons
-            .oppdaterVilkår(reise(aktivitet.globalId, paraply.globalId), dagligReise.id, behandling.id)
+            .oppdaterVilkår(reise(paraply.globalId), dagligReise.id, behandling.id)
             .expectProblemDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Vilkåret er ikke et vilkår for reise oppstart, avslutning og hjemreise",
             )
         assertThat(vilkårRepository.findByIdOrThrow(dagligReise.id).type).isEqualTo(VilkårType.DAGLIG_REISE)
+    }
+
+    @Test
+    fun `skal ikke kunne slette vilkår av en annen type`() {
+        val (behandling, _) = opprettBehandlingMedAktivitet(ident)
+        val dagligReise = vilkårRepository.insert(vilkår(behandlingId = behandling.id, type = VilkårType.DAGLIG_REISE))
+
+        vilkårKall.apiRespons
+            .slettVilkår(behandling.id, dagligReise.id, SlettVilkårRequestDto())
+            .expectProblemDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Vilkåret er ikke et vilkår for reise oppstart, avslutning og hjemreise",
+            )
+        assertThat(vilkårRepository.findByIdOrThrow(dagligReise.id).status).isNotEqualTo(VilkårStatus.SLETTET)
     }
 
     @Test
@@ -250,60 +340,30 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     @Test
-    fun `skal kunne lagre, endre og slette vilkår for daglig reise - offentlig transport`() {
+    fun `skal kunne lagre, endre og slette reise med offentlig transport`() {
         val fom = 1 januar 2026
-        val tom = 31 mars 2026
-
-        val behandling =
-            testoppsettService.opprettBehandlingMedFagsak(
-                behandling = behandling(),
-                stønadstype = Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
-                identer = setOf(PersonIdent(ident = ident)),
-            )
-
-        opprettOgTilordneOppgaveForBehandling(behandling.id)
-
-        gjennomførBehandlingsløp(ident = ident, behandlingId = behandling.id, tilSteg = StegType.VILKÅR) {
-            aktivitet {
-                opprett {
-                    aktivitetTiltakTsoReiseTilOppstart(fom, tom)
-                }
-            }
-            målgruppe {
-                opprett {
-                    målgruppeAAP(fom, tom)
-                }
-            }
-        }
-
-        val aktivitet =
-            kall.vilkårperiode
-                .hentForBehandling(behandling.id)
-                .vilkårperioder.aktiviteter
-                .single()
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
 
         val paraply =
             kall.vilkårReiseOppstartAvslutningHjemreise.opprettParaplyvilkår(
                 behandling.id,
-                paraplyvilkår(aktivitet.globalId, tom = tom),
+                paraplyvilkår(aktivitet.globalId),
             )
 
-        val nyttVilkår =
-            LagreVilkårROAHReiseDto(
-                fom = fom,
-                tom = null,
-                reiseId = dummyReiseId,
-                aktivitetId = aktivitet.globalId,
-                svar = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
-                fakta = offentligTransport(BigDecimal.valueOf(100)),
-                parentVilkår = paraply.globalId!!,
-            )
+        val nyttVilkår = reise(parentVilkår = paraply.globalId!!, fom = fom)
 
         val opprettetVilkår = kall.vilkårReiseOppstartAvslutningHjemreise.opprettVilkår(behandling.id, nyttVilkår)
 
-        assertThat(opprettetVilkår.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
-        assertThat(opprettetVilkår.status).isEqualTo(VilkårStatus.NY)
-        assertLagretVilkår(lagreVilkårRequest = nyttVilkår, resultat = opprettetVilkår, forventetTom = nyttVilkår.fom)
+        assertThat(opprettetVilkår.reiser.single().resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
+        assertThat(opprettetVilkår.reiser.single().status).isEqualTo(VilkårStatus.NY)
+        assertLagretVilkår(lagreVilkårRequest = nyttVilkår, resultat = opprettetVilkår.reiser.single(), forventetTom = nyttVilkår.fom)
+        assertThat(opprettetVilkår).isEqualTo(
+            vilkårKall
+                .hentVilkår(behandling.id)
+                .single()
+                .paraplyvilkår
+                .single(),
+        )
 
         val oppdatertVilkår =
             nyttVilkår.copy(
@@ -314,26 +374,34 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
         val resultatOppdatert =
             kall.vilkårReiseOppstartAvslutningHjemreise.oppdaterVilkår(
                 lagreVilkår = oppdatertVilkår,
-                vilkårId = opprettetVilkår.id,
+                vilkårId = opprettetVilkår.reiser.single().id,
                 behandlingId = behandling.id,
             )
 
-        assertThat(resultatOppdatert.resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
-        assertThat(resultatOppdatert.status).isEqualTo(VilkårStatus.NY)
-        assertLagretVilkår(oppdatertVilkår, resultatOppdatert, forventetTom = oppdatertVilkår.fom)
+        assertThat(resultatOppdatert.reiser.single().resultat).isEqualTo(Vilkårsresultat.OPPFYLT)
+        assertThat(resultatOppdatert.reiser.single().status).isEqualTo(VilkårStatus.NY)
+        assertLagretVilkår(oppdatertVilkår, resultatOppdatert.reiser.single(), forventetTom = oppdatertVilkår.fom)
+        assertThat(resultatOppdatert).isEqualTo(
+            vilkårKall
+                .hentVilkår(behandling.id)
+                .single()
+                .paraplyvilkår
+                .single(),
+        )
 
         val resultatSlettet =
             kall.vilkårReiseOppstartAvslutningHjemreise.slettVilkår(
                 behandlingId = behandling.id,
-                vilkårId = resultatOppdatert.id,
+                vilkårId = resultatOppdatert.reiser.single().id,
                 dto = SlettVilkårRequestDto(),
             )
 
         assertThat(resultatSlettet.slettetPermanent).isTrue
-        assertThat((resultatSlettet.vilkår as VilkårROAHReiseDto).slettetKommentar).isNull()
+        assertThat(resultatSlettet.paraplyvilkår).isNotNull
+        assertThat(resultatSlettet.paraplyvilkår!!.reiser).isEmpty()
 
         val hentedeVilkår = kall.vilkårReiseOppstartAvslutningHjemreise.hentVilkår(behandling.id)
-        assertThat(hentedeVilkår.flatMap { it.reiser }).isEmpty()
+        assertThat(hentedeVilkår.flatMap { aktivitet -> aktivitet.paraplyvilkår.flatMap { it.reiser } }).isEmpty()
     }
 
     private val vilkårKall get() = kall.vilkårReiseOppstartAvslutningHjemreise
@@ -342,7 +410,7 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     fun `skal ikke kunne slette paraplyvilkår som har reiser, men kan slette det etter at reisene er slettet`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
+        val reise = vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId))
 
         vilkårKall.apiRespons
             .slettVilkår(behandling.id, paraply.id, SlettVilkårRequestDto())
@@ -352,19 +420,90 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
             )
         assertThat(vilkårRepository.findByIdOrThrow(paraply.id).status).isEqualTo(VilkårStatus.NY)
 
-        vilkårKall.slettVilkår(behandling.id, reise.id, SlettVilkårRequestDto())
+        vilkårKall.slettVilkår(behandling.id, reise.reiser.single().id, SlettVilkårRequestDto())
         val resultat = vilkårKall.slettVilkår(behandling.id, paraply.id, SlettVilkårRequestDto())
 
         assertThat(resultat.slettetPermanent).isTrue
+        assertThat(resultat.paraplyvilkår).isNull()
+    }
+
+    @Test
+    fun `slettemarkert reise under paraply som ikke er oppfylt, får resultat slettet i svaret`() {
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
+        val paraply =
+            vilkårKall.opprettParaplyvilkår(
+                behandling.id,
+                paraplyvilkår(aktivitet.globalId, svar = ROAHTestUtil.ikkeOppfylteSvarMidlertidigBostedDto()),
+            )
+        // En kopiert reise (status UENDRET) slettemarkeres i stedet for å slettes permanent
+        val kopiertReise =
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                    status = VilkårStatus.UENDRET,
+                    parentVilkår = paraply.globalId,
+                    fom = 10 januar 2026,
+                    tom = 10 januar 2026,
+                    fakta =
+                        FaktaROAHUbestemt(
+                            reiseId = ReiseId.random(),
+                            aktivitetId = aktivitet.globalId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                        ),
+                ),
+            )
+
+        val resultat = vilkårKall.slettVilkår(behandling.id, kopiertReise.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        assertThat(resultat.slettetPermanent).isFalse
+        assertThat(
+            resultat.paraplyvilkår!!
+                .reiser
+                .single()
+                .resultat,
+        ).isEqualTo(Vilkårsresultat.SLETTET)
+    }
+
+    @Test
+    fun `kopiert paraplyvilkår med slettemarkerte reiser kan slettemarkeres`() {
+        val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
+        val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
+        // Et kopiert paraplyvilkår (status UENDRET) slettemarkeres i stedet for å slettes permanent
+        vilkårRepository.update(vilkårRepository.findByIdOrThrow(paraply.id).copy(status = VilkårStatus.UENDRET))
+        val kopiertReise =
+            vilkårRepository.insert(
+                vilkår(
+                    behandlingId = behandling.id,
+                    type = VilkårType.ROAH_OPPSTART_AVSLUTNING,
+                    status = VilkårStatus.UENDRET,
+                    parentVilkår = paraply.globalId,
+                    fom = 10 januar 2026,
+                    tom = 10 januar 2026,
+                    fakta =
+                        FaktaROAHUbestemt(
+                            reiseId = ReiseId.random(),
+                            aktivitetId = aktivitet.globalId,
+                            typeReiseformål = TypeReiseformål.OPPSTART,
+                        ),
+                ),
+            )
+        vilkårKall.slettVilkår(behandling.id, kopiertReise.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        val resultat = vilkårKall.slettVilkår(behandling.id, paraply.id, SlettVilkårRequestDto(kommentar = "Feilregistrert"))
+
+        assertThat(resultat.slettetPermanent).isFalse
+        assertThat(resultat.paraplyvilkår!!.resultat).isEqualTo(Vilkårsresultat.SLETTET)
+        assertThat(vilkårRepository.findByIdOrThrow(paraply.id).status).isEqualTo(VilkårStatus.SLETTET)
     }
 
     @Test
     fun `skal ikke kunne slette ROAH-vilkår via det generelle vilkår-endepunktet`() {
         val (behandling, aktivitet) = opprettBehandlingMedAktivitet(ident)
         val paraply = vilkårKall.opprettParaplyvilkår(behandling.id, paraplyvilkår(aktivitet.globalId))
-        val reise = vilkårKall.opprettVilkår(behandling.id, reise(aktivitet.globalId, paraply.globalId))
+        val reise = vilkårKall.opprettVilkår(behandling.id, reise(paraply.globalId))
 
-        listOf(paraply.id, reise.id).forEach { vilkårId ->
+        listOf(paraply.id, reise.reiser.single().id).forEach { vilkårId ->
             kall.vilkår.apiRespons
                 .slettVilkår(SlettVilkårRequest(id = vilkårId, behandlingId = behandling.id))
                 .expectProblemDetail(
@@ -413,14 +552,12 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     }
 
     private fun reise(
-        aktivitetId: VilkårperiodeGlobalId,
         parentVilkår: VilkårGlobalId? = null,
         fom: LocalDate = 1 januar 2026,
     ) = LagreVilkårROAHReiseDto(
         fom = fom,
         tom = null,
         reiseId = ReiseId.random(),
-        aktivitetId = aktivitetId,
         svar = ROAHTestUtil.oppfylteSvarOppstartAvslutningOffentligTransportDto(),
         fakta = offentligTransport(BigDecimal.valueOf(100)),
         parentVilkår = parentVilkår ?: VilkårGlobalId.random(),
@@ -432,7 +569,8 @@ class ROAHVilkårControllerTest : CleanDatabaseIntegrationTest() {
     ) = vilkårKall
         .hentVilkår(behandlingId)
         .single()
-        .reiser
+        .paraplyvilkår
+        .flatMap { it.reiser }
         .single { it.id == vilkårId }
         .resultat
 

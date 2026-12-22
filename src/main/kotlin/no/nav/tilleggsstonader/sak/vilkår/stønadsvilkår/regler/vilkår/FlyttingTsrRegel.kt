@@ -17,12 +17,12 @@ class FlyttingTsrRegel :
         vilkårType = VilkårType.FLYTTING_TSR,
         regler =
             setOf(
-                SØKER_FØR_FLYTTING_ER_GJENNOMFØRT,
-                HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD,
-                ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE,
-                HAR_UTGIFTER_TIL_FLYTTING,
-                MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID,
                 HVORDAN_SKAL_BRUKER_FLYTTE,
+                HAR_UTGIFTER_TIL_FLYTTING,
+                MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT,
+                MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT,
+                FORELIGGER_DET_UNNTAK,
+                SØKER_FØR_FLYTTING_ER_GJENNOMFØRT,
             ),
     ) {
     companion object {
@@ -54,24 +54,13 @@ class FlyttingTsrRegel :
                     ),
             )
 
-        private val MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID =
-            RegelSteg(
-                regelId = RegelId.MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID,
-                erHovedregel = false,
-                svarMapping =
-                    jaNeiSvarRegel(
-                        hvisJa = NesteRegel(HVORDAN_SKAL_BRUKER_FLYTTE.regelId, BegrunnelseType.PÅKREVD),
-                        hvisNei = ikkeOppfyltUtenFlyttefakta,
-                    ),
-            )
-
         private val HAR_UTGIFTER_TIL_FLYTTING =
             RegelSteg(
                 regelId = RegelId.HAR_UTGIFTER_TIL_FLYTTING,
                 erHovedregel = false,
                 svarMapping =
                     jaNeiSvarRegel(
-                        hvisJa = NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID.regelId, BegrunnelseType.VALGFRI),
+                        hvisJa = NesteRegel(HVORDAN_SKAL_BRUKER_FLYTTE.regelId, BegrunnelseType.VALGFRI),
                         hvisNei =
                             SluttSvarRegel(
                                 resultat = Resultat.IKKE_OPPFYLT,
@@ -80,34 +69,40 @@ class FlyttingTsrRegel :
                     ),
             )
 
-        private val ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE =
+        private val MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT =
             RegelSteg(
-                regelId = RegelId.ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE,
+                regelId = RegelId.MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT,
+                erHovedregel = false,
+                svarMapping =
+                    jaNeiSvarRegel(
+                        hvisJa = ikkeOppfyltUtenFlyttefakta,
+                        hvisNei = ikkeOppfyltUtenFlyttefakta,
+                    ),
+            )
+
+        private val MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT =
+            RegelSteg(
+                regelId = RegelId.MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT,
                 erHovedregel = false,
                 svarMapping =
                     jaNeiSvarRegel(
                         hvisJa = NesteRegel(HAR_UTGIFTER_TIL_FLYTTING.regelId, BegrunnelseType.PÅKREVD),
-                        hvisNei =
-                            SluttSvarRegel(
-                                resultat = Resultat.IKKE_OPPFYLT,
-                                begrunnelseType = BegrunnelseType.VALGFRI,
-                                tilhørendeFaktaType = TypeVilkårFakta.FLYTTING_UBESTEMT,
-                            ),
+                        hvisNei = ikkeOppfyltUtenFlyttefakta,
                     ),
             )
 
-        private val HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD =
+        private val FORELIGGER_DET_UNNTAK =
             RegelSteg(
-                regelId = RegelId.HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD,
+                regelId = RegelId.FORELIGGER_DET_UNNTAK,
                 erHovedregel = false,
                 svarMapping =
-                    jaNeiSvarRegel(
-                        hvisJa =
-                            NesteRegel(
-                                ER_FRA_ANNET_LAND_OG_FORMIDLET_TIL_ARBEID_I_NORGE.regelId,
-                                BegrunnelseType.VALGFRI,
-                            ),
-                        hvisNei = NesteRegel(HAR_UTGIFTER_TIL_FLYTTING.regelId, BegrunnelseType.PÅKREVD),
+                    mapOf(
+                        SvarId.JA_IKKE_TILSTREKKELIG_ORIENTERING to
+                            NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.PÅKREVD),
+                        SvarId.JA_FRA_ANNET_LAND_ARBEID_I_NORGE to
+                            NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.PÅKREVD),
+                        SvarId.NEI_INGEN_UNNTAK to
+                            NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_IKKE_OPPFYLT.regelId, BegrunnelseType.VALGFRI),
                     ),
             )
 
@@ -117,8 +112,8 @@ class FlyttingTsrRegel :
                 erHovedregel = true,
                 svarMapping =
                     jaNeiSvarRegel(
-                        hvisJa = NesteRegel(HAR_UTGIFTER_TIL_FLYTTING.regelId, BegrunnelseType.VALGFRI),
-                        hvisNei = NesteRegel(HAR_FÅTT_ORIENTERING_OM_FLYTTESTØNAD.regelId, BegrunnelseType.VALGFRI),
+                        hvisJa = NesteRegel(MÅ_FLYTTE_FOR_Å_STARTE_I_ARBEID_OPPFYLT.regelId, BegrunnelseType.VALGFRI),
+                        hvisNei = NesteRegel(FORELIGGER_DET_UNNTAK.regelId, BegrunnelseType.PÅKREVD),
                     ),
             )
     }

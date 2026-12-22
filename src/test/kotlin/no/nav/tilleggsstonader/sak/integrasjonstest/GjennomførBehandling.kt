@@ -89,7 +89,11 @@ private fun IntegrationTest.mockStrukturertSøknadForJournalpost(
     journalpost: Journalpost,
     stønadstype: Stønadstype,
 ) {
-    if (stønadstype == Stønadstype.DAGLIG_REISE_TSO || stønadstype == Stønadstype.REISE_TIL_SAMLING_TSO) {
+    if (
+        stønadstype == Stønadstype.DAGLIG_REISE_TSO ||
+        stønadstype == Stønadstype.REISE_TIL_SAMLING_TSO ||
+        stønadstype == Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO
+    ) {
         // Samme søknad for TSO og TSR, rutes ved sjekk på ytelser i HåndterSøknadService
         every { ytelseClient.hentYtelser(any()) } returns ytelsePerioderDtoAAP()
     }
@@ -129,6 +133,7 @@ private fun søknadForStønadstype(
     Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
     Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
     -> søknadROAH(ident = ident)
+    Stønadstype.REISE_ARBEID -> error("Testsøknad er ikke støttet for reise for å komme i arbeid")
 }
 
 fun IntegrationTest.gjennomførBehandlingsløp(

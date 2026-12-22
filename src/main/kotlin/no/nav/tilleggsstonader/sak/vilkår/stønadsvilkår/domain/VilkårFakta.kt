@@ -43,6 +43,10 @@ import java.time.LocalDate
     JsonSubTypes.Type(FaktaFlyttebyrå::class, name = "FLYTTING_FLYTTEBYRÅ"),
     JsonSubTypes.Type(FaktaFlytteSelv::class, name = "FLYTTING_FLYTTE_SELV"),
     JsonSubTypes.Type(FaktaFlyttingUbestemt::class, name = "FLYTTING_UBESTEMT"),
+    JsonSubTypes.Type(FaktaReiseArbeidOffentligTransport::class, name = "REISE_ARBEID_OFFENTLIG_TRANSPORT"),
+    JsonSubTypes.Type(FaktaReiseArbeidPrivatBil::class, name = "REISE_ARBEID_PRIVAT_BIL"),
+    JsonSubTypes.Type(FaktaReiseArbeidTaxi::class, name = "REISE_ARBEID_TAXI"),
+    JsonSubTypes.Type(FaktaReiseArbeidUbestemt::class, name = "REISE_ARBEID_UBESTEMT"),
     failOnRepeatedNames = true,
 )
 sealed interface VilkårFakta
@@ -74,7 +78,6 @@ data class FaktaFlyttebyrå(
     val dokumenterteUtgifter: DokumenterteUtgifter,
     val nødvendigUtgift: NødvendigUtgift,
     override val adresse: String,
-    val beløpSomKanDekkes: BigDecimal?,
 ) : FlyttingVilkårFakta
 
 data class FlyttebyråTilbud(
@@ -247,4 +250,8 @@ enum class TypeVilkårFakta {
     REISE_OPPSTART_AVSLUTNING_HJEMREISE_PRIVAT_BIL,
     REISE_OPPSTART_AVSLUTNING_HJEMREISE_UBESTEMT,
     REISE_OPPSTART_AVSLUTNING_HJEMREISE_MIDLERTIDIG_BOSTED,
+    REISE_ARBEID_OFFENTLIG_TRANSPORT,
+    REISE_ARBEID_PRIVAT_BIL,
+    REISE_ARBEID_TAXI,
+    REISE_ARBEID_UBESTEMT,
 }

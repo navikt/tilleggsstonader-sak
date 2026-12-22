@@ -17,6 +17,7 @@ val Stønadstype.grunnlagForVedtaksperiode: GrunnlagForVedtaksperiode
             Stønadstype.LÆREMIDLER -> GrunnlagForVedtaksperiode.MÅLGRUPPE_OG_AKTIVITET
             Stønadstype.FLYTTING_TSO,
             Stønadstype.FLYTTING_TSR,
+            Stønadstype.REISE_ARBEID,
             -> GrunnlagForVedtaksperiode.MÅLGRUPPE_OG_VILKÅR
             Stønadstype.BARNETILSYN,
             Stønadstype.BOUTGIFTER,

@@ -42,6 +42,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgi
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.Vilkårperioder
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.faktavurderinger.SvarJaNei
@@ -63,7 +64,6 @@ class InterntVedtakFlyttingMappingTest {
                     dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, "Kvittering fra flyttebyrå"),
                     nødvendigUtgift = NødvendigUtgift(SvarJaNei.NEI, "Bare deler av utgiften er nødvendig"),
                     adresse = "Flytteveien 1",
-                    beløpSomKanDekkes = BigDecimal("900"),
                 )
             val flytteSelvFakta =
                 FaktaFlytteSelv(
@@ -97,7 +97,6 @@ class InterntVedtakFlyttingMappingTest {
                         dokumenterteUtgifter = DokumenterteUtgifter(SvarJaNei.JA, begrunnelse = "Kvittering fra flyttebyrå"),
                         nødvendigUtgift = flyttebyråFakta.nødvendigUtgift,
                         adresse = "Flytteveien 1",
-                        beløpSomKanDekkes = BigDecimal("900"),
                     ),
                 )
             assertThat(flytteSelv.vilkår.single().fakta)
@@ -187,6 +186,7 @@ class InterntVedtakFlyttingMappingTest {
         val vilkårperiodeService = mockk<VilkårperiodeService>()
         val søknadService = mockk<SøknadService>()
         val vilkårService = mockk<VilkårService>()
+        val roahVilårService = mockk<ROAHVilkårService>()
         val vedtakService = mockk<VedtakService>()
         val behandlingVilkår =
             fakta?.let {
@@ -222,6 +222,7 @@ class InterntVedtakFlyttingMappingTest {
             søknadService = søknadService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
+            roahVilkårService = roahVilårService,
         ).lagInterntVedtak(behandlingId)
     }
 
@@ -244,7 +245,6 @@ class InterntVedtakFlyttingMappingTest {
                                     ),
                                 erUtgifterDokumentert = true,
                                 erUtgiftNødvendig = true,
-                                beløpSomKanDekkes = null,
                             ),
                     ),
                 ),

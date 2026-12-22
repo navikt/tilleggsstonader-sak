@@ -1,6 +1,9 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise
 
 import no.nav.tilleggsstonader.libs.feil.feil
+import no.nav.tilleggsstonader.libs.feil.feilHvis
+import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
+import no.nav.tilleggsstonader.sak.felles.domain.VilkårId
 import no.nav.tilleggsstonader.sak.util.Applikasjonsversjon
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.DelvilkårWrapper
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHMidlertidigBosted
@@ -8,11 +11,12 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHOffen
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaROAHUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ROAHReiseVilkårFakta
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ROAHVilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaMidlertidigBosted
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaOffentligTransport
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.FaktaPrivatBil
@@ -23,89 +27,106 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutni
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.VilkårReise
 
 object VilkårROAHMapper {
-    fun Vilkår.mapTilVilkårROAH(): VilkårROAH =
-        when (val fakta = faktaROAHEllerFeil(this.fakta)) {
-            is ROAHReiseVilkårFakta -> mapTilReise(fakta)
-            is FaktaROAHMidlertidigBosted -> mapTilMidlertidigBosted(fakta)
+    val ROAH_VILKÅRSTYPER =
+        setOf(
+            VilkårType.ROAH_OPPSTART_AVSLUTNING,
+            VilkårType.ROAH_HJEMREISE,
+            VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
+        )
+
+    fun List<Vilkår>.tilParaplyvilkår(): List<VilkårMidlertidigBosted> {
+        val (vilkårMidlertidigBosted, reiseVilkår) =
+            filter { it.type in ROAH_VILKÅRSTYPER }
+                .partition { it.type == VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE }
+        val vilkårMidlertidigBostedIder = vilkårMidlertidigBosted.mapNotNull { it.globalId }.toSet()
+        // En slettet reise kan peke på et paraplyvilkår som er slettet permanent. Den hører ikke lenger til noe.
+        feilHvis(reiseVilkår.any { it.parentVilkår !in vilkårMidlertidigBostedIder && it.status != VilkårStatus.SLETTET }) {
+            "Fant reiser som ikke hører til et paraplyvilkår i behandlingen"
         }
+        val reiserPerParent = reiseVilkår.groupBy { it.parentVilkår }
 
-    private fun Vilkår.mapTilReise(fakta: ROAHReiseVilkårFakta) =
-        VilkårReise(
-            id = id,
-            globalId = globalId,
-            behandlingId = behandlingId,
-            fom = this.fom ?: error("Forventer at fom er satt"),
-            tom = this.tom ?: error("Forventer at tom er satt"),
-            aktivitetId = fakta.aktivitetId,
-            reiseId = fakta.reiseId,
-            resultat = this.resultat,
-            status = this.status,
-            delvilkårsett = this.delvilkårsett,
-            fakta = fakta.mapTilFaktaReiseROAH(),
-            parentVilkår = this.parentVilkår ?: error("Reisevilkår $id mangler parentVilkår"),
-        )
-
-    private fun Vilkår.mapTilMidlertidigBosted(fakta: FaktaROAHMidlertidigBosted) =
-        VilkårMidlertidigBosted(
-            id = id,
-            globalId = globalId,
-            behandlingId = behandlingId,
-            fom = this.fom ?: error("Forventer at fom er satt"),
-            tom = this.tom ?: error("Forventer at tom er satt"),
-            aktivitetId = fakta.aktivitetId,
-            resultat = this.resultat,
-            status = this.status,
-            delvilkårsett = this.delvilkårsett,
-            fakta = fakta.mapTilFaktaMidlertidigBosted(),
-        )
-
-    private fun faktaROAHEllerFeil(fakta: VilkårFakta?): ROAHVilkårFakta =
-        when (fakta) {
-            null -> feil("Fakta skal aldri være null for reise oppstart, avslutning og hjemreise")
-            is ROAHVilkårFakta -> fakta
-            else ->
-                feil(
-                    "Ugyldig fakta for reise oppstart, avslutning og hjemreise. " +
-                        "Forventet ROAHVilkårFakta, fikk ${fakta::class.qualifiedName}",
+        val paraplyvilkår =
+            vilkårMidlertidigBosted.map { paraply ->
+                paraply.mapTilMidlertidigBosted(
+                    reiser =
+                        reiserPerParent[paraply.globalId].orEmpty().map {
+                            it.mapTilReise(
+                                paraplyvilkåretsResultat = paraply.resultat,
+                            )
+                        },
                 )
-        }
+            }
+        return paraplyvilkår.sortedBy { it.fom }
+    }
 
-    fun VilkårROAH.mapTilVilkår(): Vilkår =
-        when (this) {
-            is VilkårReise -> mapTilVilkår()
-            is VilkårMidlertidigBosted -> mapTilVilkår()
-        }
+    fun List<VilkårMidlertidigBosted>.finnParaplyvilkårFor(vilkårId: VilkårId): VilkårMidlertidigBosted =
+        single { it.id == vilkårId || it.reiser.any { reise -> reise.id == vilkårId } }
 
-    private fun VilkårReise.mapTilVilkår() =
-        tilVilkår(
-            type = this.fakta.vilkårType,
-            fakta =
-                this.fakta.mapTilVilkårFakta(
-                    reiseId = this.reiseId,
-                    aktivitetId = this.aktivitetId,
-                ),
-            parentVilkår = this.parentVilkår,
+    private fun Vilkår.mapTilReise(paraplyvilkåretsResultat: Vilkårsresultat): VilkårReise {
+        val fakta = this.fakta as? ROAHReiseVilkårFakta ?: feil("Vilkår $id er ikke et reisevilkår")
+        return VilkårReise(
+            id = id,
+            globalId = globalId,
+            fom = this.fom ?: error("Forventer at fom er satt"),
+            tom = this.tom ?: error("Forventer at tom er satt"),
+            reiseId = fakta.reiseId,
+            egenVurdering = this.resultat,
+            paraplyvilkåretsResultat = paraplyvilkåretsResultat,
+            status = this.status,
+            delvilkårsett = this.delvilkårsett,
+            slettetKommentar = this.slettetKommentar,
+            fakta = fakta.mapTilFaktaReiseROAH(),
         )
+    }
 
-    private fun VilkårMidlertidigBosted.mapTilVilkår() =
+    private fun Vilkår.mapTilMidlertidigBosted(reiser: List<VilkårReise>): VilkårMidlertidigBosted {
+        val fakta = this.fakta as? FaktaROAHMidlertidigBosted ?: feil("Vilkår $id er ikke et paraplyvilkår")
+        return VilkårMidlertidigBosted(
+            id = id,
+            globalId = globalId ?: feil("Paraplyvilkår $id mangler globalId"),
+            behandlingId = behandlingId,
+            fom = this.fom ?: error("Forventer at fom er satt"),
+            tom = this.tom ?: error("Forventer at tom er satt"),
+            aktivitetId = fakta.aktivitetId,
+            resultat = this.resultat,
+            status = this.status,
+            delvilkårsett = this.delvilkårsett,
+            slettetKommentar = this.slettetKommentar,
+            fakta = fakta.mapTilFaktaMidlertidigBosted(),
+            reiser = reiser.sortedBy { it.fom },
+        )
+    }
+
+    /** Lagrer bare paraplyvilkåret, ikke reisene. */
+    fun VilkårMidlertidigBosted.mapTilVilkår() =
         tilVilkår(
+            behandlingId = this.behandlingId,
+            resultat = this.resultat,
             type = VilkårType.ROAH_MIDLERTIDIG_BOSTED_PERIODE,
-            fakta =
-                this.fakta.mapTilVilkårFakta(
-                    aktivitetId = this.aktivitetId,
-                ),
+            fakta = this.fakta.mapTilVilkårFakta(aktivitetId = this.aktivitetId),
             parentVilkår = null,
         )
 
+    fun VilkårReise.mapTilVilkår(paraply: VilkårMidlertidigBosted) =
+        tilVilkår(
+            behandlingId = paraply.behandlingId,
+            resultat = this.resultatSomSkalLagres(),
+            type = this.fakta.vilkårType,
+            fakta = this.fakta.mapTilVilkårFakta(reiseId = this.reiseId, aktivitetId = paraply.aktivitetId),
+            parentVilkår = paraply.globalId,
+        )
+
     private fun VilkårROAH.tilVilkår(
+        behandlingId: BehandlingId,
+        resultat: Vilkårsresultat,
         type: VilkårType,
         fakta: VilkårFakta,
         parentVilkår: VilkårGlobalId?,
     ) = Vilkår(
         id = this.id,
         globalId = this.globalId,
-        behandlingId = this.behandlingId,
-        resultat = this.resultat,
+        behandlingId = behandlingId,
+        resultat = resultat,
         status = this.status,
         type = type,
         fom = this.fom,

@@ -16,7 +16,6 @@ import no.nav.tilleggsstonader.sak.opplysninger.pdl.domain.AdressebeskyttelseFor
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.domain.PersonMedAdresseBeskyttelse
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.AdressebeskyttelseGradering
 import no.nav.tilleggsstonader.sak.opplysninger.pdl.dto.tilDiskresjonskode
-import org.assertj.core.api.Assertions
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -26,18 +25,14 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 
 class ArbeidsfordelingServiceTest {
     val cacheManager = ConcurrentMapCacheManager()
-    val longCacheManager = ConcurrentMapCacheManager()
     val personService = mockk<PersonService>()
     val egenAnsattService = mockk<EgenAnsattService>()
     val arbeidsfordelingClient = mockk<ArbeidsfordelingClient>()
-    val oppfolgingsenhetClient = mockk<OppfolgingsenhetClient>()
 
     val service =
         ArbeidsfordelingService(
             cacheManager = cacheManager,
-            longCacheManager = longCacheManager,
             arbeidsfordelingClient = arbeidsfordelingClient,
-            oppfolgingsenhetClient = oppfolgingsenhetClient,
             personService = personService,
             egenAnsattService = egenAnsattService,
         )
@@ -53,7 +48,6 @@ class ArbeidsfordelingServiceTest {
     fun setUp() {
         kritierieSlot.clear()
         slotEgenAnsatt.clear()
-
         every { arbeidsfordelingClient.finnArbeidsfordelingsenhet(capture(kritierieSlot)) } answers {
             val diskresjonskodeStrengtFortrolig = AdressebeskyttelseGradering.STRENGT_FORTROLIG.tilDiskresjonskode()
             val kriterie = firstArg<ArbeidsfordelingKriterie>()
@@ -180,31 +174,6 @@ class ArbeidsfordelingServiceTest {
 
             assertThat(slotEgenAnsatt.captured)
                 .containsExactlyInAnyOrder(søkerIdent, annenForeldreIdent)
-        }
-    }
-
-    @Nested
-    inner class HentBrukersNavKontor {
-        private val enhet = Oppfolgingsenhet(id = "9999", navn = "NAV Testkontor", kilde = "NORG")
-
-        @Test
-        fun `returnerer oppfølgingsenhet med id og navn`() {
-            every { oppfolgingsenhetClient.hentOppfølgingsenhet(søkerIdent) } returns enhet
-
-            val navKontor = service.hentBrukersNavKontor(søkerIdent)
-
-            assertThat(navKontor.id).isEqualTo("9999")
-            assertThat(navKontor.navn).isEqualTo("NAV Testkontor")
-            verify(exactly = 0) { arbeidsfordelingClient.finnNavKontorForGeografiskOmråde(any(), any(), any()) }
-        }
-
-        @Test
-        fun `kaster feil når oppfølgingsenhet ikke finnes`() {
-            every { oppfolgingsenhetClient.hentOppfølgingsenhet(søkerIdent) } returns null
-
-            assertThat(Assertions.catchThrowable { service.hentBrukersNavKontor(søkerIdent) })
-                .hasMessageContaining("Finner ikke oppfølgingsenhet for person")
-                .isInstanceOf(IllegalStateException::class.java)
         }
     }
 

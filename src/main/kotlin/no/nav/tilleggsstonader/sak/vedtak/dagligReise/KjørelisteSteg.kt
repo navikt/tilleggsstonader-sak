@@ -2,10 +2,10 @@ package no.nav.tilleggsstonader.sak.vedtak.dagligReise
 
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvis
-import no.nav.tilleggsstonader.sak.arbeidsfordeling.ArbeidsfordelingService
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.behandlingsflyt.BehandlingSteg
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
+import no.nav.tilleggsstonader.sak.oppfølgingskontor.OppfølgingskontorService
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.AvklartKjørelisteService
 import no.nav.tilleggsstonader.sak.privatbil.avklartedager.finnesUkerMedAvvik
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service
 class KjørelisteSteg(
     private val privatBilBeregningService: PrivatBilBeregningService,
     private val vedtakService: VedtakService,
-    private val arbeidsfordelingService: ArbeidsfordelingService,
+    private val oppfølgingskontorService: OppfølgingskontorService,
     private val dagligReiseVedtakService: DagligReiseVedtakService,
     private val avklartKjørelisteService: AvklartKjørelisteService,
     private val satsPrivatBilProvider: SatsPrivatBilProvider,
@@ -37,7 +37,7 @@ class KjørelisteSteg(
     ) {
         val brukersNavKontor =
             if (saksbehandling.stønadstype == Stønadstype.DAGLIG_REISE_TSR) {
-                arbeidsfordelingService.hentBrukersNavKontor(saksbehandling.ident).id
+                oppfølgingskontorService.hentOppfølgingskontoropplysninger(saksbehandling.ident).hentKontorForUtbetaling().id
             } else {
                 null
             }

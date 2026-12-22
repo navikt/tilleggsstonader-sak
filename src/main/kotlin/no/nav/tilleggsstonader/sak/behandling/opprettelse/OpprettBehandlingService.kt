@@ -31,6 +31,7 @@ import no.nav.tilleggsstonader.sak.behandlingsflyt.task.OpprettOppgaveForOpprett
 import no.nav.tilleggsstonader.sak.fagsak.FagsakService
 import no.nav.tilleggsstonader.sak.fagsak.domain.Fagsak
 import no.nav.tilleggsstonader.sak.felles.domain.FagsakId
+import no.nav.tilleggsstonader.sak.infrastruktur.database.AdvisoryLockService
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.statistikk.task.BehandlingsstatistikkTask
 import no.nav.tilleggsstonader.sak.util.Applikasjonsversjon
@@ -51,103 +52,105 @@ class OpprettBehandlingService(
     private val taskService: TaskService,
     private val fagsakService: FagsakService,
     private val vedtakService: VedtakService,
+    private val advisoryLockService: AdvisoryLockService,
 ) {
     @Transactional
-    fun opprettBehandling(request: OpprettBehandling): Behandling {
-        brukerfeilHvis(request.kravMottatt != null && request.kravMottatt.isAfter(LocalDate.now())) {
-            "Kan ikke sette krav mottattdato frem i tid"
-        }
-        feilHvisIkke(unleashService.isEnabled(Toggle.KAN_OPPRETTE_BEHANDLING)) {
-            "Feature toggle for å opprette behandling er slått av"
-        }
-
-        val tidligereBehandlinger = behandlingRepository.findByFagsakId(request.fagsakId)
-        val sisteIverksatteBehandling = behandlingRepository.finnSisteIverksatteBehandling(request.fagsakId)
-        val forrigeBehandling = sisteIverksatteBehandling
-        val behandlingType =
-            when (request.forenkletBehandlingstype) {
-                ForenkletBehandlingstype.ORDINAER_BEHANDLING ->
-                    utledBehandlingType(tidligereBehandlinger, behandlingÅrsak = request.behandlingsårsak)
-
-                ForenkletBehandlingstype.KJØRELISTE -> BehandlingType.KJØRELISTE
+    fun opprettBehandling(request: OpprettBehandling): Behandling =
+        advisoryLockService.lockForTransaction(request.fagsakId) {
+            brukerfeilHvis(request.kravMottatt != null && request.kravMottatt.isAfter(LocalDate.now())) {
+                "Kan ikke sette krav mottattdato frem i tid"
             }
-        val fagsak = fagsakService.hentFagsak(request.fagsakId)
+            feilHvisIkke(unleashService.isEnabled(Toggle.KAN_OPPRETTE_BEHANDLING)) {
+                "Feature toggle for å opprette behandling er slått av"
+            }
 
-        validerKanOppretteNyBehandling(
-            stønadstype = fagsak.stønadstype,
-            behandlingType = behandlingType,
-            tidligereBehandlinger = tidligereBehandlinger,
-            sisteIverksatteBehandling = sisteIverksatteBehandling,
-            sisteIverksatteBehandlingHarRammevedtakForPrivatBil =
-                harBehandlingRammevedtakForPrivatBil(
-                    sisteIverksatteBehandling,
-                    fagsak,
-                ),
-        )
+            val tidligereBehandlinger = behandlingRepository.findByFagsakId(request.fagsakId)
+            val sisteIverksatteBehandling = behandlingRepository.finnSisteIverksatteBehandling(request.fagsakId)
+            val forrigeBehandling = sisteIverksatteBehandling
+            val behandlingType =
+                when (request.forenkletBehandlingstype) {
+                    ForenkletBehandlingstype.ORDINAER_BEHANDLING ->
+                        utledBehandlingType(tidligereBehandlinger, behandlingÅrsak = request.behandlingsårsak)
 
-        val behandlingStatus = utledBehandlingStatus(tidligereBehandlinger)
+                    ForenkletBehandlingstype.KJØRELISTE -> BehandlingType.KJØRELISTE
+                }
+            val fagsak = fagsakService.hentFagsak(request.fagsakId)
 
-        val behandling =
-            behandlingRepository.insert(
-                Behandling(
-                    fagsakId = request.fagsakId,
-                    forrigeIverksatteBehandlingId = forrigeBehandling?.id,
-                    type = behandlingType,
-                    behandlingMetode = request.behandlingMetode,
-                    steg = StegUtil.utledFørsteStegForBehandling(behandlingType, request.behandlingsårsak),
-                    status = behandlingStatus,
-                    resultat = BehandlingResultat.IKKE_SATT,
-                    årsak = request.behandlingsårsak,
-                    kravMottatt = request.kravMottatt,
-                    kategori = BehandlingKategori.NASJONAL,
-                    årsakMetadata = request.årsakMetadata,
-                ),
-            )
-        eksternBehandlingIdRepository.insert(EksternBehandlingId(behandlingId = behandling.id))
-
-        behandlingshistorikkService.opprettHistorikkInnslag(
-            behandlingshistorikk =
-                Behandlingshistorikk(
-                    behandlingId = behandling.id,
-                    steg = StegUtil.utledFørsteStegForBehandling(behandlingType, request.behandlingsårsak),
-                    gitVersjon = Applikasjonsversjon.versjon,
-                ),
-        )
-
-        if (request.oppgaveMetadata is OpprettBehandlingOppgaveMetadata.OppgaveMetadata) {
-            taskService.save(
-                OpprettOppgaveForOpprettetBehandlingTask.opprettTask(
-                    OpprettOppgaveForOpprettetBehandlingTask.OpprettOppgaveTaskData(
-                        behandlingId = behandling.id,
-                        saksbehandler = request.oppgaveMetadata.tilordneSaksbehandler,
-                        beskrivelse = request.oppgaveMetadata.beskrivelse,
-                        prioritet = request.oppgaveMetadata.prioritet,
+            validerKanOppretteNyBehandling(
+                stønadstype = fagsak.stønadstype,
+                behandlingType = behandlingType,
+                tidligereBehandlinger = tidligereBehandlinger,
+                sisteIverksatteBehandling = sisteIverksatteBehandling,
+                sisteIverksatteBehandlingHarRammevedtakForPrivatBil =
+                    harBehandlingRammevedtakForPrivatBil(
+                        sisteIverksatteBehandling,
+                        fagsak,
                     ),
+            )
+
+            val behandlingStatus = utledBehandlingStatus(tidligereBehandlinger)
+
+            val behandling =
+                behandlingRepository.insert(
+                    Behandling(
+                        fagsakId = request.fagsakId,
+                        forrigeIverksatteBehandlingId = forrigeBehandling?.id,
+                        type = behandlingType,
+                        behandlingMetode = request.behandlingMetode,
+                        steg = StegUtil.utledFørsteStegForBehandling(behandlingType, request.behandlingsårsak),
+                        status = behandlingStatus,
+                        resultat = BehandlingResultat.IKKE_SATT,
+                        årsak = request.behandlingsårsak,
+                        kravMottatt = request.kravMottatt,
+                        kategori = BehandlingKategori.NASJONAL,
+                        årsakMetadata = request.årsakMetadata,
+                    ),
+                )
+            eksternBehandlingIdRepository.insert(EksternBehandlingId(behandlingId = behandling.id))
+
+            behandlingshistorikkService.opprettHistorikkInnslag(
+                behandlingshistorikk =
+                    Behandlingshistorikk(
+                        behandlingId = behandling.id,
+                        steg = StegUtil.utledFørsteStegForBehandling(behandlingType, request.behandlingsårsak),
+                        gitVersjon = Applikasjonsversjon.versjon,
+                    ),
+            )
+
+            if (request.oppgaveMetadata is OpprettBehandlingOppgaveMetadata.OppgaveMetadata) {
+                taskService.save(
+                    OpprettOppgaveForOpprettetBehandlingTask.opprettTask(
+                        OpprettOppgaveForOpprettetBehandlingTask.OpprettOppgaveTaskData(
+                            behandlingId = behandling.id,
+                            saksbehandler = request.oppgaveMetadata.tilordneSaksbehandler,
+                            beskrivelse = request.oppgaveMetadata.beskrivelse,
+                            prioritet = request.oppgaveMetadata.prioritet,
+                        ),
+                    ),
+                )
+            }
+
+            if (behandlingStatus == BehandlingStatus.SATT_PÅ_VENT) {
+                settPåVentService.settPåVent(
+                    behandling.id,
+                    SettBehandlingPåVent(
+                        årsaker = listOf(ÅrsakSettPåVent.ANNEN_BEHANDLING),
+                        frist = LocalDate.now().plusWeeks(1),
+                        kommentar = "Behandlingen er automatisk satt på vent grunnet det finnes en aktiv behandling på saken",
+                        oppgaveMetadata = SettBehandlingPåVentOppgaveMetadata.IkkeOppdaterOppgave,
+                    ),
+                )
+            }
+
+            taskService.save(
+                BehandlingsstatistikkTask.opprettMottattTask(
+                    behandlingId = behandling.id,
+                    hendelseTidspunkt = behandling.kravMottatt?.atStartOfDay() ?: LocalDateTime.now(),
                 ),
             )
+
+            behandling
         }
-
-        if (behandlingStatus == BehandlingStatus.SATT_PÅ_VENT) {
-            settPåVentService.settPåVent(
-                behandling.id,
-                SettBehandlingPåVent(
-                    årsaker = listOf(ÅrsakSettPåVent.ANNET),
-                    frist = LocalDate.now().plusWeeks(1),
-                    kommentar = "Behandlingen er automatisk satt på vent grunnet det finnes en aktiv behandling på saken",
-                    oppgaveMetadata = SettBehandlingPåVentOppgaveMetadata.IkkeOppdaterOppgave,
-                ),
-            )
-        }
-
-        taskService.save(
-            BehandlingsstatistikkTask.opprettMottattTask(
-                behandlingId = behandling.id,
-                hendelseTidspunkt = behandling.kravMottatt?.atStartOfDay() ?: LocalDateTime.now(),
-            ),
-        )
-
-        return behandling
-    }
 
     private fun utledBehandlingStatus(tidligereBehandlinger: List<Behandling>): BehandlingStatus =
         if (tidligereBehandlinger.any { it.erAktiv() }) {

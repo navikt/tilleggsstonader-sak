@@ -28,6 +28,11 @@ private val MAX = 31 desember 2099
 val bekreftedeSatser =
     listOf(
         MakssatsBoutgifter(
+            fom = 1 januar 2027,
+            tom = 31 desember 2027,
+            beløp = 5199,
+        ),
+        MakssatsBoutgifter(
             fom = 1 januar 2026,
             tom = 31 desember 2026,
             beløp = 5062,

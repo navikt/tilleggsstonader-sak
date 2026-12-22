@@ -157,6 +157,7 @@ class VilkårperiodeRepositoryJsonTest : CleanDatabaseIntegrationTest() {
             is TypeFaktaOgVurderingReiseOppstartAvslutningHjemreiseTsr -> forventetTypeReiseOppstartAvslutningHjemreiseTsr(type)
             is TypeFaktaOgVurderingFlyttingTso -> forventetTypeFlyttingTso(type)
             is TypeFaktaOgVurderingFlyttingTsr -> forventetTypeFlyttingTsr(type)
+            is MålgruppeReiseArbeidType -> forventetTypeReiseArbeid(type)
             else -> error("Ukjent type")
         }
 
@@ -417,6 +418,12 @@ class VilkårperiodeRepositoryJsonTest : CleanDatabaseIntegrationTest() {
                     MålgruppeFlyttingTsrType.INGEN_MÅLGRUPPE_FLYTTING_TSR -> IngenMålgruppeFlyttingTsr::class
                 }
             }
+        }.java
+
+    private fun forventetTypeReiseArbeid(type: MålgruppeReiseArbeidType): Class<out MålgruppeReiseArbeid> =
+        when (type) {
+            MålgruppeReiseArbeidType.ARBEIDSSØKER_REISE_ARBEID -> ArbeidssøkerReiseArbeid::class
+            MålgruppeReiseArbeidType.INGEN_MÅLGRUPPE_REISE_ARBEID -> IngenMålgruppeReiseArbeid::class
         }.java
 
     companion object {

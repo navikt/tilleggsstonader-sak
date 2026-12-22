@@ -146,7 +146,6 @@ class FlyttingBeregnYtelseStegTest {
                                     ),
                                 erUtgifterDokumentert = true,
                                 erUtgiftNødvendig = true,
-                                beløpSomKanDekkes = null,
                             ),
                     ),
                 ),

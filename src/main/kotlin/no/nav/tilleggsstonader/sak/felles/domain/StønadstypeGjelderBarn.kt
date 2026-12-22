@@ -15,6 +15,7 @@ fun Stønadstype.gjelderBarn() =
         Stønadstype.FLYTTING_TSR -> false
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> false
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> false
+        Stønadstype.REISE_ARBEID -> false
     }
 
 fun Stønadstype.skalVurdereEvtBarnSinAdressebeskyttelse() =
@@ -30,4 +31,5 @@ fun Stønadstype.skalVurdereEvtBarnSinAdressebeskyttelse() =
         Stønadstype.FLYTTING_TSR -> false
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO -> true
         Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR -> true
+        Stønadstype.REISE_ARBEID -> false
     }

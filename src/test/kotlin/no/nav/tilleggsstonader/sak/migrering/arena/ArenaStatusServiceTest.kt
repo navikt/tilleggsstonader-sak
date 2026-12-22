@@ -67,6 +67,16 @@ class ArenaStatusServiceTest {
     }
 
     @Test
+    fun `skal ikke låse reise for å komme i arbeid i Arena når det ikke finnes en fagsak`() {
+        every { fagsakService.finnFagsak(setOf(ident), Stønadstype.REISE_ARBEID) } returns null
+
+        val request = ArenaFinnesPersonRequest(ident = ident, rettighet = "TSRREISARB")
+
+        assertThat(arenaStatusService.finnStatus(request).finnes).isFalse()
+        verify(exactly = 0) { behandlingService.hentBehandlinger(fagsakId = any()) }
+    }
+
+    @Test
     fun `skal returnere false når det ikke finnes noen behandlinger`() {
         mockBehandling(null, fagsak)
 

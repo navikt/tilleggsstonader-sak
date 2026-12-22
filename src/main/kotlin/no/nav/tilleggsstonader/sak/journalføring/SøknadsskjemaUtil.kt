@@ -55,6 +55,7 @@ object SøknadsskjemaUtil {
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
             Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
             -> jsonMapper.readValue<InnsendtSkjema<SøknadsskjemaROAH>>(data)
+            Stønadstype.REISE_ARBEID -> error("Søknadsskjema er ikke støttet for $stønadstype")
         }
 
     private fun håndterBoutgifter(

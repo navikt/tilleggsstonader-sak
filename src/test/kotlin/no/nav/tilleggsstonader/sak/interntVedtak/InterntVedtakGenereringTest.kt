@@ -16,6 +16,8 @@ import no.nav.tilleggsstonader.sak.util.FileUtil.skrivTilFil
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.totrinnskontroll.TotrinnskontrollService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.ROAHVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.VilkårROAHMapper.tilParaplyvilkår
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -47,6 +49,7 @@ class InterntVedtakGenereringTest {
     private val faktaGrunnlagService = mockk<FaktaGrunnlagService>()
     private val barnService = mockk<BarnService>()
     private val vilkårService = mockk<VilkårService>()
+    private val roahVilkårService = mockk<ROAHVilkårService>()
     private val vedtakService = mockk<VedtakService>()
 
     val service =
@@ -59,6 +62,7 @@ class InterntVedtakGenereringTest {
             barnService = barnService,
             vilkårService = vilkårService,
             vedtakService = vedtakService,
+            roahVilkårService = roahVilkårService,
         )
 
     @BeforeEach
@@ -78,6 +82,8 @@ class InterntVedtakGenereringTest {
             "DAGLIG_REISE_TSR",
             "REISE_TIL_SAMLING_TSO",
             "REISE_TIL_SAMLING_TSR",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
             "FLYTTING_TSO",
             "FLYTTING_TSR",
         ],
@@ -85,7 +91,8 @@ class InterntVedtakGenereringTest {
     fun `json til htmlify er riktig`(stønadstype: Stønadstype) {
         mock(stønadstype)
         val interntVedtak = service.lagInterntVedtak(behandlingId = behandlingId)
-        assertFileJsonIsEqual("interntVedtak/$stønadstype/internt_vedtak.json", interntVedtak)
+        val json = JsonMapperProvider.jsonMapper.readTree(JsonMapperProvider.jsonMapper.writeValueAsString(interntVedtak))
+        assertFileJsonIsEqual("interntVedtak/$stønadstype/internt_vedtak.json", json)
     }
 
     /**
@@ -109,6 +116,8 @@ class InterntVedtakGenereringTest {
             "DAGLIG_REISE_TSR",
             "REISE_TIL_SAMLING_TSO",
             "REISE_TIL_SAMLING_TSR",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO",
+            "REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR",
             "FLYTTING_TSO",
             "FLYTTING_TSR",
         ],
@@ -133,13 +142,13 @@ class InterntVedtakGenereringTest {
             Stønadstype.DAGLIG_REISE_TSR -> mockDagligReiseTsr()
             Stønadstype.REISE_TIL_SAMLING_TSO -> mockReiseTilSamlingTso()
             Stønadstype.REISE_TIL_SAMLING_TSR -> mockReiseTilSamlingTsr()
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
+            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
+            -> mockReiseOppstartAvslutningHjemreise(type)
             Stønadstype.FLYTTING_TSO,
             Stønadstype.FLYTTING_TSR,
             -> mockFlytting(type)
-
-            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSO,
-            Stønadstype.REISE_OPPSTART_AVSLUTNING_HJEMREISE_TSR,
-            -> TODO("mockReiseOppstartAvslutningHjemreise")
+            Stønadstype.REISE_ARBEID -> error("Internt vedtak er ikke støttet for reise for å komme i arbeid")
         }
     }
 
@@ -224,6 +233,17 @@ class InterntVedtakGenereringTest {
         every { barnService.finnBarnPåBehandling(behandlingId) } returns emptyList()
         every { vilkårService.hentVilkår(behandlingId) } returns InterntVedtakTestdata.Flytting.vilkår(stønadstype)
         every { vedtakService.hentVedtak(behandlingId) } returns InterntVedtakTestdata.Flytting.vedtak(stønadstype)
+    }
+
+    private fun mockReiseOppstartAvslutningHjemreise(stønadstype: Stønadstype) {
+        val data = InterntVedtakTestdata.ReiseOppstartAvslutningHjemreise
+        every { roahVilkårService.hentParaplyvilkår(behandlingId) } returns data.vilkår.tilParaplyvilkår()
+        every { behandlingService.hentSaksbehandling(behandlingId) } returns data.behandling(stønadstype)
+        every { vilkårperiodeService.hentVilkårperioder(behandlingId) } returns data.vilkårperioder(stønadstype)
+        every { faktaGrunnlagService.hentGrunnlagsdata(behandlingId) } returns data.grunnlagsdata
+        every { barnService.finnBarnPåBehandling(behandlingId) } returns emptyList()
+        every { vilkårService.hentVilkår(behandlingId) } returns data.vilkår
+        every { vedtakService.hentVedtak(behandlingId) } returns data.innvilgetVedtak(stønadstype)
     }
 
     @Test

@@ -21,6 +21,7 @@ import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.TypeBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.passavbarn.ÅrsakBarnepass
 import no.nav.tilleggsstonader.kontrakter.søknad.roah.ROAHTypeReise
 import no.nav.tilleggsstonader.sak.felles.domain.BarnId
+import no.nav.tilleggsstonader.sak.opplysninger.grunnlag.faktagrunnlag.BarnetilsynEF
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.LeveringOgHentingIBarnehage
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.OffentligTransport
 import no.nav.tilleggsstonader.sak.opplysninger.søknad.dagligReise.PrivatTransport
@@ -51,12 +52,21 @@ import java.time.LocalDateTime
     ),
     JsonSubTypes.Type(BehandlingFaktaFlyttingDto::class, name = "FLYTTING_TSO"),
     JsonSubTypes.Type(BehandlingFaktaFlyttingDto::class, name = "FLYTTING_TSR"),
+    JsonSubTypes.Type(BehandlingFaktaReiseArbeidDto::class, name = "REISE_ARBEID"),
 )
 sealed interface BehandlingFaktaDto {
     val søknadMottattTidspunkt: LocalDateTime?
     val hovedytelse: FaktaHovedytelse?
     val dokumentasjon: FaktaDokumentasjon?
     val arena: ArenaFakta?
+}
+
+data class BehandlingFaktaReiseArbeidDto(
+    override val arena: ArenaFakta?,
+) : BehandlingFaktaDto {
+    override val søknadMottattTidspunkt: LocalDateTime? = null
+    override val hovedytelse: FaktaHovedytelse? = null
+    override val dokumentasjon: FaktaDokumentasjon? = null
 }
 
 data class BehandlingFaktaPassAvBarnDto(
@@ -394,6 +404,8 @@ data class SaksinformasjonAndreForeldre(
     val hentetTidspunkt: LocalDateTime,
     val harBehandlingUnderArbeid: Boolean,
     val vedtaksperioderBarn: List<Datoperiode>,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val barnetilsynEF: BarnetilsynEF? = null,
 )
 
 data class SøknadsgrunnlagBarn(

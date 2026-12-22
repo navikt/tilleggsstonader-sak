@@ -15,7 +15,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.InnvilgelseReiseOppstartAvslutn
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.OpprettAndelerReiseOppstartAvslutningHjemreiseService
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.beregning.ReiseOppstartAvslutningHjemreiseBeregningService
-import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningReiseOppstartAvslutningHjemreise
+import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsresultatROAH
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.InnvilgelseReiseOppstartAvslutningHjemreiseRequest
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.dto.VedtakReiseOppstartAvslutningHjemreiseRequest
 import org.springframework.stereotype.Service
@@ -86,7 +86,7 @@ class ReiseOppstartAvslutningHjemreiseBeregnYtelseSteg(
 
     private fun lagreInnvilgetVedtak(
         behandling: Saksbehandling,
-        beregningsresultat: BeregningReiseOppstartAvslutningHjemreise,
+        beregningsresultat: BeregningsresultatROAH,
         vedtaksperioder: List<Vedtaksperiode>,
         begrunnelse: String?,
         beregningsplan: Beregningsplan,
