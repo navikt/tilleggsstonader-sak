@@ -44,7 +44,7 @@ class KjørelisteBehandlingBrevController(
     ): KjørelistebrevResponseDto {
         tilgangService.settBehandlingsdetaljerForRequest(behandlingId)
         tilgangService.validerLesetilgangTilBehandling(behandlingId)
-        val brev = kjørelisteBehandlingBrevService.genererBrev(behandlingId)
+        val brev = kjørelisteBehandlingBrevService.hentEllerGenererBrev(behandlingId)
 
         return KjørelistebrevResponseDto(
             pdf = Base64.getEncoder().encodeToString(brev.pdf),

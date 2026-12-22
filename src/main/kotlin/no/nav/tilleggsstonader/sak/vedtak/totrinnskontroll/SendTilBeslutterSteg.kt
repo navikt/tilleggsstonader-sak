@@ -53,7 +53,7 @@ class SendTilBeslutterSteg(
     ) {
         if (saksbehandling.erKjørelisteBehandling()) {
             brevmottakereService.hentEllerOpprettBrevmottakere(saksbehandling.id)
-            kjørelisteBehandlingBrevService.opprettMetadataHvisDetIkkeFinnes(saksbehandling.id)
+            kjørelisteBehandlingBrevService.opprettBrevHvisDetIkkeFinnes(saksbehandling.id)
         } else {
             validerBrevmottakere(saksbehandling)
         }
