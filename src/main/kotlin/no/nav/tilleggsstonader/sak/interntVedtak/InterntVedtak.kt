@@ -21,6 +21,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDelperiod
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FlyttebyråTilbud
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.NødvendigUtgift
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeOblat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeVilkårFakta
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
@@ -190,6 +191,14 @@ data class VilkårFaktaPrivatBilInterntVedtak(
     val faktaDelperioder: List<FaktaDelperiodePrivatBil>,
 ) : ReiseVilkårFaktaInterntVedtak {
     override val type = TypeVilkårFakta.DAGLIG_REISE_PRIVAT_BIL
+}
+
+data class VilkårFaktaDagligReisePiggdekkInterntVedtak(
+    val vurderingBilligsteOblat: String,
+    val typeOblat: TypeOblat,
+    val beløp: BigDecimal,
+) : VilkårFaktaInterntVedtak {
+    override val type = TypeVilkårFakta.DAGLIG_REISE_PIGGDEKK
 }
 
 data class VilkårFaktaReiseTilSamlingUbestemtInterntVedtak(

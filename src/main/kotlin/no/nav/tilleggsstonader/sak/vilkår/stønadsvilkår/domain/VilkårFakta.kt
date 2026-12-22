@@ -20,6 +20,7 @@ import java.time.LocalDate
     JsonSubTypes.Type(FaktaDagligReiseOffentligTransport::class, name = "DAGLIG_REISE_OFFENTLIG_TRANSPORT"),
     JsonSubTypes.Type(FaktaDagligReisePrivatBil::class, name = "DAGLIG_REISE_PRIVAT_BIL"),
     JsonSubTypes.Type(FaktaDagligReiseUbestemt::class, name = "DAGLIG_REISE_UBESTEMT"),
+    JsonSubTypes.Type(FaktaDagligReisePiggdekk::class, name = "DAGLIG_REISE_PIGGDEKK"),
     JsonSubTypes.Type(FaktaReiseTilSamlingOffentligTransport::class, name = "REISE_TIL_SAMLING_OFFENTLIG_TRANSPORT"),
     JsonSubTypes.Type(FaktaReiseTilSamlingPrivatBil::class, name = "REISE_TIL_SAMLING_PRIVAT_BIL"),
     JsonSubTypes.Type(FaktaReiseTilSamlingDrosje::class, name = "REISE_TIL_SAMLING_DROSJE"),
@@ -209,6 +210,12 @@ data class FaktaDagligReisePrivatBil(
 ) : ReiseVilkårFakta,
     KnyttetTilAktivitet
 
+data class FaktaDagligReisePiggdekk(
+    val vurderingBilligsteOblat: String,
+    val typeOblat: TypeOblat,
+    val beløp: BigDecimal,
+) : VilkårFakta
+
 data class FaktaDelperiodePrivatBil(
     override val fom: LocalDate,
     override val tom: LocalDate,
@@ -242,6 +249,7 @@ enum class TypeVilkårFakta {
     DAGLIG_REISE_OFFENTLIG_TRANSPORT,
     DAGLIG_REISE_PRIVAT_BIL,
     DAGLIG_REISE_UBESTEMT,
+    DAGLIG_REISE_PIGGDEKK,
     REISE_TIL_SAMLING_OFFENTLIG_TRANSPORT,
     REISE_TIL_SAMLING_PRIVAT_BIL,
     REISE_TIL_SAMLING_DROSJE,
@@ -254,4 +262,10 @@ enum class TypeVilkårFakta {
     REISE_ARBEID_PRIVAT_BIL,
     REISE_ARBEID_TAXI,
     REISE_ARBEID_UBESTEMT,
+}
+
+enum class TypeOblat {
+    SESONGOBLAT,
+    MÅNEDSOBLAT,
+    DAGSOBLAT,
 }

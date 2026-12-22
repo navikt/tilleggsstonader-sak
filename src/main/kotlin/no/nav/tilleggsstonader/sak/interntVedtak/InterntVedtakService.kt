@@ -57,6 +57,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.VilkårDagligReiseMapper.mapTilVilkårDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Delvilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReiseOffentligTransport
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReisePrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReiseUbestemt
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaFlytteSelv
@@ -86,7 +87,6 @@ import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeG
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.dto.tilFaktaOgVurderingDto
 import org.springframework.stereotype.Service
 import java.time.LocalDate
-import kotlin.collections.map
 
 @Service
 class InterntVedtakService(
@@ -147,7 +147,10 @@ class InterntVedtakService(
                     )
 
                 is InnvilgelseDagligReise -> {
-                    val vilkårDagligReise = vilkår.map { it.mapTilVilkårDagligReise() }
+                    val vilkårDagligReise =
+                        vilkår
+                            .filter { it.type == VilkårType.DAGLIG_REISE }
+                            .map { it.mapTilVilkårDagligReise() }
                     val beregningsresultat = data.beregningsresultat.tilDto(data.beregningsplan, vilkårDagligReise)
                     BeregningsresultatInterntVedtakDto(
                         dagligReise =
@@ -568,6 +571,13 @@ class InterntVedtakService(
                 VilkårReiseFaktaUbestemtInterntVedtak(
                     reiseId = fakta.reiseId,
                     adresse = fakta.adresse,
+                )
+
+            is FaktaDagligReisePiggdekk ->
+                VilkårFaktaDagligReisePiggdekkInterntVedtak(
+                    vurderingBilligsteOblat = fakta.vurderingBilligsteOblat,
+                    typeOblat = fakta.typeOblat,
+                    beløp = fakta.beløp,
                 )
 
             is FaktaReiseTilSamlingOffentligTransport ->

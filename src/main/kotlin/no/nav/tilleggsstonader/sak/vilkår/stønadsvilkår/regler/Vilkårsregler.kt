@@ -2,6 +2,7 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler
 
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReisePiggdekkRegel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.DagligReiseRegel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.FlyttingRegel
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.vilkår.FlyttingTsrRegel
@@ -46,8 +47,8 @@ fun vilkårsreglerForStønad(stønadstype: Stønadstype): List<Vilkårsregel> =
                 LøpendeUtgifterToBoligerRegel(),
             )
 
-        Stønadstype.DAGLIG_REISE_TSO -> listOf(DagligReiseRegel())
-        Stønadstype.DAGLIG_REISE_TSR -> listOf(DagligReiseRegel())
+        Stønadstype.DAGLIG_REISE_TSO -> listOf(DagligReiseRegel(), DagligReisePiggdekkRegel())
+        Stønadstype.DAGLIG_REISE_TSR -> listOf(DagligReiseRegel(), DagligReisePiggdekkRegel())
         Stønadstype.REISE_TIL_SAMLING_TSO,
         Stønadstype.REISE_TIL_SAMLING_TSR,
         -> listOf(ReiseTilSamlingRegel())

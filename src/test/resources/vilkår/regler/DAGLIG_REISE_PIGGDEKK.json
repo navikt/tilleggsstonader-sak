@@ -1,0 +1,21 @@
+{
+  "regler": {
+    "HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT": {
+      "erHovedregel": true,
+      "regelId": "HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT",
+      "svarMapping": {
+        "JA": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "DAGLIG_REISE_PIGGDEKK"
+        },
+        "NEI": {
+          "begrunnelseType": "PÅKREVD",
+          "regelId": "SLUTT_NODE",
+          "tilhørendeFaktaType": "DAGLIG_REISE_PIGGDEKK"
+        }
+      }
+    }
+  },
+  "vilkårType": "DAGLIG_REISE_PIGGDEKK"
+}

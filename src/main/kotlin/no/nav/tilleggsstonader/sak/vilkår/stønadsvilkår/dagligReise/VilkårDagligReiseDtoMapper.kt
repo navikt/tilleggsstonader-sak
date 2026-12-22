@@ -17,6 +17,7 @@ object VilkårDagligReiseDtoMapper {
     fun VilkårDagligReise.tilDto(aktivitetType: String? = null) =
         VilkårDagligReiseDto(
             id = this.id,
+            globalId = this.globalId,
             fom = this.fom,
             tom = this.tom,
             adresse = fakta.adresse,

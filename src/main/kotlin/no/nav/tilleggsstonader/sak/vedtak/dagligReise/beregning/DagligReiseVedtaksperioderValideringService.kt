@@ -14,6 +14,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.validering.VedtaksperiodeValideringService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.VilkårDagligReiseMapper.mapTilVilkårDagligReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårType
 import org.springframework.stereotype.Service
 
 @Service
@@ -93,7 +94,11 @@ class DagligReiseVedtaksperioderValideringService(
         behandling: Saksbehandling,
         vedtaksperioder: List<Vedtaksperiode>,
     ) {
-        val vilkår = vilkårService.hentVilkår(behandling.id).map { it.mapTilVilkårDagligReise() }
+        val vilkår =
+            vilkårService
+                .hentVilkår(behandling.id)
+                .filter { it.type == VilkårType.DAGLIG_REISE }
+                .map { it.mapTilVilkårDagligReise() }
         validerReiser(
             vilkår = vilkår,
             vedtaksperioder = vedtaksperioder,

@@ -99,6 +99,10 @@ data class Vilkår(
                 // Dette er kun for tester foreløpig
             }
 
+            VilkårType.DAGLIG_REISE_PIGGDEKK -> {
+                // Dette er kun for tester foreløpig
+            }
+
             VilkårType.REISE_TIL_SAMLING -> {
                 // TODO skal det være noe her?
             }
@@ -125,7 +129,12 @@ data class Vilkår(
     }
 
     private fun validerPåkrevdBeløpHvisOppfylt() {
-        if (resultat == Vilkårsresultat.OPPFYLT && !erFremtidigUtgift && type != VilkårType.DAGLIG_REISE) {
+        if (
+            resultat == Vilkårsresultat.OPPFYLT &&
+            !erFremtidigUtgift &&
+            type != VilkårType.DAGLIG_REISE &&
+            type != VilkårType.DAGLIG_REISE_PIGGDEKK
+        ) {
             require(utgift != null) { "Utgift er påkrevd når resultat er oppfylt" }
         }
     }
@@ -276,6 +285,10 @@ enum class VilkårType(
     // Daglig reise
     DAGLIG_REISE(
         "Daglige reiser",
+        listOf(Stønadstype.DAGLIG_REISE_TSO, Stønadstype.DAGLIG_REISE_TSR),
+    ),
+    DAGLIG_REISE_PIGGDEKK(
+        "Piggdekkavgift for daglige reiser",
         listOf(Stønadstype.DAGLIG_REISE_TSO, Stønadstype.DAGLIG_REISE_TSR),
     ),
 
