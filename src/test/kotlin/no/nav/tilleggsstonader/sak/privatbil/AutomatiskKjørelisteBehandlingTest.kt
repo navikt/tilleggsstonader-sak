@@ -9,6 +9,7 @@ import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingMetode
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingStatus
 import no.nav.tilleggsstonader.sak.behandling.domain.BehandlingType
+import no.nav.tilleggsstonader.sak.brev.kjørelistebrev.KjørelisteBehandlingBrevRepository
 import no.nav.tilleggsstonader.sak.infrastruktur.mocks.KafkaFake
 import no.nav.tilleggsstonader.sak.infrastruktur.unleash.Toggle
 import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.forventAntallMeldingerPåTopic
@@ -44,6 +45,9 @@ class AutomatiskKjørelisteBehandlingTest : CleanDatabaseIntegrationTest() {
     @Autowired
     private lateinit var oppgaveService: OppgaveService
 
+    @Autowired
+    private lateinit var kjørelisteBehandlingBrevRepository: KjørelisteBehandlingBrevRepository
+
     val fom: LocalDate = 1 januar 2026
     val tom: LocalDate = 31 januar 2026
 
@@ -75,6 +79,8 @@ class AutomatiskKjørelisteBehandlingTest : CleanDatabaseIntegrationTest() {
         assertThat(behandlinger).hasSize(2)
         assertThat(kjørelistebehandling.behandlingMetode).isEqualTo(BehandlingMetode.AUTOMATISK)
         assertThat(kjørelistebehandling.status).isEqualTo(BehandlingStatus.FERDIGSTILT)
+        val lagretBrev = requireNotNull(kjørelisteBehandlingBrevRepository.findByBehandlingId(kjørelistebehandling.id))
+        assertThat(lagretBrev.pdf.bytes).isNotEmpty()
         KafkaFake
             .sendteMeldinger()
             .forventAntallMeldingerPåTopic(kafkaTopics.utbetaling, 1)

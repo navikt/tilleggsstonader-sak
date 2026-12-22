@@ -33,7 +33,7 @@ class KjørelisteBehandlingBrevController(
                 begrunnelseFraRequest = genererKjørelistebrevDto.begrunnelse,
             )
         return KjørelistebrevResponseDto(
-            pdf = Base64.getEncoder().encodeToString(brev.pdf.bytes),
+            pdf = Base64.getEncoder().encodeToString(brev.pdf),
             begrunnelse = brev.begrunnelse,
         )
     }
@@ -47,7 +47,7 @@ class KjørelisteBehandlingBrevController(
         val brev = kjørelisteBehandlingBrevService.hentEllerGenererBrev(behandlingId)
 
         return KjørelistebrevResponseDto(
-            pdf = Base64.getEncoder().encodeToString(brev.pdf.bytes),
+            pdf = Base64.getEncoder().encodeToString(brev.pdf),
             begrunnelse = brev.begrunnelse,
         )
     }

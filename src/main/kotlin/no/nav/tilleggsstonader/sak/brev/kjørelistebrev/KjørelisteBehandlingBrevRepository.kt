@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface KjørelisteBehandlingBrevRepository :
-    RepositoryInterface<KjørelisteBehandlingBrev, BehandlingId>,
-    InsertUpdateRepository<KjørelisteBehandlingBrev> {
-    fun findByBehandlingId(behandlingId: BehandlingId): KjørelisteBehandlingBrev?
+    RepositoryInterface<LagretKjørelisteBehandlingBrev, BehandlingId>,
+    InsertUpdateRepository<LagretKjørelisteBehandlingBrev> {
+    fun findByBehandlingId(behandlingId: BehandlingId): LagretKjørelisteBehandlingBrev?
 }
