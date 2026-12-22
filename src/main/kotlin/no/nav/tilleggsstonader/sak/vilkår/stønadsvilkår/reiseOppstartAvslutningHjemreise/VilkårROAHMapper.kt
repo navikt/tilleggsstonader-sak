@@ -74,6 +74,7 @@ object VilkårROAHMapper {
             paraplyvilkåretsResultat = paraplyvilkåretsResultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett,
+            slettetKommentar = this.slettetKommentar,
             fakta = fakta.mapTilFaktaReiseROAH(),
         )
     }
@@ -90,6 +91,7 @@ object VilkårROAHMapper {
             resultat = this.resultat,
             status = this.status,
             delvilkårsett = this.delvilkårsett,
+            slettetKommentar = this.slettetKommentar,
             fakta = fakta.mapTilFaktaMidlertidigBosted(),
             reiser = reiser.sortedBy { it.fom },
         )
