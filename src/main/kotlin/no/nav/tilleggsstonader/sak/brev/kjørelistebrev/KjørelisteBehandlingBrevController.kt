@@ -34,7 +34,7 @@ class KjørelisteBehandlingBrevController(
             )
         return KjørelistebrevResponseDto(
             pdf = Base64.getEncoder().encodeToString(brev.pdf),
-            begrunnelse = brev.metadata.begrunnelse,
+            begrunnelse = brev.begrunnelse,
         )
     }
 
@@ -48,7 +48,7 @@ class KjørelisteBehandlingBrevController(
 
         return KjørelistebrevResponseDto(
             pdf = Base64.getEncoder().encodeToString(brev.pdf),
-            begrunnelse = brev.metadata.begrunnelse,
+            begrunnelse = brev.begrunnelse,
         )
     }
 }

@@ -54,7 +54,7 @@ class KjørelisteBehandlingBrevService(
             "Finner ikke kjørelistebrev for behandlingId=$behandlingId. Det er nok fordi et brev ikke har blitt laget enda."
         }
 
-        return generer(saksbehandling, metadata ?: KjørelisteBehandlingBrevMetadata(behandlingId = behandlingId))
+        return generer(saksbehandling, metadata?.begrunnelse)
     }
 
     fun oppdaterBegrunnelseOgGenererBrev(
@@ -75,21 +75,25 @@ class KjørelisteBehandlingBrevService(
                 )
             }
 
-        return generer(saksbehandling, metadata)
+        return generer(saksbehandling, metadata.begrunnelse)
     }
 
     private fun generer(
         saksbehandling: Saksbehandling,
-        metadata: KjørelisteBehandlingBrevMetadata,
+        begrunnelse: String?,
     ): KjørelisteBehandlingBrev {
-        val html = genererHtml(saksbehandling, metadata.begrunnelse, utledSignaturer(saksbehandling))
-        return KjørelisteBehandlingBrev(pdf = familieDokumentClient.genererPdf(html), metadata = metadata)
+        val html = genererHtml(saksbehandling, begrunnelse, utledSignaturer(saksbehandling))
+        return KjørelisteBehandlingBrev(pdf = familieDokumentClient.genererPdf(html), begrunnelse = begrunnelse)
     }
 
     private data class Signaturer(
         val saksbehandlersignatur: String? = null,
         val besluttersignatur: String? = null,
-    )
+    ) {
+        companion object {
+            fun ingenSignatur() = Signaturer()
+        }
+    }
 
     /**
      * - Automatisk behandling: ingen signaturer.
@@ -99,8 +103,8 @@ class KjørelisteBehandlingBrevService(
      * - Etter godkjenning: saksbehandler og beslutter fra den godkjente totrinnskontrollen.
      */
     private fun utledSignaturer(saksbehandling: Saksbehandling): Signaturer {
-        if (saksbehandling.behandlingMetode != BehandlingMetode.MANUELL) {
-            return Signaturer()
+        if (saksbehandling.behandlingMetode == BehandlingMetode.AUTOMATISK) {
+            return Signaturer.ingenSignatur()
         }
 
         if (!saksbehandling.status.behandlingErLåstForVidereRedigering()) {

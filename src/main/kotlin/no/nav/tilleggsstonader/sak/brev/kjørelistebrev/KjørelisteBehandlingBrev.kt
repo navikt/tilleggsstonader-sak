@@ -16,5 +16,5 @@ data class KjørelisteBehandlingBrevMetadata(
 
 data class KjørelisteBehandlingBrev(
     val pdf: ByteArray,
-    val metadata: KjørelisteBehandlingBrevMetadata,
+    val begrunnelse: String? = null,
 )

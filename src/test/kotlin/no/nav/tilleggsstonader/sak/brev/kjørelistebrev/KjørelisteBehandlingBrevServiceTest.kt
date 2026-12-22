@@ -228,7 +228,7 @@ class KjørelisteBehandlingBrevServiceTest {
         assertThat(request.captured.begrunnelse).isEqualTo("ny")
         assertThat(lagret.captured.begrunnelse).isEqualTo("ny")
         assertThat(lagret.captured.opprettetTid).isEqualTo(eksisterende.opprettetTid)
-        assertThat(brev.metadata.begrunnelse).isEqualTo("ny")
+        assertThat(brev.begrunnelse).isEqualTo("ny")
     }
 
     @Test
