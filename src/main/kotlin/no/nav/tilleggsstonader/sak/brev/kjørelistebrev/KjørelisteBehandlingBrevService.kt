@@ -229,7 +229,7 @@ class KjørelisteBehandlingBrevService(
             KjørelisteBehandlingBrevRequest(
                 navn = personService.hentVisningsnavnForPerson(saksbehandling.ident),
                 ident = saksbehandling.ident,
-                behandletDato = LocalDate.now(),
+                behandletDato = saksbehandling.vedtakstidspunkt?.toLocalDate() ?: LocalDate.now(),
                 saksbehandlerSignatur = signaturer.saksbehandlersignatur,
                 beslutterSignatur = signaturer.besluttersignatur,
                 behandlendeEnhet = utledBehandlendeEnhet(saksbehandling.stønadstype),
