@@ -43,6 +43,14 @@ class VilkårDagligReisePiggdekkKall(
             dto: LagreVilkårDagligReisePiggdekkDto,
         ) = testklient.post("/api/vilkar/daglig-reise/piggdekk/$behandlingId", dto)
 
+        /**
+         * Sender en vilkårlig body, for å teste forespørsler som ikke lar seg uttrykke med [LagreVilkårDagligReisePiggdekkDto].
+         */
+        fun opprettVilkår(
+            behandlingId: BehandlingId,
+            body: Map<String, Any?>,
+        ) = testklient.post("/api/vilkar/daglig-reise/piggdekk/$behandlingId", body)
+
         fun oppdaterVilkår(
             lagreVilkår: LagreVilkårDagligReisePiggdekkDto,
             vilkårId: VilkårId,

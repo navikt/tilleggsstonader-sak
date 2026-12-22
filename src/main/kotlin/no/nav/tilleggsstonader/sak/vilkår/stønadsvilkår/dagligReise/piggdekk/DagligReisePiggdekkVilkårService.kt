@@ -11,11 +11,12 @@ import no.nav.tilleggsstonader.sak.infrastruktur.database.repository.findByIdOrT
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.SlettetVilkårResultat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårAktivitetValidering
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.DagligReiseVilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.FaktaPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkårDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.LagreVilkårDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.VilkårDagligReisePiggdekk
-import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.FaktaDagligReisePrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
@@ -34,6 +35,7 @@ class DagligReisePiggdekkVilkårService(
     private val behandlingService: BehandlingService,
     private val vilkårService: VilkårService,
     private val vilkårperiodeService: VilkårperiodeService,
+    private val dagligReiseVilkårService: DagligReiseVilkårService,
 ) {
     fun hentVilkårForBehandling(behandlingId: BehandlingId): List<VilkårDagligReisePiggdekk> =
         vilkårRepository
@@ -149,10 +151,9 @@ class DagligReisePiggdekkVilkårService(
         behandlingId: BehandlingId,
     ) {
         val privatBilVilkår =
-            vilkårRepository
-                .findByBehandlingId(behandlingId)
-                .filter { it.type == VilkårType.DAGLIG_REISE && it.status != VilkårStatus.SLETTET }
-                .filter { it.fakta is FaktaDagligReisePrivatBil }
+            dagligReiseVilkårService
+                .hentVilkårForBehandling(behandlingId)
+                .filter { it.status != VilkårStatus.SLETTET && it.fakta is FaktaPrivatBil }
 
         brukerfeilHvisIkke(privatBilVilkår.isNotEmpty()) {
             "Det finnes ingen aktive privatbil-vilkår å knytte piggdekkavgiften til"
@@ -161,11 +162,8 @@ class DagligReisePiggdekkVilkårService(
         val aktivitetId = nyttVilkår.fakta?.aktivitetId
         brukerfeilHvisIkke(
             privatBilVilkår.any {
-                val fom = requireNotNull(it.fom) { "Forventer fom på daglig reise-vilkår ${it.id}" }
-                val tom = requireNotNull(it.tom) { "Forventer tom på daglig reise-vilkår ${it.id}" }
-                val gjelderAktivitet =
-                    aktivitetId == null || (it.fakta as? FaktaDagligReisePrivatBil)?.aktivitetId == aktivitetId
-                gjelderAktivitet && nyttVilkår.fom >= fom && nyttVilkår.tom <= tom
+                val gjelderAktivitet = aktivitetId == null || (it.fakta as FaktaPrivatBil).aktivitetId == aktivitetId
+                gjelderAktivitet && it.inneholder(nyttVilkår)
             },
         ) {
             if (aktivitetId == null) {

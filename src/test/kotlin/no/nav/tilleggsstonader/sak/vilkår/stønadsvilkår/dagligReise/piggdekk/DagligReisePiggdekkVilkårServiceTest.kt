@@ -16,6 +16,7 @@ import no.nav.tilleggsstonader.sak.util.faktaPrivatBil
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vilkårDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.DagligReiseVilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.VilkårDagligReiseMapper.mapTilVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.FaktaDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.LagreVilkårDagligReisePiggdekk
@@ -56,6 +57,13 @@ class DagligReisePiggdekkVilkårServiceTest {
             behandlingService = behandlingService,
             vilkårService = vilkårService,
             vilkårperiodeService = vilkårperiodeService,
+            dagligReiseVilkårService =
+                DagligReiseVilkårService(
+                    vilkårRepository = vilkårRepository,
+                    behandlingService = behandlingService,
+                    vilkårService = vilkårService,
+                    vilkårperiodeService = vilkårperiodeService,
+                ),
         )
 
     private val lagreVilkår =

@@ -5,7 +5,6 @@ import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.CleanDatabaseIntegrationTest
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
 import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.integrasjonstest.Testklient
 import no.nav.tilleggsstonader.sak.integrasjonstest.extensions.kall.expectProblemDetail
 import no.nav.tilleggsstonader.sak.integrasjonstest.opprettBehandlingOgGjennomførBehandlingsløp
 import no.nav.tilleggsstonader.sak.util.dummyReiseId
@@ -89,8 +88,8 @@ class DagligReisePiggdekkVilkårControllerTest : CleanDatabaseIntegrationTest() 
                     ),
             )
 
-        Testklient(this)
-            .post("/api/vilkar/daglig-reise/piggdekk/${behandlingContext.behandlingId}", forespørselUtenAktivitet)
+        kall.vilkårDagligReisePiggdekk.apiRespons
+            .opprettVilkår(behandlingContext.behandlingId, forespørselUtenAktivitet)
             .expectStatus()
             .isBadRequest
     }
