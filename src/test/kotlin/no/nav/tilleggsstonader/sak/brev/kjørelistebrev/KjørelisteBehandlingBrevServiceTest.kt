@@ -303,7 +303,7 @@ class KjørelisteBehandlingBrevServiceTest {
     }
 
     @Test
-    fun `hos beslutter vises saksbehandler og eier av godkjenningsoppgaven uansett hvem som leser`() {
+    fun `hos beslutter vises kun saksbehandler når en tredjepart leser behandlingen`() {
         mockFatterVedtak(oppgaveEier = BESLUTTER)
         val request = mockHtmlify()
 
@@ -311,7 +311,7 @@ class KjørelisteBehandlingBrevServiceTest {
         service.hentEllerGenererBrev(saksbehandling.id)
 
         assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saks Behandler")
-        assertThat(request.captured.beslutterSignatur).isEqualTo("Besl Utter")
+        assertThat(request.captured.beslutterSignatur).isNull()
     }
 
     @Test

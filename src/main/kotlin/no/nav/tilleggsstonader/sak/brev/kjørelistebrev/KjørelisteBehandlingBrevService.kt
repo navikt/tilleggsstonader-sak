@@ -174,7 +174,7 @@ class KjørelisteBehandlingBrevService(
                     oppgaveService
                         .hentOppgaveDomainSomIkkeErFerdigstilt(saksbehandling.id, Oppgavetype.GodkjenneVedtak)
                         ?.tilordnetSaksbehandler
-                        ?.takeIf { kanSignere(it) && it != saksbehandlerIdent }
+                        ?.takeIf { kanSignere(it) && it != saksbehandlerIdent && it == SikkerhetContext.hentSaksbehandler() }
                 Signaturer(
                     saksbehandlerIdent = saksbehandlerIdent,
                     saksbehandlersignatur = hentNavn(saksbehandlerIdent),
