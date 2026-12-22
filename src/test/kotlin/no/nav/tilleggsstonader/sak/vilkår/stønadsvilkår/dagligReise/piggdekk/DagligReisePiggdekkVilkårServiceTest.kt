@@ -2,16 +2,15 @@ package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.verify
+import no.nav.tilleggsstonader.kontrakter.felles.Datoperiode
 import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.ApiFeil
 import no.nav.tilleggsstonader.libs.utils.dato.januar
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
 import no.nav.tilleggsstonader.sak.behandlingsflyt.StegType
-import no.nav.tilleggsstonader.sak.felles.domain.BehandlingId
-import no.nav.tilleggsstonader.sak.util.dummyAktivitetId
 import no.nav.tilleggsstonader.sak.util.fagsak
+import no.nav.tilleggsstonader.sak.util.faktaOffentligTransport
 import no.nav.tilleggsstonader.sak.util.faktaPrivatBil
 import no.nav.tilleggsstonader.sak.util.saksbehandling
 import no.nav.tilleggsstonader.sak.util.vilkårDagligReise
@@ -23,6 +22,7 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.SvarOgBegrunnelse
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeOblat
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkår
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.Vilkårsresultat
@@ -31,13 +31,11 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.SvarId
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeService
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.VilkårperiodeTestUtil
 import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.ResultatVilkårperiode
-import no.nav.tilleggsstonader.sak.vilkår.vilkårperiode.domain.VilkårperiodeGlobalId
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.Optional
 
 class DagligReisePiggdekkVilkårServiceTest {
     private val vilkårRepository = mockk<VilkårRepository>()
@@ -50,6 +48,8 @@ class DagligReisePiggdekkVilkårServiceTest {
             tom = 31 januar 2025,
             resultat = ResultatVilkårperiode.OPPFYLT,
         )
+
+    private val privatBilGlobalId = VilkårGlobalId.random()
 
     private val service =
         DagligReisePiggdekkVilkårService(
@@ -80,136 +80,100 @@ class DagligReisePiggdekkVilkårServiceTest {
                 ),
             fakta =
                 FaktaDagligReisePiggdekk(
-                    aktivitetId = aktivitet.globalId,
                     vurderingBilligsteOblat = "Sesongoblat er billigst",
                     typeOblat = TypeOblat.SESONGOBLAT,
                     beløp = BigDecimal("900"),
                 ),
+            parentVilkår = privatBilGlobalId,
         )
 
-    @Test
-    fun `skal feile når ingen aktive privatbil-vilkår finnes`() {
-        val behandling =
-            saksbehandling(
-                steg = StegType.VILKÅR,
-                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
-            )
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns emptyList()
+    private val behandling =
+        saksbehandling(
+            steg = StegType.VILKÅR,
+            fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
+        )
 
-        assertThatExceptionOfType(ApiFeil::class.java)
-            .isThrownBy {
-                service.opprettNyttVilkår(
-                    nyttVilkår = lagreVilkår,
-                    behandlingId = behandling.id,
-                )
-            }.withMessage("Det finnes ingen aktive privatbil-vilkår å knytte piggdekkavgiften til")
+    private fun mockBehandlingOgVilkår(vararg vilkår: Vilkår) {
+        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
+        every { vilkårRepository.findByBehandlingId(behandling.id) } returns vilkår.toList()
+        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
     }
 
     @Test
-    fun `skal opprette piggdekkvilkår når perioden er innenfor privatbil-vilkår`() {
-        val behandling =
-            saksbehandling(
-                steg = StegType.VILKÅR,
-                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
-            )
-        val privatBilVilkår =
-            privatBilVilkår(behandlingId = behandling.id, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
+    fun `skal feile når privat bil-vilkåret ikke finnes`() {
+        mockBehandlingOgVilkår()
 
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Fant ikke reisen med privat bil som piggdekkavgiften skal knyttes til")
+    }
+
+    @Test
+    fun `skal feile når privat bil-vilkåret er slettet`() {
+        mockBehandlingOgVilkår(privatBilVilkår().copy(status = VilkårStatus.SLETTET, slettetKommentar = "Slettet"))
+
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Fant ikke reisen med privat bil som piggdekkavgiften skal knyttes til")
+    }
+
+    @Test
+    fun `skal feile når parent-vilkåret ikke gjelder privat bil`() {
+        val offentligTransport =
+            vilkårDagligReise(
+                behandlingId = behandling.id,
+                fom = 1 januar 2025,
+                tom = 31 januar 2025,
+                fakta = faktaOffentligTransport(periode = Datoperiode(1 januar 2025, 31 januar 2025)),
+            ).copy(globalId = privatBilGlobalId).mapTilVilkår()
+        mockBehandlingOgVilkår(offentligTransport)
+
+        assertThatExceptionOfType(ApiFeil::class.java)
+            .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
+            .withMessage("Piggdekkavgift kan bare knyttes til en reise med privat bil")
+    }
+
+    @Test
+    fun `skal opprette piggdekkvilkår når perioden er innenfor privat bil-vilkåret`() {
+        mockBehandlingOgVilkår(privatBilVilkår())
         every { vilkårRepository.insert(any<Vilkår>()) } answers { firstArg() }
-        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
 
         val vilkårMedLikeGrenser = lagreVilkår.copy(fom = aktivitet.fom, tom = aktivitet.tom)
         val resultat = service.opprettNyttVilkår(vilkårMedLikeGrenser, behandling.id)
 
         assertThat(resultat.fom).isEqualTo(aktivitet.fom)
         assertThat(resultat.tom).isEqualTo(aktivitet.tom)
-        assertThat(resultat.fakta?.aktivitetId).isEqualTo(aktivitet.globalId)
+        assertThat(resultat.parentVilkår).isEqualTo(privatBilGlobalId)
         assertThat(resultat.fakta?.typeOblat).isEqualTo(TypeOblat.SESONGOBLAT)
         assertThat(resultat.fakta?.beløp).isEqualByComparingTo(BigDecimal("900"))
-        verify(exactly = 1) { vilkårRepository.insert(any<Vilkår>()) }
+        verify(exactly = 1) { vilkårRepository.insert(match<Vilkår> { it.parentVilkår == privatBilGlobalId }) }
     }
 
     @Test
-    fun `skal feile når piggdekkperiode ligger utenfor privatbil-vilkår`() {
-        val behandlingId = BehandlingId.random()
-        val behandling =
-            saksbehandling(
-                id = behandlingId,
-                steg = StegType.VILKÅR,
-                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
-            )
-        val privatBilVilkår =
-            privatBilVilkår(behandlingId = behandlingId, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
-
-        every { behandlingService.hentSaksbehandling(behandlingId) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandlingId) } returns listOf(privatBilVilkår)
+    fun `skal feile når piggdekkperiode ligger utenfor privat bil-vilkåret`() {
+        mockBehandlingOgVilkår(privatBilVilkår())
 
         val utenforPeriode = lagreVilkår.copy(fom = 1 januar 2026, tom = 31 januar 2026)
 
         assertThatExceptionOfType(ApiFeil::class.java)
-            .isThrownBy {
-                service.opprettNyttVilkår(
-                    nyttVilkår = utenforPeriode,
-                    behandlingId = behandlingId,
-                )
-            }.withMessage("Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten")
+            .isThrownBy { service.opprettNyttVilkår(utenforPeriode, behandling.id) }
+            .withMessage("Perioden for piggdekkavgift må være innenfor perioden til reisen med privat bil")
     }
 
     @Test
-    fun `skal ikke godta at privatbilvilkår for en annen aktivitet dekker perioden`() {
-        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
-        val privatBilVilkår =
-            privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom)
-        val slettetMedRiktigAktivitet =
-            privatBilVilkår(
-                behandlingId = behandling.id,
-                fom = aktivitet.fom,
-                tom = aktivitet.tom,
-                aktivitetId = aktivitet.globalId,
-            ).copy(status = VilkårStatus.SLETTET, slettetKommentar = "Slettet")
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår, slettetMedRiktigAktivitet)
+    fun `skal ikke godta et annet privat bil-vilkår som dekker perioden`() {
+        val annenReise = privatBilVilkår(globalId = VilkårGlobalId.random())
+        val valgtReise = privatBilVilkår(fom = 1 januar 2025, tom = 5 januar 2025)
+        mockBehandlingOgVilkår(annenReise, valgtReise)
 
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
-            .withMessage("Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten")
+            .withMessage("Perioden for piggdekkavgift må være innenfor perioden til reisen med privat bil")
     }
 
     @Test
-    fun `skal kunne bytte til en annen aktivitet med et dekkende privatbilvilkår`() {
-        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
-        val nyAktivitet = aktivitet.copy(behandlingId = behandling.id, globalId = VilkårperiodeGlobalId.random())
-        val privatBilVilkår =
-            listOf(aktivitet.globalId, nyAktivitet.globalId).map { aktivitetId ->
-                privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom, aktivitetId = aktivitetId)
-            }
-        val opprinneligVilkår = slot<Vilkår>()
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns privatBilVilkår
-        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
-        every { vilkårperiodeService.hentAktivitet(nyAktivitet.globalId, behandling.id) } returns nyAktivitet
-        every { vilkårRepository.insert(capture(opprinneligVilkår)) } answers { firstArg() }
-        val opprettet = service.opprettNyttVilkår(lagreVilkår, behandling.id)
-
-        every { vilkårRepository.findById(opprettet.id) } returns Optional.of(opprinneligVilkår.captured)
-        every { vilkårRepository.update(any<Vilkår>()) } answers { firstArg() }
-        val oppdatert = lagreVilkår.copy(fakta = lagreVilkår.fakta!!.copy(aktivitetId = nyAktivitet.globalId))
-        val resultat = service.oppdaterVilkår(oppdatert, behandling.id, opprettet.id)
-
-        assertThat(resultat.id).isEqualTo(opprettet.id)
-        assertThat(resultat.fakta?.aktivitetId).isEqualTo(nyAktivitet.globalId)
-    }
-
-    @Test
-    fun `skal avvise aktivitet som ikke finnes i behandlingen eller ikke er oppfylt`() {
-        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
-        val privatBilVilkår =
-            privatBilVilkår(behandlingId = behandling.id, fom = aktivitet.fom, tom = aktivitet.tom, aktivitetId = aktivitet.globalId)
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
+    fun `skal validere aktiviteten til privat bil-vilkåret`() {
+        mockBehandlingOgVilkår(privatBilVilkår())
         every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns null
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy { service.opprettNyttVilkår(lagreVilkår, behandling.id) }
@@ -224,16 +188,7 @@ class DagligReisePiggdekkVilkårServiceTest {
 
     @Test
     fun `skal opprette piggdekkvilkår med nei-svar uten fakta`() {
-        val behandling =
-            saksbehandling(
-                steg = StegType.VILKÅR,
-                fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO),
-            )
-        val privatBilVilkår =
-            privatBilVilkår(behandlingId = behandling.id, fom = 1 januar 2025, tom = 31 januar 2025, aktivitetId = aktivitet.globalId)
-
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns listOf(privatBilVilkår)
+        mockBehandlingOgVilkår(privatBilVilkår())
         every { vilkårRepository.insert(any<Vilkår>()) } answers { firstArg() }
 
         val neiVilkår =
@@ -241,10 +196,7 @@ class DagligReisePiggdekkVilkårServiceTest {
                 svar =
                     mapOf(
                         RegelId.HAR_NØDVENDIGE_UTGIFTER_TIL_PIGGDEKKAVGIFT to
-                            SvarOgBegrunnelse(
-                                svar = SvarId.NEI,
-                                begrunnelse = "Ikke nødvendig utgift",
-                            ),
+                            SvarOgBegrunnelse(svar = SvarId.NEI, begrunnelse = "Ikke nødvendig utgift"),
                     ),
                 fakta = null,
             )
@@ -253,31 +205,23 @@ class DagligReisePiggdekkVilkårServiceTest {
 
         assertThat(resultat.resultat).isEqualTo(Vilkårsresultat.IKKE_OPPFYLT)
         assertThat(resultat.fakta).isNull()
-        verify(exactly = 0) { vilkårperiodeService.hentAktivitet(any(), any()) }
+        assertThat(resultat.parentVilkår).isEqualTo(privatBilGlobalId)
     }
 
     @Test
     fun `skal feile når ja-svar mangler fakta`() {
-        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns
-            listOf(privatBilVilkår(behandling.id, aktivitet.fom, aktivitet.tom, aktivitet.globalId))
-        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
+        mockBehandlingOgVilkår(privatBilVilkår())
 
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy { service.opprettNyttVilkår(lagreVilkår.copy(fakta = null), behandling.id) }
             .withMessage(
-                "Aktivitet, type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift",
+                "Type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift",
             )
     }
 
     @Test
     fun `skal feile når nei-svar har fakta`() {
-        val behandling = saksbehandling(steg = StegType.VILKÅR, fagsak = fagsak(stønadstype = Stønadstype.DAGLIG_REISE_TSO))
-        every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
-        every { vilkårRepository.findByBehandlingId(behandling.id) } returns
-            listOf(privatBilVilkår(behandling.id, aktivitet.fom, aktivitet.tom, aktivitet.globalId))
-        every { vilkårperiodeService.hentAktivitet(aktivitet.globalId, behandling.id) } returns aktivitet.copy(behandlingId = behandling.id)
+        mockBehandlingOgVilkår(privatBilVilkår())
         val neiMedFakta =
             lagreVilkår.copy(
                 svar =
@@ -293,17 +237,16 @@ class DagligReisePiggdekkVilkårServiceTest {
     }
 
     private fun privatBilVilkår(
-        behandlingId: BehandlingId,
-        fom: LocalDate,
-        tom: LocalDate,
-        aktivitetId: VilkårperiodeGlobalId = dummyAktivitetId,
+        fom: LocalDate = aktivitet.fom,
+        tom: LocalDate = aktivitet.tom,
+        globalId: VilkårGlobalId = privatBilGlobalId,
     ) = vilkårDagligReise(
-        behandlingId = behandlingId,
+        behandlingId = behandling.id,
         fom = fom,
         tom = tom,
         fakta =
             faktaPrivatBil(
                 reiseperioder = listOf(faktaPrivatBil().faktaDelperioder.first().copy(fom = fom, tom = tom)),
-            ).copy(aktivitetId = aktivitetId),
-    ).mapTilVilkår()
+            ).copy(aktivitetId = aktivitet.globalId),
+    ).copy(globalId = globalId).mapTilVilkår()
 }

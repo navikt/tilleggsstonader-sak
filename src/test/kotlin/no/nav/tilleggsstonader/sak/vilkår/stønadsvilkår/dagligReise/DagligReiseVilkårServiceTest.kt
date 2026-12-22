@@ -196,6 +196,7 @@ class DagligReiseVilkårServiceTest {
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { unleashService.isEnabled(any()) } returns true
         every { vilkårRepository.findById(vilkårId) } returns Optional.of(eksisterendeVilkår.mapTilVilkår())
+        every { vilkårRepository.findByBehandlingId(any()) } returns emptyList()
 
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy {
@@ -240,6 +241,7 @@ class DagligReiseVilkårServiceTest {
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { unleashService.isEnabled(any()) } returns true
         every { vilkårRepository.findById(vilkårId) } returns Optional.of(eksisterendeVilkår.mapTilVilkår())
+        every { vilkårRepository.findByBehandlingId(any()) } returns emptyList()
 
         assertThatExceptionOfType(ApiFeil::class.java)
             .isThrownBy {
@@ -284,6 +286,7 @@ class DagligReiseVilkårServiceTest {
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { unleashService.isEnabled(any()) } returns true
         every { vilkårRepository.findById(vilkårId) } returns Optional.of(eksisterendeVilkår.mapTilVilkår())
+        every { vilkårRepository.findByBehandlingId(any()) } returns emptyList()
         every { vilkårRepository.update(any<Vilkår>()) } answers { firstArg() }
 
         dagligReiseVilkårService.oppdaterVilkår(
@@ -321,6 +324,7 @@ class DagligReiseVilkårServiceTest {
                 .copy(globalId = globalId)
         every { behandlingService.hentSaksbehandling(behandling.id) } returns behandling
         every { vilkårRepository.findById(eksisterende.id) } returns Optional.of(eksisterende)
+        every { vilkårRepository.findByBehandlingId(any()) } returns emptyList()
         every { vilkårRepository.update(any<Vilkår>()) } answers { firstArg() }
 
         dagligReiseVilkårService.oppdaterVilkår(nyttVilkår, behandling.id, eksisterende.id)

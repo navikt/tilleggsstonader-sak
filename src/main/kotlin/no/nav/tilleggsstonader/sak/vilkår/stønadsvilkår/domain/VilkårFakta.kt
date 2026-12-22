@@ -211,12 +211,10 @@ data class FaktaDagligReisePrivatBil(
     KnyttetTilAktivitet
 
 data class FaktaDagligReisePiggdekk(
-    override val aktivitetId: VilkårperiodeGlobalId,
     val vurderingBilligsteOblat: String,
     val typeOblat: TypeOblat,
     val beløp: BigDecimal,
-) : VilkårFakta,
-    KnyttetTilAktivitet
+) : VilkårFakta
 
 data class FaktaDelperiodePrivatBil(
     override val fom: LocalDate,

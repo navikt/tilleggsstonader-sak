@@ -1,5 +1,6 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk
 
+import no.nav.tilleggsstonader.libs.feil.brukerfeil
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feilHvisIkke
 import no.nav.tilleggsstonader.sak.behandling.BehandlingService
@@ -51,8 +52,7 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
-        validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
-        validerAktivitet(nyttVilkår, behandlingId)
+        validerMotPrivatBilVilkår(nyttVilkår, behandlingId)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår)
         val lagretVilkår = vilkårRepository.insert(vilkår.mapTilVilkår())
@@ -68,8 +68,7 @@ class DagligReisePiggdekkVilkårService(
     ): VilkårDagligReisePiggdekk {
         val behandling = behandlingService.hentSaksbehandling(behandlingId)
         validerBehandling(behandling)
-        validerPeriodeInnenforPrivatBilVilkår(nyttVilkår, behandlingId)
-        validerAktivitet(nyttVilkår, behandlingId)
+        validerMotPrivatBilVilkår(nyttVilkår, behandlingId)
 
         val eksisterendeVilkår =
             vilkårRepository
@@ -121,6 +120,7 @@ class DagligReisePiggdekkVilkårService(
             delvilkårsett = delvilkårsett,
             resultat = RegelEvaluering.utledVilkårResultat(delvilkårsett),
             fakta = nyttVilkår.fakta,
+            parentVilkår = nyttVilkår.parentVilkår,
         )
     }
 
@@ -146,39 +146,23 @@ class DagligReisePiggdekkVilkårService(
         behandling.status.validerKanBehandlingRedigeres()
     }
 
-    private fun validerPeriodeInnenforPrivatBilVilkår(
+    private fun validerMotPrivatBilVilkår(
         nyttVilkår: LagreVilkårDagligReisePiggdekk,
         behandlingId: BehandlingId,
     ) {
         val privatBilVilkår =
             dagligReiseVilkårService
                 .hentVilkårForBehandling(behandlingId)
-                .filter { it.status != VilkårStatus.SLETTET && it.fakta is FaktaPrivatBil }
+                .singleOrNull { it.globalId == nyttVilkår.parentVilkår && it.status != VilkårStatus.SLETTET }
+                ?: brukerfeil("Fant ikke reisen med privat bil som piggdekkavgiften skal knyttes til")
+        val fakta =
+            privatBilVilkår.fakta as? FaktaPrivatBil
+                ?: brukerfeil("Piggdekkavgift kan bare knyttes til en reise med privat bil")
 
-        brukerfeilHvisIkke(privatBilVilkår.isNotEmpty()) {
-            "Det finnes ingen aktive privatbil-vilkår å knytte piggdekkavgiften til"
+        brukerfeilHvisIkke(privatBilVilkår.inneholder(nyttVilkår)) {
+            "Perioden for piggdekkavgift må være innenfor perioden til reisen med privat bil"
         }
 
-        val aktivitetId = nyttVilkår.fakta?.aktivitetId
-        brukerfeilHvisIkke(
-            privatBilVilkår.any {
-                val gjelderAktivitet = aktivitetId == null || (it.fakta as FaktaPrivatBil).aktivitetId == aktivitetId
-                gjelderAktivitet && it.inneholder(nyttVilkår)
-            },
-        ) {
-            if (aktivitetId == null) {
-                "Perioden for piggdekkavgift må være innenfor en privatbilperiode"
-            } else {
-                "Perioden for piggdekkavgift må være innenfor en privatbilperiode for den valgte aktiviteten"
-            }
-        }
-    }
-
-    private fun validerAktivitet(
-        nyttVilkår: LagreVilkårDagligReisePiggdekk,
-        behandlingId: BehandlingId,
-    ) {
-        val fakta = nyttVilkår.fakta ?: return
         val aktivitet = vilkårperiodeService.hentAktivitet(fakta.aktivitetId, behandlingId)
         VilkårAktivitetValidering.validerAktivitetOppfyltHeleVilkåret(aktivitet, nyttVilkår)
     }

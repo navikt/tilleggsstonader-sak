@@ -1,6 +1,7 @@
 package no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.dto
 
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.LagreVilkårDagligReisePiggdekk
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.LagreVilkår
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dto.SvarOgBegrunnelseDto
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.regler.RegelId
@@ -11,6 +12,7 @@ data class LagreVilkårDagligReisePiggdekkDto(
     val tom: LocalDate,
     val svar: Map<RegelId, SvarOgBegrunnelseDto>,
     val fakta: FaktaDagligReisePiggdekkDto?,
+    val parentVilkår: VilkårGlobalId,
 ) : LagreVilkår {
     fun tilDomene() =
         LagreVilkårDagligReisePiggdekk(
@@ -18,5 +20,6 @@ data class LagreVilkårDagligReisePiggdekkDto(
             tom = tom,
             svar = svar.mapValues { it.value.tilDomene() },
             fakta = fakta?.tilDomene(),
+            parentVilkår = parentVilkår,
         )
 }

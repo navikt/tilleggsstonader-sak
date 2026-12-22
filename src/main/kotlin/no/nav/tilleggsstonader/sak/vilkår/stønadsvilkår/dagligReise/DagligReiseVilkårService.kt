@@ -24,6 +24,8 @@ import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.Fa
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.FaktaUbestemtType
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.LagreVilkårDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.VilkårDagligReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.VilkårDagligReisePiggdekkMapper.mapTilVilkårDagligReisePiggdekk
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.domain.VilkårDagligReisePiggdekk
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårRepository
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårStatus
@@ -79,6 +81,7 @@ class DagligReiseVilkårService(
 
         val eksisterendeVilkår = vilkårRepository.findByIdOrThrow(vilkårId).mapTilVilkårDagligReise()
         validerMotEksisterendeVilkår(nyttVilkår, eksisterendeVilkår)
+        validerMotTilknyttedePiggdekkvilkår(nyttVilkår, eksisterendeVilkår)
 
         val vilkår = lagVilkårMedVurderingerOgResultat(behandlingId, nyttVilkår, eksisterendeVilkår)
         val lagretVilkår = vilkårRepository.update(vilkår.mapTilVilkår())
@@ -91,14 +94,20 @@ class DagligReiseVilkårService(
         behandlingId: BehandlingId,
         vilkårId: VilkårId,
         slettetKommentar: String?,
-    ): SlettetVilkårResultat =
-        vilkårService.slettVilkår(
+    ): SlettetVilkårResultat {
+        val vilkår = vilkårRepository.findByIdOrThrow(vilkårId).mapTilVilkårDagligReise()
+        brukerfeilHvis(hentAktivePiggdekkvilkår(vilkår).isNotEmpty()) {
+            "Reisen har piggdekkavgift knyttet til seg. Slett piggdekkavgiften før du sletter reisen."
+        }
+
+        return vilkårService.slettVilkår(
             SlettVilkårRequest(
                 id = vilkårId,
                 behandlingId = behandlingId,
                 kommentar = slettetKommentar,
             ),
         )
+    }
 
     private fun lagVilkårMedVurderingerOgResultat(
         behandlingId: BehandlingId,
@@ -213,6 +222,29 @@ class DagligReiseVilkårService(
         ) {
             "Du kan ikke endre type på en eksisterende reise fra forrige behandling. For å endre type må du slette reisen og opprette en ny reise."
         }
+    }
+
+    private fun validerMotTilknyttedePiggdekkvilkår(
+        nyttVilkår: LagreVilkårDagligReise,
+        eksisterendeVilkår: VilkårDagligReise,
+    ) {
+        val piggdekkvilkår = hentAktivePiggdekkvilkår(eksisterendeVilkår)
+        if (piggdekkvilkår.isEmpty()) return
+
+        brukerfeilHvis(nyttVilkår.fakta !is FaktaPrivatBil) {
+            "Reisen har piggdekkavgift knyttet til seg. Slett piggdekkavgiften før du endrer type på reisen."
+        }
+        brukerfeilHvisIkke(piggdekkvilkår.all { nyttVilkår.inneholder(it) }) {
+            "Reisen har piggdekkavgift som ligger utenfor den nye perioden. Endre eller slett piggdekkavgiften først."
+        }
+    }
+
+    private fun hentAktivePiggdekkvilkår(privatBilVilkår: VilkårDagligReise): List<VilkårDagligReisePiggdekk> {
+        val globalId = privatBilVilkår.globalId ?: return emptyList()
+        return vilkårRepository
+            .findByBehandlingId(privatBilVilkår.behandlingId)
+            .filter { it.type == VilkårType.DAGLIG_REISE_PIGGDEKK && it.parentVilkår == globalId && it.status != VilkårStatus.SLETTET }
+            .map { it.mapTilVilkårDagligReisePiggdekk() }
     }
 
     private fun validerAktivitetForPrivatBil(

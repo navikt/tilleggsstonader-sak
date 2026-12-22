@@ -21,6 +21,8 @@ data class VilkårDagligReisePiggdekk(
     val status: VilkårStatus?,
     val delvilkårsett: List<Delvilkår>,
     val fakta: FaktaDagligReisePiggdekk?,
+    /** globalId til privat bil-vilkåret piggdekkavgiften gjelder */
+    val parentVilkår: VilkårGlobalId,
     val slettetKommentar: String? = null,
 ) : Periode<LocalDate>,
     Mergeable<LocalDate, VilkårDagligReisePiggdekk> {
@@ -35,7 +37,7 @@ data class VilkårDagligReisePiggdekk(
     private fun validerFaktaMotResultat() {
         if (resultat == Vilkårsresultat.OPPFYLT) {
             brukerfeilHvis(fakta == null) {
-                "Aktivitet, type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift"
+                "Type oblat, beløp og vurdering må fylles ut når bruker har nødvendige utgifter til piggdekkavgift"
             }
         } else {
             brukerfeilHvis(fakta != null) {
