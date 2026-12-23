@@ -77,6 +77,13 @@ class OpphørValideringService(
                     ) { "Opphør er et ugyldig vedtaksresultat fordi det er utbetalinger på eller etter opphørsdato" }
                 }
         }
+        beregningsresultatDagligReise.piggdekk?.piggdekkavgifter?.forEach {
+            brukerfeilHvis(
+                it.fom >= opphørsdato,
+            ) {
+                "Opphør er et ugyldig vedtaksresultat fordi det er piggdekkavgift på eller etter opphørsdato. Endre perioden eller slett piggdekkvilkåret."
+            }
+        }
     }
 
     fun validerIngenUtbetalingEtterOpphørsdatoReiseTilSamling(
