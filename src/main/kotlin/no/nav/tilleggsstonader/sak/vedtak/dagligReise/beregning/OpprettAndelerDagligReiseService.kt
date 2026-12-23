@@ -30,9 +30,14 @@ class OpprettAndelerDagligReiseService(
                 emptyList()
             }
 
+        val andelerPiggdekk =
+            vedtak.data.beregningsresultat.piggdekk
+                ?.mapTilAndelTilkjentYtelse(saksbehandling)
+                ?: emptyList()
+
         tilkjentYtelseService.lagreTilkjentYtelse(
             behandlingId = saksbehandling.id,
-            andeler = andelerOffentligTransport + andelerPrivatBil,
+            andeler = andelerOffentligTransport + andelerPrivatBil + andelerPiggdekk,
         )
     }
 }
