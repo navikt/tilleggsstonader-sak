@@ -33,7 +33,7 @@ class AutomatiskKjørelisteBehandlingTask(
         stegService.håndterSteg(behandlingId, StegType.KJØRELISTE)
         stegService.håndterSteg(behandlingId, StegType.BEREGNING)
         stegService.håndterSteg(behandlingId, StegType.SIMULERING)
-        kjørelisteBehandlingBrevService.opprettBrevHvisDetIkkeFinnes(behandlingId)
+        kjørelisteBehandlingBrevService.opprettBrevmetadataHvisDetIkkeFinnes(behandlingId)
         stegService.håndterSteg(behandlingId, fullførKjørelistebehandlingSteg)
     }
 

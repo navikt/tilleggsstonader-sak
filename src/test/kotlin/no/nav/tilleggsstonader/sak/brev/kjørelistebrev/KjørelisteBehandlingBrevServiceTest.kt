@@ -19,7 +19,6 @@ import no.nav.tilleggsstonader.sak.brev.brevmottaker.domain.BrevmottakerVedtaksb
 import no.nav.tilleggsstonader.sak.brev.brevmottaker.domain.Mottaker
 import no.nav.tilleggsstonader.sak.brev.brevmottaker.domain.MottakerRolle
 import no.nav.tilleggsstonader.sak.brev.brevmottaker.domain.MottakerType
-import no.nav.tilleggsstonader.sak.infrastruktur.database.Fil
 import no.nav.tilleggsstonader.sak.interntVedtak.HtmlifyClient
 import no.nav.tilleggsstonader.sak.journalføring.FamilieDokumentClient
 import no.nav.tilleggsstonader.sak.journalføring.JournalpostService
@@ -182,30 +181,26 @@ class KjørelisteBehandlingBrevServiceTest {
     }
 
     @Test
-    fun `opprettBrevHvisDetIkkeFinnes lagrer pdf og html`() {
-        mockHtmlify()
-        mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
-        every { familieDokumentClient.genererPdf("<html/>") } returns byteArrayOf(1, 2)
-
-        service.opprettBrevHvisDetIkkeFinnes(saksbehandling.id)
+    fun `opprettBrevmetadataHvisDetIkkeFinnes lagrer metadata uten å generere pdf`() {
+        service.opprettBrevmetadataHvisDetIkkeFinnes(saksbehandling.id)
 
         verify(exactly = 1) {
             kjørelisteBehandlingBrevRepository.insert(
                 match {
                     it.behandlingId == saksbehandling.id &&
-                        it.saksbehandlerHtml == "<html/>" &&
-                        it.pdf == Fil(byteArrayOf(1, 2)) &&
-                        it.saksbehandlerIdent == "VL"
+                        it.begrunnelse == null
                 },
             )
         }
+        verify(exactly = 0) { htmlifyClient.genererKjørelisteBehandlingBrev(any()) }
+        verify(exactly = 0) { familieDokumentClient.genererPdf(any()) }
     }
 
     @Test
-    fun `opprettBrevHvisDetIkkeFinnes endrer ikke eksisterende brev`() {
+    fun `opprettBrevmetadataHvisDetIkkeFinnes endrer ikke eksisterende metadata`() {
         every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("begrunnelse")
 
-        service.opprettBrevHvisDetIkkeFinnes(saksbehandling.id)
+        service.opprettBrevmetadataHvisDetIkkeFinnes(saksbehandling.id)
 
         verify(exactly = 0) { kjørelisteBehandlingBrevRepository.insert(any()) }
         verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
@@ -234,10 +229,10 @@ class KjørelisteBehandlingBrevServiceTest {
     }
 
     @Test
-    fun `oppdaterBegrunnelse lagrer ny begrunnelse og tilhørende pdf`() {
+    fun `oppdaterBegrunnelse lagrer ny begrunnelse og returnerer generert pdf`() {
         val eksisterende = lagMetadata("gammel")
         every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns eksisterende
-        val lagret = slot<LagretKjørelisteBehandlingBrev>()
+        val lagret = slot<KjørelisteBehandlingBrevMetadata>()
         every { kjørelisteBehandlingBrevRepository.update(capture(lagret)) } answers { firstArg() }
         val request = mockHtmlify()
         every { familieDokumentClient.genererPdf("<html/>") } returns byteArrayOf(1, 2)
@@ -247,7 +242,7 @@ class KjørelisteBehandlingBrevServiceTest {
 
         assertThat(request.captured.begrunnelse).isEqualTo("ny")
         assertThat(lagret.captured.begrunnelse).isEqualTo("ny")
-        assertThat(lagret.captured.pdf).isEqualTo(Fil(byteArrayOf(1, 2)))
+        assertThat(brev.pdf).containsExactly(1, 2)
         assertThat(lagret.captured.opprettetTid).isEqualTo(eksisterende.opprettetTid)
         assertThat(brev.begrunnelse).isEqualTo("ny")
     }
@@ -255,7 +250,7 @@ class KjørelisteBehandlingBrevServiceTest {
     @Test
     fun `oppdaterBegrunnelse med tom tekst fjerner lagret begrunnelse`() {
         every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("gammel")
-        val lagret = slot<LagretKjørelisteBehandlingBrev>()
+        val lagret = slot<KjørelisteBehandlingBrevMetadata>()
         every { kjørelisteBehandlingBrevRepository.update(capture(lagret)) } answers { firstArg() }
         val request = mockHtmlify()
         mockVedtak(listOf(lagPeriode(fomUke1, tomUke1, fraTidligereVedtak = false)))
@@ -336,9 +331,9 @@ class KjørelisteBehandlingBrevServiceTest {
     }
 
     @Test
-    fun `brevet som genereres og lagres for journalføring bruker signaturer fra totrinnskontrollen`() {
+    fun `brev til journalføring bruker lagret begrunnelse og signaturer uten å lagre pdf`() {
         val godkjentBehandling = saksbehandling.copy(behandlingMetode = BehandlingMetode.MANUELL, status = BehandlingStatus.FERDIGSTILT)
-        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata(null)
+        every { kjørelisteBehandlingBrevRepository.findByBehandlingId(saksbehandling.id) } returns lagMetadata("lagret")
         every { totrinnskontrollService.hentTotrinnskontroll(saksbehandling.id) } returns
             totrinnskontroll(TotrinnInternStatus.GODKJENT, beslutter = BESLUTTER)
         val request = mockHtmlify()
@@ -350,11 +345,10 @@ class KjørelisteBehandlingBrevServiceTest {
 
         assertThat(request.captured.saksbehandlerSignatur).isEqualTo("Saks Behandler")
         assertThat(request.captured.beslutterSignatur).isEqualTo("Besl Utter")
-        verify {
-            kjørelisteBehandlingBrevRepository.update(
-                match { it.pdf == Fil(brev.pdf) && it.saksbehandlerIdent == SAKSBEHANDLER },
-            )
-        }
+        assertThat(request.captured.begrunnelse).isEqualTo("lagret")
+        assertThat(brev.pdf).containsExactly(1, 2)
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.insert(any()) }
+        verify(exactly = 0) { kjørelisteBehandlingBrevRepository.update(any()) }
         verify(exactly = 0) { oppgaveService.hentOppgaveDomainSomIkkeErFerdigstilt(any(), any()) }
     }
 
@@ -484,11 +478,8 @@ class KjørelisteBehandlingBrevServiceTest {
     }
 
     private fun lagMetadata(begrunnelse: String?) =
-        LagretKjørelisteBehandlingBrev(
+        KjørelisteBehandlingBrevMetadata(
             behandlingId = saksbehandling.id,
-            saksbehandlerHtml = "<html/>",
-            pdf = Fil(byteArrayOf(3, 4)),
-            saksbehandlerIdent = SAKSBEHANDLER,
             begrunnelse = begrunnelse,
             opprettetTid = LocalDateTime.of(2026, 1, 1, 12, 0),
         )

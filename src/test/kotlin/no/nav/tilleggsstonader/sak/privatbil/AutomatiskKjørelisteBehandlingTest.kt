@@ -79,8 +79,7 @@ class AutomatiskKjørelisteBehandlingTest : CleanDatabaseIntegrationTest() {
         assertThat(behandlinger).hasSize(2)
         assertThat(kjørelistebehandling.behandlingMetode).isEqualTo(BehandlingMetode.AUTOMATISK)
         assertThat(kjørelistebehandling.status).isEqualTo(BehandlingStatus.FERDIGSTILT)
-        val lagretBrev = requireNotNull(kjørelisteBehandlingBrevRepository.findByBehandlingId(kjørelistebehandling.id))
-        assertThat(lagretBrev.pdf.bytes).isNotEmpty()
+        assertThat(kjørelisteBehandlingBrevRepository.findByBehandlingId(kjørelistebehandling.id)).isNotNull()
         KafkaFake
             .sendteMeldinger()
             .forventAntallMeldingerPåTopic(kafkaTopics.utbetaling, 1)
