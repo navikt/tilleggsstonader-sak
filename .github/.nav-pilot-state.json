@@ -1,7 +1,7 @@
 {
   "collection": "nav-pilot",
   "version": "2026.12.14-110923-4ab6e7a",
-  "source_sha": "4ab6e7a4c4eb6e558f0d8e734e2127a76f021693",
+  "source_sha": "f7633de780f4a703d8135628c9938ecf0a0935be",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
@@ -168,7 +168,7 @@
     {
       "path": ".github/instructions/testing-kotlin.instructions.md",
       "hash": "d892b1c1280eab35",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "revision": "f7633de780f4a703d8135628c9938ecf0a0935be"
     },
     {
       "path": ".github/instructions/testing-typescript.instructions.md",
