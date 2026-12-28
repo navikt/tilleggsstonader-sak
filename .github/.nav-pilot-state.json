@@ -1,7 +1,7 @@
 {
   "collection": "nav-pilot",
-  "version": "2026.12.14-110923-4ab6e7a",
-  "source_sha": "f7633de780f4a703d8135628c9938ecf0a0935be",
+  "version": "2026.12.28-005402-ffea3d6",
+  "source_sha": "ffea3d667caf31e3b2520bfaccb4d9b049dc4938",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
@@ -87,8 +87,8 @@
     },
     {
       "path": ".github/hooks/gh-poll-gate.py",
-      "hash": "72b72d28f9ec16bf",
-      "revision": "d787cdbc897e5fa5e6992861826c230dfc45b096"
+      "hash": "6f27ae57990527b6",
+      "revision": "ffea3d667caf31e3b2520bfaccb4d9b049dc4938"
     },
     {
       "path": ".github/hooks/klarsprak-gate.py",
