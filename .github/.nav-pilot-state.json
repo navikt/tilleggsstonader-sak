@@ -1,7 +1,7 @@
 {
   "collection": "nav-pilot",
-  "version": "2026.12.28-005402-ffea3d6",
-  "source_sha": "ffea3d667caf31e3b2520bfaccb4d9b049dc4938",
+  "version": "2026.12.28-225452-d316463",
+  "source_sha": "d05c8d0f366dbe711cd8369981a5c8f124b27232",
   "installed_at": "2026-04-13T13:37:44Z",
   "files": [
     {
@@ -102,18 +102,18 @@
     },
     {
       "path": ".github/instructions/cplt-sandbox.instructions.md",
-      "hash": "1bdc91c4acca0f19",
-      "revision": "21e92e37dd2358eaf5e73aacbf9c59e43f00e580"
+      "hash": "3f481cf344f74f01",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/database.instructions.md",
-      "hash": "1f455c63cab6c852",
-      "revision": "9f64a0208f9317a8614977c024788d5e14d913c2"
+      "hash": "dc7f50e8d664e640",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/deliberate-ai-use.instructions.md",
-      "hash": "a0f816ce098e9c6e",
-      "revision": "627057592bf7c2bf2d9e9078c97e43b6fb8de72b"
+      "hash": "03521fdce4bba50e",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/docker.instructions.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": ".github/instructions/output-style.instructions.md",
-      "hash": "02de78cdde7bbc37",
-      "revision": "627057592bf7c2bf2d9e9078c97e43b6fb8de72b"
+      "hash": "6cddf177344976fa",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/performance.instructions.md",
@@ -162,23 +162,23 @@
     },
     {
       "path": ".github/instructions/security-owasp.instructions.md",
-      "hash": "2b46ac936bb39bc5",
-      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
+      "hash": "d635a962f2495c1c",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/testing-kotlin.instructions.md",
-      "hash": "d892b1c1280eab35",
-      "revision": "f7633de780f4a703d8135628c9938ecf0a0935be"
+      "hash": "6cbb67b6f26aac5a",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/testing-typescript.instructions.md",
-      "hash": "257ccf9c1d34e1f2",
-      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
+      "hash": "bbe239cf6fb77e45",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/instructions/testing.instructions.md",
-      "hash": "925032d6de1e3ed9",
-      "revision": "c621f0a5e67c0e8a0cb6ad6f167ea7c74782e52d"
+      "hash": "b0d39acb7dcef3ce",
+      "revision": "d05c8d0f366dbe711cd8369981a5c8f124b27232"
     },
     {
       "path": ".github/skills/ai-news-research/",
