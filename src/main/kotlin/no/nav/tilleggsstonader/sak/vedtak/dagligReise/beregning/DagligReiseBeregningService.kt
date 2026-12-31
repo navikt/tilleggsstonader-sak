@@ -8,6 +8,7 @@ import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
 import no.nav.tilleggsstonader.sak.vedtak.TypeVedtak
 import no.nav.tilleggsstonader.sak.vedtak.VedtakService
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.beregning.offentligTransport.OffentligTransportBeregningService
+import no.nav.tilleggsstonader.sak.vedtak.dagligReise.beregning.piggdekk.PiggdekkBeregning
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.beregning.privatBil.PrivatBilRammevedtakBeregningService
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatDagligReise
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakPrivatBil
@@ -16,7 +17,9 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.VilkårService
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.VilkårDagligReiseMapper.mapTilVilkårDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.VilkårDagligReise
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.piggdekk.DagligReisePiggdekkVilkårService
 import org.springframework.stereotype.Service
+import java.time.LocalDate
 
 @Service
 class DagligReiseBeregningService(
@@ -26,6 +29,7 @@ class DagligReiseBeregningService(
     private val privatBilRammevedtakBeregningService: PrivatBilRammevedtakBeregningService,
     private val oppfølgingskontorService: OppfølgingskontorService,
     private val vedtakService: VedtakService,
+    private val piggdekkVilkårService: DagligReisePiggdekkVilkårService,
 ) {
     fun beregnOffentligTransportOgRammevedtak(
         vedtaksperioder: List<Vedtaksperiode>,
@@ -77,11 +81,23 @@ class DagligReiseBeregningService(
                 beregningsplan = beregningsplan,
             )
 
+        val piggdekk =
+            PiggdekkBeregning.beregn(
+                piggdekkvilkår = piggdekkVilkårService.hentVilkårForBehandling(behandling.id),
+                oppfylteVilkårDagligReise = oppfylteVilkårDagligReise,
+                rammevedtakPrivatBil = rammevedtakPrivatBil,
+                forrigeBeregningsresultat = forrigeVedtak?.beregningsresultat?.piggdekk,
+                stønadstype = behandling.stønadstype,
+                brukersNavKontor = brukersNavKontor,
+                dagensDato = LocalDate.now(),
+            )
+
         return BeregningDagligReise(
             beregningsresultatDagligReise =
                 BeregningsresultatDagligReise(
                     offentligTransport = offentligTransport,
                     privatBil = null,
+                    piggdekk = piggdekk,
                 ),
             rammevedtakPrivatBil = rammevedtakPrivatBil,
         )

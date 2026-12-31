@@ -10,10 +10,12 @@ import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatF
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatForReisePrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatForReisePrivatBilPeriode
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatOffentligTransport
+import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatPiggdekk
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.domain.TypeDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.dagligReise.domain.VilkårDagligReise
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
+import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.TypeOblat
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -25,8 +27,25 @@ data class BeregningDagligReiseDto(
 data class BeregningsresultatDagligReiseDto(
     val offentligTransport: BeregningsresultatOffentligTransportDto?,
     val privatBil: BeregningsresultatPrivatBilDto?,
+    val piggdekk: BeregningsresultatPiggdekkDto? = null,
     val beregningsplan: Beregningsplan,
     val tidligsteEndring: LocalDate? = beregningsplan.legacyTidligsteEndring(),
+)
+
+data class BeregningsresultatPiggdekkDto(
+    val piggdekkavgifter: List<BeregningsresultatForPiggdekkavgiftDto>,
+)
+
+data class BeregningsresultatForPiggdekkavgiftDto(
+    val reiseId: ReiseId,
+    val adresse: String?,
+    val fom: LocalDate,
+    val tom: LocalDate,
+    val typeOblat: TypeOblat,
+    val beløp: Int,
+    val utbetalingsdato: LocalDate,
+    val brukersNavKontor: String?,
+    val fraTidligereVedtak: Boolean,
 )
 
 data class BeregningsresultatOffentligTransportDto(
@@ -99,7 +118,26 @@ fun BeregningsresultatDagligReise.tilDto(
     BeregningsresultatDagligReiseDto(
         offentligTransport = offentligTransport?.tilDto(vilkår),
         privatBil = privatBil?.tilDto(vilkår),
+        piggdekk = piggdekk?.tilDto(vilkår),
         beregningsplan = beregningsplan,
+    )
+
+fun BeregningsresultatPiggdekk.tilDto(vilkår: List<VilkårDagligReise>): BeregningsresultatPiggdekkDto =
+    BeregningsresultatPiggdekkDto(
+        piggdekkavgifter =
+            piggdekkavgifter.map { piggdekkavgift ->
+                BeregningsresultatForPiggdekkavgiftDto(
+                    reiseId = piggdekkavgift.reiseId,
+                    adresse = vilkår.firstOrNull { it.fakta.reiseId == piggdekkavgift.reiseId }?.fakta?.adresse,
+                    fom = piggdekkavgift.fom,
+                    tom = piggdekkavgift.tom,
+                    typeOblat = piggdekkavgift.typeOblat,
+                    beløp = piggdekkavgift.beløp,
+                    utbetalingsdato = piggdekkavgift.utbetalingsdato,
+                    brukersNavKontor = piggdekkavgift.brukersNavKontor,
+                    fraTidligereVedtak = piggdekkavgift.fraTidligereVedtak,
+                )
+            },
     )
 
 fun BeregningsresultatOffentligTransport.tilDto(vilkår: List<VilkårDagligReise>): BeregningsresultatOffentligTransportDto =

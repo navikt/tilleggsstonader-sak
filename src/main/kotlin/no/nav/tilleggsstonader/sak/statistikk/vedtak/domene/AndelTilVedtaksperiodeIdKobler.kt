@@ -5,7 +5,6 @@ import no.nav.tilleggsstonader.kontrakter.felles.tilFørsteDagIMåneden
 import no.nav.tilleggsstonader.libs.feil.feilHvis
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.AndelTilkjentYtelse
 import no.nav.tilleggsstonader.sak.util.datoEllerNesteMandagHvisLørdagEllerSøndag
-import no.nav.tilleggsstonader.sak.util.iDagHvisMandagEllerForrigeMandag
 import no.nav.tilleggsstonader.sak.vedtak.domain.AvslagBoutgifter
 import no.nav.tilleggsstonader.sak.vedtak.domain.AvslagDagligReise
 import no.nav.tilleggsstonader.sak.vedtak.domain.AvslagFlytting
@@ -24,6 +23,7 @@ import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtak
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksdata
 import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vedtak.passAvBarn.finnPeriodeFraAndel
+import no.nav.tilleggsstonader.sak.vedtak.dagligReise.finnPeriodeFraAndel as finnDagligReisePeriodeFraAndel
 
 /**
  * Kobler en [AndelTilkjentYtelse] til den/de [Vedtaksperiode] den stammer fra.
@@ -130,20 +130,10 @@ data object DagligReiseAndelTilVedtaksperiodeIdKobler : AndelTilVedtaksperiodeId
     ): List<VedtaksperioderDvh> {
         val vedtak = vedtaksdata.data as InnvilgelseEllerOpphørDagligReise
 
-        val andelTilhørerPrivatBil = andel.reiseId != null
+        val andelTilhørerPrivatBilEllerPiggdekk = andel.reiseId != null
 
-        return if (andelTilhørerPrivatBil) {
-            val beregningsresultat = vedtak.beregningsresultat.privatBil!!
-
-            val reiseperioder =
-                beregningsresultat.reiser
-                    .single { it.reiseId == andel.reiseId }
-                    .perioder
-
-            val periode =
-                reiseperioder.single {
-                    it.fom.iDagHvisMandagEllerForrigeMandag() == andel.fom
-                }
+        return if (andelTilhørerPrivatBilEllerPiggdekk) {
+            val periode = finnDagligReisePeriodeFraAndel(vedtak.beregningsresultat, andel)
 
             vedtaksperioder.filter {
                 periode.overlapper(it)

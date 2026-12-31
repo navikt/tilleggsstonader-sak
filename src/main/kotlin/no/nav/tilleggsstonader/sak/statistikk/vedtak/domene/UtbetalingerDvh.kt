@@ -42,6 +42,8 @@ data class UtbetalingerDvh(
                         UtbetalingerDvh(
                             fraOgMed = it.fom,
                             tilOgMed = it.tom,
+                            // TODO: Piggdekkavgift og kjøregodtgjørelse for privat bil har samme TypeAndel og reiseId,
+                            //  og kan ikke skilles i DVH. Vurder en egen markør hvis det trengs rapportering på piggdekkavgift.
                             type = AndelstypeDvh.fraDomene(it.type),
                             beløp = it.beløp,
                             makssats = makssats,

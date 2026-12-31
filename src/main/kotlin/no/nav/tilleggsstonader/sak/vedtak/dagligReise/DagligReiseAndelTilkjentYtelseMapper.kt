@@ -6,7 +6,6 @@ import no.nav.tilleggsstonader.kontrakter.felles.Stønadstype
 import no.nav.tilleggsstonader.libs.feil.brukerfeilHvisIkke
 import no.nav.tilleggsstonader.libs.feil.feil
 import no.nav.tilleggsstonader.libs.feil.feilHvis
-import no.nav.tilleggsstonader.libs.utils.dato.tilUkeIÅr
 import no.nav.tilleggsstonader.sak.behandling.domain.Saksbehandling
 import no.nav.tilleggsstonader.sak.felles.domain.FaktiskMålgruppe
 import no.nav.tilleggsstonader.sak.utbetaling.tilkjentytelse.domain.AndelTilkjentYtelse
@@ -17,6 +16,7 @@ import no.nav.tilleggsstonader.sak.util.iDagHvisMandagEllerForrigeMandag
 import no.nav.tilleggsstonader.sak.vedtak.avrundetStønadsbeløp
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatDagligReise
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatOffentligTransport
+import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatPiggdekk
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.BeregningsresultatPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.dagligReise.domain.RammevedtakPrivatBil
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
@@ -75,6 +75,23 @@ fun BeregningsresultatPrivatBil.mapTilAndelTilkjentYtelse(
                         reiseId = reise.reiseId, // Skal kun opprette andeler for privat-bil med reiseId
                     )
                 }
+        }.filterNot { it.beløp == 0 }
+
+/**
+ * Hver piggdekkavgift utbetales som én andel med hele beløpet, på samme reise som privat bil.
+ */
+fun BeregningsresultatPiggdekk.mapTilAndelTilkjentYtelse(saksbehandling: Saksbehandling): List<AndelTilkjentYtelse> =
+    piggdekkavgifter
+        .map { piggdekkavgift ->
+            lagAndelForDagligReise(
+                saksbehandling = saksbehandling,
+                fomUkedag = piggdekkavgift.utbetalingsdato.datoEllerNesteMandagHvisLørdagEllerSøndag(),
+                beløp = piggdekkavgift.beløp,
+                målgruppe = piggdekkavgift.målgruppe,
+                tiltaksvariant = piggdekkavgift.tiltaksvariant,
+                brukersNavKontor = piggdekkavgift.brukersNavKontor,
+                reiseId = piggdekkavgift.reiseId,
+            )
         }.filterNot { it.beløp == 0 }
 
 private fun lagAndelForDagligReise(
@@ -172,10 +189,7 @@ fun finnPeriodeFraAndel(
     andelTilkjentYtelse: AndelTilkjentYtelse,
 ): Datoperiode =
     if (andelTilkjentYtelse.reiseId != null) {
-        feilHvis(beregningsresultat.privatBil == null) {
-            "Forventer at beregningsresultat for privat bil skal være satt når en andel har reiseId"
-        }
-        finnPrivatBilPeriodeFraAndel(beregningsresultat.privatBil, andelTilkjentYtelse)
+        finnPrivatBilEllerPiggdekkPeriodeFraAndel(beregningsresultat, andelTilkjentYtelse)
     } else {
         finnOffentligTransportPeriodeFraAndel(requireNotNull(beregningsresultat.offentligTransport), andelTilkjentYtelse)
     }
@@ -200,8 +214,11 @@ private fun finnOffentligTransportPeriodeFraAndel(
     )
 }
 
-private fun finnPrivatBilPeriodeFraAndel(
-    beregningsresultatPrivatBil: BeregningsresultatPrivatBil,
+/**
+ * Andeler for privat bil og piggdekkavgift har begge reiseId. Hvis de har samme dato, returneres perioden som dekker begge.
+ */
+private fun finnPrivatBilEllerPiggdekkPeriodeFraAndel(
+    beregningsresultat: BeregningsresultatDagligReise,
     andelTilkjentYtelse: AndelTilkjentYtelse,
 ): Datoperiode {
     val reiseId =
@@ -209,17 +226,28 @@ private fun finnPrivatBilPeriodeFraAndel(
             "Mangler reiseId på andel (fom=${andelTilkjentYtelse.fom})"
         }
 
-    val uke = andelTilkjentYtelse.fom.tilUkeIÅr()
+    val privatBilPerioder =
+        beregningsresultat.privatBil
+            ?.reiser
+            ?.filter { it.reiseId == reiseId }
+            ?.flatMap { it.perioder }
+            ?.filter { it.fom.iDagHvisMandagEllerForrigeMandag() == andelTilkjentYtelse.fom }
+            ?.map { Datoperiode(it.fom, it.tom) }
+            .orEmpty()
 
-    val reise =
-        beregningsresultatPrivatBil.reiser.singleOrNull { it.reiseId == reiseId }
-            ?: error("Finner ingen (eller flere) privatbilreiser for reiseId=$reiseId")
+    val piggdekkPerioder =
+        beregningsresultat.piggdekk
+            ?.piggdekkavgifter
+            ?.filter {
+                it.reiseId == reiseId &&
+                    it.utbetalingsdato.datoEllerNesteMandagHvisLørdagEllerSøndag() == andelTilkjentYtelse.fom
+            }?.map { Datoperiode(it.fom, it.tom) }
+            .orEmpty()
 
-    val periode =
-        reise.perioder.singleOrNull { it.fom.tilUkeIÅr() == uke }
-            ?: error(
-                "Finner ingen (eller flere) privatbilperioder for reiseId=$reiseId uke=$uke (andelFom=${andelTilkjentYtelse.fom})",
-            )
+    val perioder = privatBilPerioder + piggdekkPerioder
+    if (perioder.isEmpty()) {
+        error("Finner ingen periode for privat bil eller piggdekkavgift for reiseId=$reiseId (andelFom=${andelTilkjentYtelse.fom})")
+    }
 
-    return Datoperiode(periode.fom, periode.tom)
+    return Datoperiode(fom = perioder.minOf { it.fom }, tom = perioder.maxOf { it.tom })
 }
