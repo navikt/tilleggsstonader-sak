@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
 import no.nav.tilleggsstonader.sak.vedtak.Beregningsplan
-import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
+import no.nav.tilleggsstonader.sak.vedtak.dto.VedtaksperiodeDto
+import no.nav.tilleggsstonader.sak.vedtak.dto.tilDto
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagOffentligTransport
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagPrivatBil
 import no.nav.tilleggsstonader.sak.vedtak.reiseOppstartAvslutningHjemreise.domain.BeregningsgrunnlagROAH
@@ -51,7 +52,7 @@ sealed interface BeregningsgrunnlagROAHDto {
     val tom: LocalDate
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
-    val vedtaksperioder: List<VedtaksperiodeBeregning>
+    val vedtaksperioder: List<VedtaksperiodeDto>
     val begrunnelse: String?
 }
 
@@ -59,7 +60,7 @@ data class BeregningsgrunnlagOffentligTransportDto(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
+    override val vedtaksperioder: List<VedtaksperiodeDto>,
     val utgifter: BigDecimal,
     override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAHDto {
@@ -70,7 +71,7 @@ data class BeregningsgrunnlagPrivatBilDto(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
+    override val vedtaksperioder: List<VedtaksperiodeDto>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val kjøreutgift: BigDecimal,
@@ -118,7 +119,7 @@ private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
                 fom = this.fom,
                 tom = this.tom,
                 typeReiseformål = this.typeReiseformål,
-                vedtaksperioder = this.vedtaksperioder,
+                vedtaksperioder = this.vedtaksperioder.tilDto(),
                 utgifter = this.utgifter,
                 begrunnelse = this.begrunnelse,
             )
@@ -128,7 +129,7 @@ private fun BeregningsgrunnlagROAH.tilDto(): BeregningsgrunnlagROAHDto =
                 fom = this.fom,
                 tom = this.tom,
                 typeReiseformål = this.typeReiseformål,
-                vedtaksperioder = this.vedtaksperioder,
+                vedtaksperioder = this.vedtaksperioder.tilDto(),
                 sats = this.sats,
                 totalReiseavstand = this.totalReiseavstand,
                 kjøreutgift = this.kjøreutgift,

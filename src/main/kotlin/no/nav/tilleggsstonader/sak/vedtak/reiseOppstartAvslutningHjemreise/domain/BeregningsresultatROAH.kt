@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import no.nav.tilleggsstonader.kontrakter.aktivitet.TypeAktivitet
-import no.nav.tilleggsstonader.sak.vedtak.domain.VedtaksperiodeBeregning
+import no.nav.tilleggsstonader.sak.vedtak.domain.Vedtaksperiode
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.ReiseId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.domain.VilkårGlobalId
 import no.nav.tilleggsstonader.sak.vilkår.stønadsvilkår.reiseOppstartAvslutningHjemreise.domain.TypeReiseformål
@@ -45,7 +45,7 @@ sealed interface BeregningsgrunnlagROAH {
     val tom: LocalDate
     val typeReiseformål: TypeReiseformål
     val transportmiddel: Transportmiddel
-    val vedtaksperioder: List<VedtaksperiodeBeregning>
+    val vedtaksperioder: List<Vedtaksperiode>
     val begrunnelse: String?
 }
 
@@ -53,7 +53,7 @@ data class BeregningsgrunnlagOffentligTransport(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
+    override val vedtaksperioder: List<Vedtaksperiode>,
     val utgifter: BigDecimal,
     override val begrunnelse: String? = null,
 ) : BeregningsgrunnlagROAH {
@@ -64,7 +64,7 @@ data class BeregningsgrunnlagPrivatBil(
     override val fom: LocalDate,
     override val tom: LocalDate,
     override val typeReiseformål: TypeReiseformål,
-    override val vedtaksperioder: List<VedtaksperiodeBeregning>,
+    override val vedtaksperioder: List<Vedtaksperiode>,
     val sats: BigDecimal,
     val totalReiseavstand: BigDecimal,
     val ekstrakostnader: Ekstrakostnader,
