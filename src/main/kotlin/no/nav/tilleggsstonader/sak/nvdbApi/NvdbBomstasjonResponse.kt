@@ -29,6 +29,8 @@ data class NvdbGeometri(
 
 data class NvdbMetadata(
     val neste: NvdbNeste?,
+    val returnert: Int? = null,
+    val sidestørrelse: Int? = null,
 )
 
 data class NvdbNeste(

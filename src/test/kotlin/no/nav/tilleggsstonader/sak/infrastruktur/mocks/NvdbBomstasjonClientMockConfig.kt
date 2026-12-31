@@ -26,6 +26,7 @@ class NvdbBomstasjonClientMockConfig {
 
             clearMocks(faktiskClient)
             every { faktiskClient.hentAlleBomstasjoner() } returns emptyList<NvdbBomstasjon>()
+            every { faktiskClient.hentAlleBomstasjonerFraNvdb() } returns emptyList<NvdbBomstasjon>()
         }
     }
 }
