@@ -1,4 +1,4 @@
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25@sha256:57d63754956be57ae2b7de44500e51a5394b3da56ec9e8dd97b855f4e545c8c5
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25@sha256:6df560bb697910f4e40d88b5398efc669fd0bcaccb1c5382676b9437a8474820
 
 COPY --chown=1069:1069 build/libs/app.jar /app.jar
 
